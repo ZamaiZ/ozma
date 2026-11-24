@@ -11,11 +11,14 @@ export type SupabaseEnvironment = {
 export function getSupabaseEnvironment(): SupabaseEnvironment {
   const url = process.env.SUPABASE_URL?.trim()
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim()
-  const configuredSiteUrl = process.env.SITE_URL?.trim()
+  const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+  const configuredSiteUrl = vercelProductionHost
+    ? `https://${vercelProductionHost.replace(/^https?:\/\//i, "")}`
+    : process.env.SITE_URL?.trim()
 
   if (!url || !publishableKey || !configuredSiteUrl) {
     throw new Error(
-      "SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SITE_URL are required."
+      "SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SITE_URL or VERCEL_PROJECT_PRODUCTION_URL are required."
     )
   }
 
