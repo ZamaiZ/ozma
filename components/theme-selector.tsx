@@ -8,6 +8,7 @@ import { LuMoon, LuSun } from "react-icons/lu"
 
 import { cn } from "cn"
 import {
+  getThemeTransitionAnchor,
   transitionTheme,
   type ThemeTransitionAnchor,
 } from "@/components/theme-transition"
@@ -37,23 +38,17 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
       title={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
       data-theme={isDark ? "dark" : "light"}
       data-ready={ready}
+      data-theme-selector=""
       className={cn("theme-switch", compact && "theme-switch--compact")}
       onPointerDown={(event) => {
         anchor.current = {
           x: event.clientX,
           y: event.clientY,
-          isKeyboard: false,
-          bounds: event.currentTarget.getBoundingClientRect(),
         }
       }}
       onKeyDown={(event) => {
         if (event.key !== " " && event.key !== "Enter") return
-        anchor.current = {
-          x: 0,
-          y: 0,
-          isKeyboard: true,
-          bounds: event.currentTarget.getBoundingClientRect(),
-        }
+        anchor.current = getThemeTransitionAnchor(event.currentTarget)
       }}
       onCheckedChange={(checked) => {
         const transitionAnchor = anchor.current

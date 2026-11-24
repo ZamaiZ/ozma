@@ -3,7 +3,10 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
-import { transitionTheme } from "@/components/theme-transition"
+import {
+  getThemeSelectorAnchor,
+  transitionTheme,
+} from "@/components/theme-transition"
 
 function ThemeProvider({
   children,
@@ -57,7 +60,11 @@ function ThemeHotkey() {
         return
       }
 
-      transitionTheme(setTheme, resolvedTheme === "dark" ? "light" : "dark")
+      transitionTheme(
+        setTheme,
+        resolvedTheme === "dark" ? "light" : "dark",
+        getThemeSelectorAnchor()
+      )
     }
 
     window.addEventListener("keydown", onKeyDown)
