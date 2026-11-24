@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next"
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "ozma",
-    short_name: "ozma",
+    name: "Ozma",
+    short_name: "Ozma",
     lang: "pt-BR",
     dir: "ltr",
     start_url: "/",
