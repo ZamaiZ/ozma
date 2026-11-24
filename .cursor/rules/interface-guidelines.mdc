@@ -1,0 +1,13 @@
+---
+description: Padrões de componentes, animação e campos de entrada para interfaces
+alwaysApply: true
+---
+
+# Padrões de interface
+
+Ao criar ou alterar interfaces:
+
+- Consulte `components/ui/` e reutilize os componentes shadcn existentes antes de criar componentes próprios.
+- Use `RevealGroup` e `RevealItem` de `components/motion/reveal.tsx` para animações sequenciais e scroll reveal. Siga os valores compartilhados em `components/motion/tokens.ts`; não crie animações paralelas.
+- Monte campos de entrada com `InputGroup` de `components/ui/input-group.tsx` e inclua um ícone contextual em `InputGroupAddon`.
+- Use ícones Font Awesome 6 de `react-icons/fa6`, salvo quando eu pedir explicitamente outra família. Reutilize `components/ui/icons.ts` quando houver um ícone adequado.
