@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono, Inter, Roboto } from "next/font/google"
+import { Geist_Mono, Manrope } from "next/font/google"
 import type { Metadata, Viewport } from "next"
 
 import "./globals.css"
@@ -28,9 +28,11 @@ export const viewport: Viewport = {
   ],
 }
 
-const robotoHeading = Roboto({ subsets: ["latin"], variable: "--font-heading" })
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-manrope",
+  display: "swap",
+})
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
@@ -50,8 +52,7 @@ export default function RootLayout({
         "antialiased",
         fontMono.variable,
         "font-sans",
-        inter.variable,
-        robotoHeading.variable
+        manrope.variable
       )}
     >
       <body>

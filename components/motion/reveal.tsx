@@ -6,7 +6,7 @@ import * as m from "motion/react-m"
 import type { Variants } from "motion/react"
 import { motionTokens } from "@/components/motion/tokens"
 
-type RevealTag = "div" | "li" | "article"
+type RevealTag = "div" | "li" | "article" | "section"
 type RevealMode = "sequence" | "viewport"
 
 type RevealSequence = {
@@ -22,6 +22,7 @@ const revealElements = {
   div: m.div,
   li: m.li,
   article: m.article,
+  section: m.section,
 }
 
 export function RevealGroup({
@@ -57,11 +58,13 @@ export function RevealItem({
   as = "div",
   className,
   delayMs,
+  ariaHidden,
 }: {
   children: React.ReactNode
   as?: RevealTag
   className?: string
   delayMs?: number
+  ariaHidden?: boolean
 }) {
   const sequence = React.useContext(RevealSequenceContext)
   const reduceMotion = useReducedMotion() ?? false
@@ -96,6 +99,7 @@ export function RevealItem({
   return (
     <Element
       className={className}
+      aria-hidden={ariaHidden}
       variants={variants}
       initial="hidden"
       whileInView="visible"
