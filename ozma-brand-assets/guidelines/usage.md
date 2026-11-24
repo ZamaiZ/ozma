@@ -1,0 +1,2 @@
+# Uso no projeto
+Copie os SVGs necessários para public/brand ou utilize os componentes em web/. Use theme=auto com os tokens CSS do design system Vital. Para PWA, copie os PNGs dark-icon-192 e dark-icon-512 e os dark-maskable correspondentes. Declare purpose any e maskable separadamente no manifest. Copie favicon.svg e favicon.ico para os metadados do Next.js e apple-touch-icon para o ícone Apple. Não use o PNG 4K em navegação normal.
