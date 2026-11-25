@@ -1,0 +1,110 @@
+.indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  width: var(--active-tab-width);
+  height: var(--active-tab-height);
+  transform: translate(var(--active-tab-left), var(--active-tab-top));
+  transition:
+    transform var(--tabs-motion-duration) var(--tabs-motion-ease),
+    width var(--tabs-motion-duration) var(--tabs-motion-ease),
+    height var(--tabs-motion-duration) var(--tabs-motion-ease);
+}
+
+.list[data-variant="default"] .indicator {
+  border-radius: var(--radius-md);
+  background: var(--selected);
+  box-shadow: var(--shadow-sm);
+}
+
+.list[data-variant="line"] .indicator {
+  background: var(--foreground);
+}
+
+.list[data-variant="line"][data-orientation="horizontal"] .indicator {
+  height: 2px;
+  transform: translate(
+    var(--active-tab-left),
+    calc(var(--active-tab-top) + var(--active-tab-height) + 3px)
+  );
+}
+
+.list[data-variant="line"][data-orientation="vertical"] .indicator {
+  width: 2px;
+  transform: translate(
+    calc(var(--active-tab-left) + var(--active-tab-width) + 2px),
+    var(--active-tab-top)
+  );
+}
+
+/* Keep the active state visible until Base UI can measure its indicator. */
+.list[data-variant="default"]:not(:has(> .indicator:not([hidden]))) .trigger[data-active] {
+  background: var(--selected);
+}
+
+.list[data-variant="default"]:not(:has(> .indicator:not([hidden]))) .trigger[data-active]:not(:focus-visible) {
+  box-shadow: var(--shadow-sm);
+}
+
+.list[data-variant="line"] .trigger[data-active]::after {
+  position: absolute;
+  content: "";
+  background: var(--foreground);
+}
+
+.list[data-variant="line"][data-orientation="horizontal"] .trigger[data-active]::after {
+  right: 0;
+  bottom: -5px;
+  left: 0;
+  height: 2px;
+}
+
+.list[data-variant="line"][data-orientation="vertical"] .trigger[data-active]::after {
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 2px;
+}
+
+.list[data-variant="line"]:has(> .indicator:not([hidden])) .trigger[data-active]::after {
+  content: none;
+}
+
+.content {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--tabs-motion-duration) var(--tabs-motion-ease),
+    transform var(--tabs-motion-duration) var(--tabs-motion-ease);
+}
+
+.content[data-starting-style] {
+  opacity: 0;
+  transform: translateY(var(--tabs-content-offset));
+}
+
+.content[data-ending-style] {
+  display: none;
+  transition: none;
+}
+
+.content:focus-within {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator,
+  .content,
+  .content[data-starting-style] {
+    transition: none;
+  }
+
+  .content[data-starting-style] {
+    opacity: 1;
+    transform: none;
+  }
+}

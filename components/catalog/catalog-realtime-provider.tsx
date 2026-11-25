@@ -20,11 +20,13 @@ export function CatalogRealtimeProvider({
   supabaseUrl,
   publishableKey,
   children,
+  mode = "refresh",
 }: {
   userId: string
   supabaseUrl: string
   publishableKey: string
   children: ReactNode
+  mode?: "refresh" | "events"
 }) {
   const router = useRouter()
   const [connection, setConnection] = useState<{
@@ -56,23 +58,34 @@ export function CatalogRealtimeProvider({
       if (refreshTimer !== null) window.clearTimeout(refreshTimer)
       refreshTimer = window.setTimeout(() => {
         refreshTimer = null
-        if (active) router.refresh()
+        if (active) invalidate()
       }, 180)
     }
 
+    function invalidate() {
+      if (mode === "events") window.dispatchEvent(new Event("ozma:catalog-changed"))
+      else router.refresh()
+    }
+
     function onVisibilityChange() {
-      if (document.visibilityState === "visible") router.refresh()
+      if (document.visibilityState === "visible") invalidate()
+    }
+
+    function onLocalMutation() {
+      scheduleRefresh()
     }
 
     document.addEventListener("visibilitychange", onVisibilityChange)
+    window.addEventListener("ozma:catalog-mutation", onLocalMutation)
 
     return () => {
       active = false
       if (refreshTimer !== null) window.clearTimeout(refreshTimer)
       document.removeEventListener("visibilitychange", onVisibilityChange)
+      window.removeEventListener("ozma:catalog-mutation", onLocalMutation)
       void supabase.removeChannel(channel)
     }
-  }, [publishableKey, router, supabaseUrl, userId])
+  }, [publishableKey, router, supabaseUrl, userId, mode])
 
   const value = useMemo(() => ({ connected }), [connected])
   return (

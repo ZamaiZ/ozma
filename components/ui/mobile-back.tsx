@@ -356,6 +356,7 @@ export function useBackDismissableRoot<Details extends { isCanceled: boolean } =
   openProp: boolean | undefined,
   defaultOpen: boolean | undefined,
   onOpenChangeProp: ((open: boolean, details: Details) => void) | undefined,
+  manageBack = true,
 ) {
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
   const isControlled = openProp !== undefined
@@ -366,7 +367,7 @@ export function useBackDismissableRoot<Details extends { isCanceled: boolean } =
     if (!isControlled && !details.isCanceled) setUncontrolledOpen(nextOpen)
   }, [isControlled, onOpenChangeProp])
 
-  useBackDismissLayer(open)
+  useBackDismissLayer(manageBack && open)
   return { onOpenChange }
 }
 

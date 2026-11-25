@@ -33,7 +33,7 @@
   filter: blur(0.85rem);
   opacity: var(--skeleton-glow-opacity);
   pointer-events: none;
-  animation: skeleton-flow 0.5s linear infinite;
+  animation: skeleton-flow 2s linear infinite;
 }
 
 @keyframes skeleton-flow {

@@ -5,6 +5,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 import { cn } from "cn"
 import { useBackDismissableRoot } from "@/components/ui/mobile-back"
+import { overlayBackdropMotion } from "@/components/ui/overlay-motion"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "@/components/ui/icons"
@@ -29,6 +30,7 @@ type SheetChangeEventDetails =
 type SheetProps = Omit<SheetPrimitive.Root.Props, "onOpenChange"> & {
   onOpenChange?: (open: boolean, details: SheetChangeEventDetails) => void
   mobileSide?: SheetSide
+  manageBack?: boolean
 }
 
 type SheetContextValue = {
@@ -73,12 +75,14 @@ function DesktopSheetRoot({
   open,
   defaultOpen,
   onOpenChange,
+  manageBack = true,
   ...props
 }: SheetProps) {
   const backDismiss = useBackDismissableRoot<SheetChangeEventDetails>(
     open,
     defaultOpen,
-    onOpenChange
+    onOpenChange,
+    manageBack
   )
 
   return (
@@ -97,6 +101,7 @@ function MobileSheetRoot({
   defaultOpen,
   onOpenChange,
   mobileSide,
+  manageBack = true,
   ...props
 }: SheetProps & { mobileSide: SheetSide }) {
   return (
@@ -111,6 +116,7 @@ function MobileSheetRoot({
       }
       showSwipeHandle={mobileSide === "top" || mobileSide === "bottom"}
       {...(props as DrawerPrimitive.Root.Props)}
+      manageBack={manageBack}
       open={open}
       defaultOpen={defaultOpen}
       onOpenChange={
@@ -170,7 +176,8 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
+        "fixed inset-0 z-50 bg-black/50 supports-backdrop-filter:backdrop-blur-xs",
+        overlayBackdropMotion,
         className
       )}
       {...props}
@@ -274,7 +281,7 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={resolvedSide}
         className={cn(
-          "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:max-h-[90dvh] data-[side=bottom]:w-full data-[side=bottom]:overflow-y-auto data-[side=bottom]:overscroll-contain data-[side=bottom]:rounded-t-2xl data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+          "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition-[opacity,translate] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:duration-[140ms] motion-reduce:transition-none data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:max-h-[90dvh] data-[side=bottom]:w-full data-[side=bottom]:overflow-y-auto data-[side=bottom]:overscroll-contain data-[side=bottom]:rounded-t-2xl data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
           className
         )}
         style={resolvedStyle}
