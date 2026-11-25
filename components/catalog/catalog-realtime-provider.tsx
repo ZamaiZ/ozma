@@ -81,23 +81,3 @@ export function CatalogRealtimeProvider({
     </CatalogRealtimeContext.Provider>
   )
 }
-
-export function CatalogRealtimeIndicator() {
-  const { connected } = useContext(CatalogRealtimeContext)
-
-  return (
-    <span
-      className="catalog-live-status"
-      role="status"
-      aria-live="polite"
-      aria-label={connected ? "Catálogo conectado em tempo real" : "Conectando ao catálogo"}
-    >
-      <span
-        className="catalog-live-status__dot"
-        data-connected={connected ? "true" : "false"}
-        aria-hidden="true"
-      />
-      <span>{connected ? "Ao vivo" : "Conectando"}</span>
-    </span>
-  )
-}

@@ -1,10 +1,11 @@
 import Link from "next/link"
+import previewStyles from "./admin-skeleton-preview.module.css"
 
 import { LogoutForm } from "@/components/auth/auth-forms"
 import { CatalogManager } from "@/components/catalog/catalog-manager"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
-  CatalogRealtimeIndicator,
-  CatalogRealtimeProvider,
+  CatalogRealtimeProvider
 } from "@/components/catalog/catalog-realtime-provider"
 import { ThemeSelector } from "@/components/theme-selector"
 import type { CatalogData, ExerciseRecord, MuscleGroupRecord } from "@/features/catalog/server"
@@ -37,7 +38,6 @@ function CatalogFrame({
             <OzmaLogo variant="horizontal" theme="auto" size={132} />
           </Link>
           <div className="catalog-header__actions">
-            <CatalogRealtimeIndicator />
             <ThemeSelector compact />
             <LogoutForm />
           </div>
@@ -187,6 +187,83 @@ export function CatalogView({
   )
 }
 
+function AdminSkeletonPreview() {
+  return (
+    <section
+      className="catalog-section"
+      aria-labelledby="admin-skeleton-preview-title"
+    >
+      <div className="catalog-section__heading">
+        <div>
+          <p className="catalog-section__eyebrow">PRÉVIA DO SISTEMA</p>
+          <h2 id="admin-skeleton-preview-title">Carregamento em foco</h2>
+        </div>
+        <p className="catalog-section__summary">TEMA ATIVO</p>
+      </div>
+      <div className={previewStyles.panel}>
+        <div className={previewStyles.copy}>
+          <p className={previewStyles.eyebrow}>ESTADO DE CARREGAMENTO</p>
+          <h3>Conteúdo em preparo, sem tela vazia.</h3>
+          <p>
+            Formas familiares sob uma luz mineral em movimento. O brilho acompanha
+            o tema ativo e ganha presença no modo escuro.
+          </p>
+          <span className={previewStyles.tag}>
+            <span className={previewStyles.tagDot} aria-hidden="true" />
+            PRÉVIA ANIMADA
+          </span>
+        </div>
+        <div
+          className={previewStyles.canvas}
+          role="img"
+          aria-label="Exemplo animado do catálogo carregando, com título e três linhas de exercícios, adaptado ao tema ativo"
+        >
+          <div className={previewStyles.surface} aria-hidden="true">
+            <div className={previewStyles.topline}>
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="size-7 rounded-full" />
+            </div>
+            <div className={previewStyles.catalogHead}>
+              <Skeleton className="size-10 rounded-2xl" />
+              <div className={previewStyles.headingCopy}>
+                <Skeleton className="h-2.5 w-16" />
+                <Skeleton className="h-4 w-40 max-w-full" />
+              </div>
+              <Skeleton className="size-6 rounded-lg" />
+            </div>
+            <div className={previewStyles.rows}>
+              <div className={previewStyles.row}>
+                <Skeleton className="size-9 rounded-xl" />
+                <div className={previewStyles.rowCopy}>
+                  <Skeleton className="h-3 w-32 max-w-full" />
+                  <Skeleton className="h-2.5 w-20" />
+                </div>
+                <Skeleton className="size-6 rounded-lg" />
+              </div>
+              <div className={previewStyles.row}>
+                <Skeleton className="size-9 rounded-xl" />
+                <div className={previewStyles.rowCopy}>
+                  <Skeleton className="h-3 w-28 max-w-full" />
+                  <Skeleton className="h-2.5 w-16" />
+                </div>
+                <Skeleton className="size-6 rounded-lg" />
+              </div>
+              <div className={previewStyles.row}>
+                <Skeleton className="size-9 rounded-xl" />
+                <div className={previewStyles.rowCopy}>
+                  <Skeleton className="h-3 w-36 max-w-full" />
+                  <Skeleton className="h-2.5 w-24" />
+                </div>
+                <Skeleton className="size-6 rounded-lg" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function AdminCatalogView({
   catalog,
   displayName,
@@ -220,6 +297,7 @@ export function AdminCatalogView({
         </div>
         <CatalogManager groups={catalog.groups} available={catalog.available} />
       </section>
+      <AdminSkeletonPreview />
       <CatalogGroups catalog={catalog} />
     </CatalogFrame>
   )

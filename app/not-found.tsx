@@ -2,33 +2,40 @@ import Link from "next/link"
 
 import { ThemeSelector } from "@/components/theme-selector"
 import { buttonVariants } from "@/components/ui/button"
-import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import { OzmaLogo } from "@/ozma-brand-assets/web/OzmaLogo"
+import styles from "./not-found.module.css"
 
 export default function NotFound() {
   return (
-    <main className="not-found-page">
-      <header className="not-found-page__header">
+    <main className={styles.page}>
+      <header className={styles.header}>
         <Link href="/" aria-label="Ozma — voltar ao início">
           <OzmaLogo variant="horizontal" theme="auto" size={144} />
         </Link>
         <ThemeSelector compact />
       </header>
 
-      <div className="not-found-page__layout">
-        <RevealGroup mode="viewport" staggerMs={140} maxSlots={2}>
-          <RevealItem as="section" className="not-found-page__content">
-            <p className="not-found-page__code" aria-label="Erro 404">
-              <span aria-hidden="true">4</span>
-              <span aria-hidden="true">0</span>
-              <span aria-hidden="true">4</span>
-            </p>
+      <div className={styles.layout}>
+        <section className={styles.content}>
+          <p className={styles.code}>
+            <span className={`${styles.codeDigit} ${styles.digitRise}`} aria-hidden="true">
+              4
+            </span>
+            <span className={`${styles.codeDigit} ${styles.digitFocus}`} aria-hidden="true">
+              0
+            </span>
+            <span className={`${styles.codeDigit} ${styles.digitSettle}`} aria-hidden="true">
+              4
+            </span>
+            <span className="sr-only">Erro 404</span>
+          </p>
+          <div className={styles.details}>
             <p className="auth-eyebrow">CAMINHO NÃO ENCONTRADO</p>
             <h1>Esta página não existe.</h1>
-            <p className="not-found-page__description">
+            <p className={styles.description}>
               O endereço pode ter mudado. Seu espaço continua por aqui.
             </p>
-            <div className="not-found-page__actions">
+            <div className={styles.actions}>
               <Link href="/" className={buttonVariants({ size: "lg" })}>
                 Voltar ao início
               </Link>
@@ -36,21 +43,26 @@ export default function NotFound() {
                 Ir para o login
               </Link>
             </div>
-          </RevealItem>
+          </div>
+        </section>
 
-          <RevealItem className="not-found-page__visual" ariaHidden>
-            <span className="not-found-orbit not-found-orbit--outer" />
-            <span className="not-found-orbit not-found-orbit--middle" />
-            <span className="not-found-orbit not-found-orbit--inner" />
-            <span className="not-found-orbit__point" />
-            <OzmaLogo variant="brandmark" theme="auto" size={102} />
-          </RevealItem>
-        </RevealGroup>
+        <div className={styles.visual} aria-hidden="true">
+          <span className={`${styles.orbit} ${styles.orbitOuter}`} />
+          <span className={`${styles.orbit} ${styles.orbitMiddle}`} />
+          <span className={`${styles.orbit} ${styles.orbitInner}`} />
+          <span className={styles.orbitPoint} />
+          <OzmaLogo
+            className={styles.mark}
+            variant="brandmark"
+            theme="auto"
+            size={102}
+          />
+        </div>
       </div>
 
-      <footer className="not-found-page__footer">
+      <footer className={styles.footer}>
         <span>© {new Date().getFullYear()} Ozma</span>
-        <span>Um passo de cada vez.</span>
+        <span>Não se perca.</span>
       </footer>
     </main>
   )
