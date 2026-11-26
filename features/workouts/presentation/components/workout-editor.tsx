@@ -663,6 +663,7 @@ function ExerciseCard({
             />
             <AccordionTrigger
               type="button"
+              indicator="hidden"
             >
               <span className={styles.exerciseIdentity}>
                 <span className={styles.exerciseGroup}>
@@ -849,6 +850,7 @@ function PrescriptionBlockEditor({
           <AccordionTrigger
             headingLevel="h4"
             type="button"
+            indicator="rotate"
           >
             <span className={styles.blockSummary}>
               <span className={styles.blockIndex}>Bloco {index + 1}</span>
