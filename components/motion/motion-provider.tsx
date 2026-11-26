@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { domAnimation, LazyMotion, MotionConfig } from "motion/react"
+import { domMax, LazyMotion, MotionConfig } from "motion/react"
 import { motionTokens } from "@/components/motion/tokens"
 
 const defaultTransition = {
@@ -12,7 +12,7 @@ const defaultTransition = {
 
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user" transition={defaultTransition}>
         {children}
       </MotionConfig>

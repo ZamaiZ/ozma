@@ -63,7 +63,9 @@ export type WorkoutDetail = {
 
 export type WorkoutCatalogGroup = { id: string; name: string }
 
+export type WorkoutCatalogExercise = Omit<WorkoutExerciseSummary, "isActive">
+
 export type WorkoutCatalog = {
   groups: WorkoutCatalogGroup[]
-  exercises: WorkoutExerciseSummary[]
+  exercises: WorkoutCatalogExercise[]
 }

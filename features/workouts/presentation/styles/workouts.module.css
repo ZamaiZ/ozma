@@ -17,7 +17,11 @@
   width: min(720px, 75vw);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--brand-lime) 16%, transparent), transparent 68%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--brand-lime) 16%, transparent),
+    transparent 68%
+  );
   filter: blur(30px);
   pointer-events: none;
 }
@@ -52,8 +56,16 @@
   border: 1px solid color-mix(in srgb, var(--border) 74%, transparent);
   border-radius: 30px;
   background:
-    radial-gradient(ellipse at 77% 24%, color-mix(in srgb, var(--brand-lime) 13%, transparent), transparent 42%),
-    linear-gradient(128deg, color-mix(in srgb, var(--card) 96%, transparent), color-mix(in srgb, var(--background) 88%, transparent));
+    radial-gradient(
+      ellipse at 77% 24%,
+      color-mix(in srgb, var(--brand-lime) 13%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(
+      128deg,
+      color-mix(in srgb, var(--card) 96%, transparent),
+      color-mix(in srgb, var(--background) 88%, transparent)
+    );
   padding: clamp(28px, 5vw, 58px);
   box-shadow: 0 22px 72px color-mix(in srgb, var(--foreground) 5%, transparent);
   backdrop-filter: blur(20px);
@@ -119,7 +131,9 @@
 .orbRing {
   inset: 7%;
   border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
-  box-shadow: inset 0 0 38px color-mix(in srgb, var(--brand-lime) 13%, transparent), 0 0 55px color-mix(in srgb, var(--primary) 9%, transparent);
+  box-shadow:
+    inset 0 0 38px color-mix(in srgb, var(--brand-lime) 13%, transparent),
+    0 0 55px color-mix(in srgb, var(--primary) 9%, transparent);
 }
 
 .orbRing::before,
@@ -143,7 +157,9 @@
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
   background: color-mix(in srgb, var(--card) 68%, transparent);
-  box-shadow: 0 14px 44px color-mix(in srgb, var(--primary) 14%, transparent), inset 0 0 20px color-mix(in srgb, var(--brand-lime) 14%, transparent);
+  box-shadow:
+    0 14px 44px color-mix(in srgb, var(--primary) 14%, transparent),
+    inset 0 0 20px color-mix(in srgb, var(--brand-lime) 14%, transparent);
   backdrop-filter: blur(12px);
 }
 
@@ -172,11 +188,15 @@
   background: var(--primary);
 }
 
-.heroCreate {
+.heroCreateReveal {
   position: absolute;
   right: clamp(24px, 4vw, 48px);
   bottom: clamp(20px, 3.5vw, 38px);
   z-index: 2;
+}
+
+.heroCreate {
+  position: relative;
   display: flex;
   min-height: 68px;
   align-items: center;
@@ -188,7 +208,10 @@
   box-shadow: 0 12px 34px color-mix(in srgb, var(--foreground) 10%, transparent);
   text-decoration: none;
   backdrop-filter: blur(20px);
-  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
 }
 
 .heroCreate:hover {
@@ -295,7 +318,10 @@
   border-radius: 22px;
   background: color-mix(in srgb, var(--card) 90%, transparent);
   box-shadow: 0 12px 36px color-mix(in srgb, var(--foreground) 4%, transparent);
-  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  transition:
+    transform 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
   backdrop-filter: blur(16px);
 }
 
@@ -312,7 +338,11 @@
   width: 190px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--brand-lime) 20%, transparent), transparent 67%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--brand-lime) 20%, transparent),
+    transparent 67%
+  );
   pointer-events: none;
 }
 
@@ -432,7 +462,12 @@
   height: 280px;
   border: 1px solid var(--border);
   border-radius: 22px;
-  background: linear-gradient(100deg, var(--card), color-mix(in srgb, var(--muted) 72%, var(--card)), var(--card));
+  background: linear-gradient(
+    100deg,
+    var(--card),
+    color-mix(in srgb, var(--muted) 72%, var(--card)),
+    var(--card)
+  );
   background-size: 200% 100%;
   animation: skeletonShimmer 1.8s ease-in-out infinite;
 }
@@ -465,7 +500,11 @@
   margin-bottom: 18px;
   border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
   border-radius: 28px;
-  background: radial-gradient(circle at 45% 35%, color-mix(in srgb, var(--brand-lime) 18%, transparent), color-mix(in srgb, var(--selected) 28%, transparent));
+  background: radial-gradient(
+    circle at 45% 35%,
+    color-mix(in srgb, var(--brand-lime) 18%, transparent),
+    color-mix(in srgb, var(--selected) 28%, transparent)
+  );
   color: var(--primary);
   box-shadow: 0 12px 40px color-mix(in srgb, var(--primary) 8%, transparent);
 }
@@ -843,6 +882,11 @@
   padding: 12px 14px;
 }
 
+.pickerFooterReveal {
+  flex: none;
+  margin-top: auto;
+}
+
 .pickerPanel .pickerFooter button {
   min-height: 38px;
   padding-inline: 11px;
@@ -882,7 +926,9 @@
 .exerciseCard {
   min-width: 0;
   overflow: hidden;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .exerciseCard:focus-within {
@@ -1062,7 +1108,9 @@
 
 .blockFields {
   display: grid;
-  grid-template-columns: minmax(145px, 1.6fr) repeat(3, minmax(75px, 0.8fr)) minmax(135px, 1.1fr);
+  grid-template-columns:
+    minmax(145px, 1.6fr) repeat(3, minmax(75px, 0.8fr))
+    minmax(135px, 1.1fr);
   gap: 9px;
 }
 
@@ -1084,7 +1132,9 @@
   font: inherit;
   font-size: 0.7rem;
   outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .field select:focus-visible {
@@ -1192,7 +1242,11 @@
   align-items: flex-start;
   gap: 15px;
   border-color: color-mix(in srgb, var(--primary) 19%, var(--border));
-  background: linear-gradient(115deg, color-mix(in srgb, var(--selected) 37%, var(--card)), color-mix(in srgb, var(--card) 90%, transparent));
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--selected) 37%, var(--card)),
+    color-mix(in srgb, var(--card) 90%, transparent)
+  );
   padding: 19px 21px;
 }
 
@@ -1367,7 +1421,10 @@
   font: inherit;
   font-size: 0.68rem;
   font-weight: 600;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
 .filterChip:hover,
@@ -1387,6 +1444,17 @@
   padding: 8px 22px 18px;
 }
 
+.pickerResults {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pickerOptionReveal {
+  min-width: 0;
+}
+
 .exerciseOption {
   display: grid;
   min-height: 74px;
@@ -1397,7 +1465,10 @@
   border-radius: 16px;
   background: color-mix(in srgb, var(--card) 82%, transparent);
   padding: 8px 12px;
-  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
 }
 
 .exerciseOption:hover {
@@ -1537,7 +1608,11 @@
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
   border-radius: 13px;
-  background: radial-gradient(circle at 40% 25%, color-mix(in srgb, var(--brand-lime) 15%, transparent), color-mix(in srgb, var(--selected) 42%, var(--card)));
+  background: radial-gradient(
+    circle at 40% 25%,
+    color-mix(in srgb, var(--brand-lime) 15%, transparent),
+    color-mix(in srgb, var(--selected) 42%, var(--card))
+  );
   color: var(--primary);
 }
 
@@ -1553,7 +1628,9 @@
 
 .mediaTrigger {
   padding: 0;
-  transition: border-color 160ms ease, transform 160ms ease;
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease;
 }
 
 .mediaTrigger:hover {
@@ -1628,17 +1705,31 @@
 }
 
 @keyframes skeletonShimmer {
-  0%, 100% { background-position: 100% 0; }
-  50% { background-position: 0 0; }
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+  50% {
+    background-position: 0 0;
+  }
 }
 
 @keyframes breathe {
-  0%, 100% { transform: scale(1); opacity: 0.8; }
-  50% { transform: scale(1.06); opacity: 1; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
 }
 
 @keyframes spinner {
-  to { transform: rotate(1turn); }
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 @media (max-width: 1040px) {
@@ -1722,10 +1813,14 @@
     height: 27px;
   }
 
-  .heroCreate {
+  .heroCreateReveal {
     right: 17px;
     bottom: 18px;
     left: 17px;
+  }
+
+  .heroCreate {
+    width: 100%;
     min-height: 64px;
     border-radius: 17px;
     background: color-mix(in srgb, var(--card) 90%, transparent);

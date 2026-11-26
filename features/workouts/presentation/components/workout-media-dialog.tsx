@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { FaDumbbell, FaPlay } from "react-icons/fa6"
+import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import type { WorkoutMedia } from "../../application/contracts/workout"
 import { useWorkoutApi } from "../context/workout-api-context"
 import {
@@ -36,7 +37,8 @@ export function WorkoutMediaDialog({
       !trigger ||
       visibleMediaId === mediaId ||
       typeof IntersectionObserver === "undefined"
-    ) return
+    )
+      return
     const targetMediaId = mediaId
     const observer = new IntersectionObserver(
       (entries) => {
@@ -52,7 +54,10 @@ export function WorkoutMediaDialog({
 
   if (!media) {
     return (
-      <div className={`${styles.mediaThumb} ${className ?? ""}`} aria-hidden="true">
+      <div
+        className={`${styles.mediaThumb} ${className ?? ""}`}
+        aria-hidden="true"
+      >
         <FaDumbbell />
       </div>
     )
@@ -72,7 +77,11 @@ export function WorkoutMediaDialog({
       >
         {media.hasThumbnail ? (
           <video
-            src={visibleMediaId === media.id ? workoutApi.mediaUrl(media.id, true) : undefined}
+            src={
+              visibleMediaId === media.id
+                ? workoutApi.mediaUrl(media.id, true)
+                : undefined
+            }
             muted
             playsInline
             preload="metadata"
@@ -89,24 +98,33 @@ export function WorkoutMediaDialog({
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className={styles.mediaSheet}>
-          <SheetHeader className={styles.mediaHeader}>
-            <SheetTitle>{title}</SheetTitle>
-            <SheetDescription>Prévia do exercício</SheetDescription>
-          </SheetHeader>
-          <div className={styles.mediaFrame}>
-            {media.mimeType === "image/gif" ? (
-              <img src={workoutApi.mediaUrl(media.id)} alt={`Mídia de ${title}`} />
-            ) : (
-              <video
-                src={workoutApi.mediaUrl(media.id)}
-                controls={media.kind !== "image"}
-                muted={media.kind === "image"}
-                playsInline
-                preload="metadata"
-                aria-label={`Mídia de ${title}`}
-              />
-            )}
-          </div>
+          <RevealGroup mode="sequence" staggerMs={55} maxSlots={2}>
+            <RevealItem>
+              <SheetHeader className={styles.mediaHeader}>
+                <SheetTitle>{title}</SheetTitle>
+                <SheetDescription>Prévia do exercício</SheetDescription>
+              </SheetHeader>
+            </RevealItem>
+            <RevealItem>
+              <div className={styles.mediaFrame}>
+                {media.mimeType === "image/gif" ? (
+                  <img
+                    src={workoutApi.mediaUrl(media.id)}
+                    alt={`Mídia de ${title}`}
+                  />
+                ) : (
+                  <video
+                    src={workoutApi.mediaUrl(media.id)}
+                    controls={media.kind !== "image"}
+                    muted={media.kind === "image"}
+                    playsInline
+                    preload="metadata"
+                    aria-label={`Mídia de ${title}`}
+                  />
+                )}
+              </div>
+            </RevealItem>
+          </RevealGroup>
         </SheetContent>
       </Sheet>
     </>

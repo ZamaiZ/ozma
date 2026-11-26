@@ -33,7 +33,11 @@ import { ExercisePicker } from "./exercise-picker"
 import { WorkoutMediaDialog } from "./workout-media-dialog"
 import styles from "../styles/workouts.module.css"
 
-type EditableBlock = Omit<WorkoutPrescriptionBlock, "setCount" | "repsMin" | "repsMax"> & {
+type EditableBlock = Omit<
+  WorkoutPrescriptionBlock,
+  "setCount" | "repsMin" | "repsMax"
+> & {
+  uiId: string
   setCount: number | ""
   repsMin: number | ""
   repsMax: number | ""
@@ -53,12 +57,13 @@ const kindLabels = {
 function toEditable(detail: WorkoutDetail): EditableExercise[] {
   return detail.exercises.map(({ exercise, blocks }) => ({
     exercise,
-    blocks: blocks.map((block) => ({ ...block })),
+    blocks: blocks.map((block) => ({ ...block, uiId: crypto.randomUUID() })),
   }))
 }
 
 function newBlock(): EditableBlock {
   return {
+    uiId: crypto.randomUUID(),
     kind: "working",
     setCount: "",
     repsMin: "",
@@ -87,7 +92,7 @@ function validBlock(block: EditableBlock) {
 function numericValue(value: string) {
   if (value === "") return "" as const
   const numberValue = Number(value)
-  return Number.isFinite(numberValue) ? numberValue : "" as const
+  return Number.isFinite(numberValue) ? numberValue : ("" as const)
 }
 
 export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
@@ -137,46 +142,85 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
   const totals = useMemo(() => {
     const setCount = exercises.reduce(
       (sum, exercise) =>
-        sum + exercise.blocks.reduce((subtotal, block) => {
-          return subtotal + (typeof block.setCount === "number" ? block.setCount : 0)
+        sum +
+        exercise.blocks.reduce((subtotal, block) => {
+          return (
+            subtotal + (typeof block.setCount === "number" ? block.setCount : 0)
+          )
         }, 0),
       0
     )
-    const blockCount = exercises.reduce((sum, exercise) => sum + exercise.blocks.length, 0)
+    const blockCount = exercises.reduce(
+      (sum, exercise) => sum + exercise.blocks.length,
+      0
+    )
     return { setCount, blockCount }
   }, [exercises])
 
   const staleCount = exercises.filter((item) => !item.exercise.isActive).length
   const hasIncompleteBlocks = exercises.some(
-    (item) => item.blocks.length === 0 || item.blocks.some((block) => !validBlock(block))
+    (item) =>
+      item.blocks.length === 0 ||
+      item.blocks.some((block) => !validBlock(block))
   )
   const canSave = Boolean(
     !loading &&
-      !saving &&
-      catalog &&
-      name.trim().length > 0 &&
-      exercises.length > 0 &&
-      staleCount === 0 &&
-      !hasIncompleteBlocks
+    !saving &&
+    catalog &&
+    name.trim().length > 0 &&
+    exercises.length > 0 &&
+    staleCount === 0 &&
+    !hasIncompleteBlocks
   )
 
   function applyExerciseSelection(ids: string[]) {
     if (!catalog) return
     const selected = new Set(ids)
-    const currentById = new Map(exercises.map((item) => [item.exercise.id, item]))
-    const retained = exercises.filter(
-      (item) => !item.exercise.isActive || selected.has(item.exercise.id)
+    const catalogById = new Map(
+      catalog.exercises.map((exercise) => [exercise.id, exercise])
     )
+    const currentById = new Map(
+      exercises.map((item) => [item.exercise.id, item])
+    )
+    const retained = exercises
+      .filter(
+        (item) =>
+          (!item.exercise.isActive && !catalogById.has(item.exercise.id)) ||
+          selected.has(item.exercise.id)
+      )
+      .map((item) => {
+        const catalogExercise = catalogById.get(item.exercise.id)
+        return !item.exercise.isActive &&
+          selected.has(item.exercise.id) &&
+          catalogExercise
+          ? { ...item, exercise: { ...catalogExercise, isActive: true } }
+          : item
+      })
+    const retainedIds = new Set(retained.map((item) => item.exercise.id))
     const additions = ids.flatMap((id) => {
-      if (currentById.has(id)) return []
-      const exercise = catalog.exercises.find((candidate) => candidate.id === id)
-      return exercise ? [{ exercise, blocks: [] }] : []
+      if (retainedIds.has(id)) return []
+      const exercise = catalogById.get(id)
+      return exercise
+        ? [
+            {
+              exercise: { ...exercise, isActive: true },
+              blocks: currentById.get(id)?.blocks ?? [],
+            },
+          ]
+        : []
     })
     setExercises([...retained, ...additions])
   }
 
-  function updateExercise(index: number, update: (exercise: EditableExercise) => EditableExercise) {
-    setExercises((current) => current.map((item, position) => position === index ? update(item) : item))
+  function updateExercise(
+    index: number,
+    update: (exercise: EditableExercise) => EditableExercise
+  ) {
+    setExercises((current) =>
+      current.map((item, position) =>
+        position === index ? update(item) : item
+      )
+    )
   }
 
   function moveExercise(index: number, direction: -1 | 1) {
@@ -184,7 +228,10 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
       const target = index + direction
       if (target < 0 || target >= current.length) return current
       const reordered = [...current]
-      ;[reordered[index], reordered[target]] = [reordered[target], reordered[index]]
+      ;[reordered[index], reordered[target]] = [
+        reordered[target],
+        reordered[index],
+      ]
       return reordered
     })
   }
@@ -214,7 +261,11 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
       router.replace(`/workouts/${saved.id}`)
       router.refresh()
     } catch (cause) {
-      if (cause instanceof WorkoutError && cause.code === "inactive" && workoutId) {
+      if (
+        cause instanceof WorkoutError &&
+        cause.code === "inactive" &&
+        workoutId
+      ) {
         try {
           const current = await workoutApi.get(workoutId)
           setName(current.name)
@@ -227,7 +278,9 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
         }
       }
       setError(
-        cause instanceof Error ? cause.message : "Não foi possível salvar o treino."
+        cause instanceof Error
+          ? cause.message
+          : "Não foi possível salvar o treino."
       )
     } finally {
       setSaving(false)
@@ -238,8 +291,14 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
     return (
       <main className={styles.page}>
         <div className={styles.loadingCard} aria-live="polite">
-          <span className={styles.loadingOrb} aria-hidden="true"><FaDumbbell /></span>
-          <p>Preparando seu espaço de treino…</p>
+          <RevealGroup mode="sequence" staggerMs={65} maxSlots={2}>
+            <RevealItem className={styles.loadingOrb} ariaHidden>
+              <FaDumbbell />
+            </RevealItem>
+            <RevealItem>
+              <p>Preparando seu espaço de treino…</p>
+            </RevealItem>
+          </RevealGroup>
         </div>
       </main>
     )
@@ -248,12 +307,12 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
   if (!catalog || error) {
     return (
       <main className={styles.page}>
-        <div className={styles.stateCard} role="alert">
+        <RevealItem className={styles.stateCard} role="alert" delayMs={0}>
           <FaDumbbell aria-hidden="true" />
           <h1>Não foi possível abrir o editor</h1>
           <p>{error ?? "A biblioteca de exercícios está indisponível."}</p>
           <Button render={<Link href="/workouts" />}>Voltar aos treinos</Button>
-        </div>
+        </RevealItem>
       </main>
     )
   }
@@ -262,145 +321,281 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
     <main className={styles.page}>
       <div className={styles.ambientGlow} aria-hidden="true" />
       <header className={styles.editorHeader}>
-        <Link href="/workouts" className={styles.backLink}>
-          <FaArrowLeft aria-hidden="true" />
-          Meus treinos
-        </Link>
-        <div className={styles.editorTitleRow}>
-          <div>
-            <span className={styles.eyebrow}>Construção do treino</span>
-            <h1>{workoutId ? "Ajuste sua estratégia" : "Desenhe seu próximo treino"}</h1>
-            <p>Exercícios e recomendações organizados no seu ritmo.</p>
-          </div>
-          <div className={styles.workoutMark} aria-hidden="true">
-            <span><FaDumbbell /></span>
-            <i />
-            <i />
-          </div>
-        </div>
+        <RevealGroup mode="sequence" staggerMs={65} maxSlots={2}>
+          <RevealItem>
+            <Link href="/workouts" className={styles.backLink}>
+              <FaArrowLeft aria-hidden="true" />
+              Meus treinos
+            </Link>
+          </RevealItem>
+          <RevealItem className={styles.editorTitleRow}>
+            <div>
+              <span className={styles.eyebrow}>Construção do treino</span>
+              <h1>
+                {workoutId
+                  ? "Ajuste sua estratégia"
+                  : "Desenhe seu próximo treino"}
+              </h1>
+              <p>Exercícios e recomendações organizados no seu ritmo.</p>
+            </div>
+            <div className={styles.workoutMark} aria-hidden="true">
+              <span>
+                <FaDumbbell />
+              </span>
+              <i />
+              <i />
+            </div>
+          </RevealItem>
+        </RevealGroup>
       </header>
 
       <form className={styles.editorForm} onSubmit={submit}>
-        <section className={styles.namePanel} aria-labelledby="workout-name-heading">
-          <div className={styles.sectionKicker}>
-            <span className={styles.stepIndex}>01</span>
-            <div>
-              <span className={styles.eyebrow}>Sua intenção</span>
-              <h2 id="workout-name-heading">Dê um nome ao treino</h2>
-            </div>
-          </div>
-          <label className={styles.fieldLabel} htmlFor="workout-name">Nome do treino</label>
-          <InputGroup className={styles.nameInput}>
-            <InputGroupAddon aria-hidden="true"><FaPenToSquare /></InputGroupAddon>
-            <InputGroupInput
-              id="workout-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ex.: Superior A, Pernas, Full body…"
-              maxLength={80}
-              autoComplete="off"
-            />
-            <InputGroupAddon align="inline-end" className={styles.charCount}>
-              {name.length}/80
-            </InputGroupAddon>
-          </InputGroup>
-        </section>
-
-        <section className={styles.planSection} aria-labelledby="exercise-list-heading">
-          <div className={styles.planHeading}>
+        <RevealGroup mode="viewport" staggerMs={65} maxSlots={4}>
+          <RevealItem
+            as="section"
+            className={styles.namePanel}
+            ariaLabelledBy="workout-name-heading"
+          >
             <div className={styles.sectionKicker}>
-              <span className={styles.stepIndex}>02</span>
+              <span className={styles.stepIndex}>01</span>
               <div>
-                <span className={styles.eyebrow}>Sua sequência</span>
-                <h2 id="exercise-list-heading">Movimentos do treino</h2>
+                <span className={styles.eyebrow}>Sua intenção</span>
+                <h2 id="workout-name-heading">Dê um nome ao treino</h2>
               </div>
             </div>
-            <div className={styles.planSummary}>
-              <span><strong>{exercises.length}</strong> exercício{exercises.length === 1 ? "" : "s"}</span>
-              <span className={styles.summaryDivider} />
-              <span><strong>{totals.setCount}</strong> séries sugeridas</span>
-            </div>
-          </div>
+            <label className={styles.fieldLabel} htmlFor="workout-name">
+              Nome do treino
+            </label>
+            <InputGroup className={styles.nameInput}>
+              <InputGroupAddon aria-hidden="true">
+                <FaPenToSquare />
+              </InputGroupAddon>
+              <InputGroupInput
+                id="workout-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Ex.: Superior A, Pernas, Full body…"
+                maxLength={80}
+                autoComplete="off"
+              />
+              <InputGroupAddon align="inline-end" className={styles.charCount}>
+                {name.length}/80
+              </InputGroupAddon>
+            </InputGroup>
+          </RevealItem>
 
-          <div className={styles.editorColumns}>
-            <div className={styles.editorComposition}>
-              {exercises.length > 0 ? (
-                <div className={styles.exerciseStack}>
-                  <RevealGroup staggerMs={65}>
-                    {exercises.map((item, index) => (
-                      <RevealItem key={item.exercise.id} className={styles.revealItem}>
-                        <ExerciseCard
-                          item={item}
-                          index={index}
-                          total={exercises.length}
-                          onMove={moveExercise}
-                          onRemove={() => setExercises((current) => current.filter((_, position) => position !== index))}
-                          onAddBlock={() => updateExercise(index, (current) => ({ ...current, blocks: [...current.blocks, newBlock()] }))}
-                          onUpdateBlock={(blockIndex, patch) => updateExercise(index, (current) => ({
-                            ...current,
-                            blocks: current.blocks.map((block, position) => position === blockIndex ? { ...block, ...patch } : block),
-                          }))}
-                          onRemoveBlock={(blockIndex) => updateExercise(index, (current) => ({
-                            ...current,
-                            blocks: current.blocks.filter((_, position) => position !== blockIndex),
-                          }))}
-                        />
+          <RevealItem
+            as="section"
+            className={styles.planSection}
+            ariaLabelledBy="exercise-list-heading"
+          >
+            <RevealGroup mode="sequence" staggerMs={55} maxSlots={2}>
+              <RevealItem className={styles.planHeading}>
+                <div className={styles.sectionKicker}>
+                  <span className={styles.stepIndex}>02</span>
+                  <div>
+                    <span className={styles.eyebrow}>Sua sequência</span>
+                    <h2 id="exercise-list-heading">Movimentos do treino</h2>
+                  </div>
+                </div>
+                <div className={styles.planSummary}>
+                  <span>
+                    <strong>{exercises.length}</strong> exercício
+                    {exercises.length === 1 ? "" : "s"}
+                  </span>
+                  <span className={styles.summaryDivider} />
+                  <span>
+                    <strong>{totals.setCount}</strong> séries sugeridas
+                  </span>
+                </div>
+              </RevealItem>
+
+              <RevealItem className={styles.editorColumns}>
+                <div className={styles.editorComposition}>
+                  <RevealGroup
+                    mode="sequence"
+                    staggerMs={55}
+                    maxSlots={1}
+                    animatePresence
+                  >
+                    {exercises.length > 0 ? (
+                      <RevealItem
+                        key="exercise-stack"
+                        className={styles.exerciseStack}
+                        animateExit
+                        layout="position"
+                      >
+                        <RevealGroup
+                          mode="viewport"
+                          staggerMs={65}
+                          animatePresence
+                        >
+                          {exercises.map((item, index) => (
+                            <RevealItem
+                              key={item.exercise.id}
+                              className={styles.revealItem}
+                              animateExit
+                              layout="position"
+                            >
+                              <ExerciseCard
+                                item={item}
+                                index={index}
+                                total={exercises.length}
+                                onMove={moveExercise}
+                                onRemove={() =>
+                                  setExercises((current) =>
+                                    current.filter(
+                                      (_, position) => position !== index
+                                    )
+                                  )
+                                }
+                                onAddBlock={() =>
+                                  updateExercise(index, (current) => ({
+                                    ...current,
+                                    blocks: [...current.blocks, newBlock()],
+                                  }))
+                                }
+                                onUpdateBlock={(blockIndex, patch) =>
+                                  updateExercise(index, (current) => ({
+                                    ...current,
+                                    blocks: current.blocks.map(
+                                      (block, position) =>
+                                        position === blockIndex
+                                          ? { ...block, ...patch }
+                                          : block
+                                    ),
+                                  }))
+                                }
+                                onRemoveBlock={(blockIndex) =>
+                                  updateExercise(index, (current) => ({
+                                    ...current,
+                                    blocks: current.blocks.filter(
+                                      (_, position) => position !== blockIndex
+                                    ),
+                                  }))
+                                }
+                              />
+                            </RevealItem>
+                          ))}
+                        </RevealGroup>
                       </RevealItem>
-                    ))}
+                    ) : (
+                      <RevealItem
+                        key="empty-exercise-stage"
+                        className={styles.emptyExerciseStage}
+                        animateExit
+                      >
+                        <div
+                          className={styles.emptyIllustration}
+                          aria-hidden="true"
+                        >
+                          <span>
+                            <FaDumbbell />
+                          </span>
+                          <i />
+                          <i />
+                        </div>
+                        <h3>Comece com um movimento</h3>
+                        <p>
+                          Escolha exercícios da biblioteca e monte a sequência
+                          que faz sentido para você.
+                        </p>
+                      </RevealItem>
+                    )}
                   </RevealGroup>
                 </div>
-              ) : (
-                <div className={styles.emptyExerciseStage}>
-                  <div className={styles.emptyIllustration} aria-hidden="true">
-                    <span><FaDumbbell /></span><i /><i />
-                  </div>
-                  <h3>Comece com um movimento</h3>
-                  <p>Escolha exercícios da biblioteca e monte a sequência que faz sentido para você.</p>
-                </div>
-              )}
+                <ExercisePicker
+                  catalog={catalog}
+                  selectedIds={exercises
+                    .filter((item) => item.exercise.isActive)
+                    .map((item) => item.exercise.id)}
+                  onApply={applyExerciseSelection}
+                />
+              </RevealItem>
+            </RevealGroup>
+          </RevealItem>
+
+          <RevealItem as="section" className={styles.prescriptionNote}>
+            <div className={styles.noteIcon}>
+              <FaLayerGroup aria-hidden="true" />
             </div>
-            <ExercisePicker
-              catalog={catalog}
-              selectedIds={exercises.filter((item) => item.exercise.isActive).map((item) => item.exercise.id)}
-              onApply={applyExerciseSelection}
-            />
-          </div>
-        </section>
+            <div>
+              <h2>Recomendações, do seu jeito</h2>
+              <p>
+                Adicione blocos de aquecimento, execução ou trabalho. Séries,
+                repetições e RIR são sugestões deste treino e podem ser
+                ajustadas depois.
+              </p>
+            </div>
+          </RevealItem>
 
-        <section className={styles.prescriptionNote}>
-          <div className={styles.noteIcon}><FaLayerGroup aria-hidden="true" /></div>
-          <div>
-            <h2>Recomendações, do seu jeito</h2>
-            <p>Adicione blocos de aquecimento, execução ou trabalho. Séries, repetições e RIR são sugestões deste treino e podem ser ajustadas depois.</p>
-          </div>
-        </section>
+          <RevealGroup mode="sequence" maxSlots={1} animatePresence>
+            {staleCount > 0 && (
+              <RevealItem
+                key={`stale-${staleCount}`}
+                className={styles.errorBanner}
+                role="alert"
+                delayMs={0}
+                animateExit
+              >
+                <strong>
+                  {staleCount} exercício{staleCount === 1 ? "" : "s"} fora do
+                  catálogo
+                </strong>
+                <span>Remova ou substitua antes de salvar as alterações.</span>
+              </RevealItem>
+            )}
+          </RevealGroup>
+          <RevealGroup mode="sequence" maxSlots={2} animatePresence>
+            {error && (
+              <RevealItem
+                key="workout-error"
+                className={styles.errorBanner}
+                role="alert"
+                delayMs={0}
+                animateExit
+              >
+                {error}
+              </RevealItem>
+            )}
+            {notice && (
+              <RevealItem
+                key="workout-saved"
+                className={styles.successBanner}
+                role="status"
+                animateExit
+              >
+                {notice}
+              </RevealItem>
+            )}
+          </RevealGroup>
 
-        {staleCount > 0 && (
-          <div className={styles.errorBanner} role="alert">
-            <strong>{staleCount} exercício{staleCount === 1 ? "" : "s"} fora do catálogo</strong>
-            <span>Remova ou substitua antes de salvar as alterações.</span>
-          </div>
-        )}
-        {error && <div className={styles.errorBanner} role="alert">{error}</div>}
-        {notice && <div className={styles.successBanner} role="status">{notice}</div>}
-
-        <div className={styles.saveBar}>
-          <div className={styles.saveHint} aria-live="polite">
-            {staleCount > 0
-              ? "Há exercícios que precisam ser revistos."
-              : exercises.length === 0
-                ? "Adicione ao menos um exercício para continuar."
-                : hasIncompleteBlocks
-                  ? "Preencha pelo menos um bloco completo em cada exercício."
-                  : !name.trim()
-                    ? "Dê um nome para o treino."
-                    : "Tudo pronto para salvar quando quiser."}
-          </div>
-          <Button type="submit" disabled={!canSave} className={styles.saveButton}>
-            {saving ? <span className={styles.buttonSpinner} aria-hidden="true" /> : <FaCheck aria-hidden="true" />}
-            {saving ? "Salvando…" : "Salvar treino"}
-          </Button>
-        </div>
+          <RevealItem className={styles.saveBar}>
+            <div className={styles.saveHint} aria-live="polite">
+              {staleCount > 0
+                ? "Há exercícios que precisam ser revistos."
+                : exercises.length === 0
+                  ? "Adicione ao menos um exercício para continuar."
+                  : hasIncompleteBlocks
+                    ? "Preencha pelo menos um bloco completo em cada exercício."
+                    : !name.trim()
+                      ? "Dê um nome para o treino."
+                      : "Tudo pronto para salvar quando quiser."}
+            </div>
+            <Button
+              type="submit"
+              disabled={!canSave}
+              className={styles.saveButton}
+            >
+              {saving ? (
+                <span className={styles.buttonSpinner} aria-hidden="true" />
+              ) : (
+                <FaCheck aria-hidden="true" />
+              )}
+              {saving ? "Salvando…" : "Salvar treino"}
+            </Button>
+          </RevealItem>
+        </RevealGroup>
       </form>
     </main>
   )
@@ -427,27 +622,63 @@ function ExerciseCard({
 }) {
   const { exercise, blocks } = item
   return (
-    <article className={`${styles.exerciseCard} ${!exercise.isActive ? styles.exerciseCardInactive : ""}`}>
+    <article
+      className={`${styles.exerciseCard} ${!exercise.isActive ? styles.exerciseCardInactive : ""}`}
+    >
       <div className={styles.exerciseCardTop}>
-        <span className={styles.exerciseNumber}>{String(index + 1).padStart(2, "0")}</span>
-        <WorkoutMediaDialog media={exercise.media} title={exercise.name} className={styles.exerciseThumb} />
+        <span className={styles.exerciseNumber}>
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <WorkoutMediaDialog
+          media={exercise.media}
+          title={exercise.name}
+          className={styles.exerciseThumb}
+        />
         <div className={styles.exerciseIdentity}>
-          <span className={styles.exerciseGroup}>{exercise.muscleGroupName}</span>
+          <span className={styles.exerciseGroup}>
+            {exercise.muscleGroupName}
+          </span>
           <h3>{exercise.name}</h3>
-          {!exercise.isActive && <span className={styles.inactiveLabel}>Indisponível no catálogo</span>}
+          {!exercise.isActive && (
+            <span className={styles.inactiveLabel}>
+              Indisponível no catálogo
+            </span>
+          )}
           <span className={styles.exerciseMeta}>
             {blocks.length} bloco{blocks.length === 1 ? "" : "s"}
-            {blocks.length ? ` · ${blocks.reduce((sum, block) => sum + (typeof block.setCount === "number" ? block.setCount : 0), 0)} séries` : " · sem prescrição"}
+            {blocks.length
+              ? ` · ${blocks.reduce((sum, block) => sum + (typeof block.setCount === "number" ? block.setCount : 0), 0)} séries`
+              : " · sem prescrição"}
           </span>
         </div>
         <div className={styles.exerciseActions}>
-          <Button type="button" variant="ghost" size="icon-sm" disabled={index === 0} aria-label={`Mover ${exercise.name} para cima`} onClick={() => onMove(index, -1)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={index === 0}
+            aria-label={`Mover ${exercise.name} para cima`}
+            onClick={() => onMove(index, -1)}
+          >
             <FaArrowUp />
           </Button>
-          <Button type="button" variant="ghost" size="icon-sm" disabled={index === total - 1} aria-label={`Mover ${exercise.name} para baixo`} onClick={() => onMove(index, 1)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={index === total - 1}
+            aria-label={`Mover ${exercise.name} para baixo`}
+            onClick={() => onMove(index, 1)}
+          >
             <FaArrowDown />
           </Button>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remover ${exercise.name}`} onClick={onRemove}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Remover ${exercise.name}`}
+            onClick={onRemove}
+          >
             <FaTrashCan />
           </Button>
         </div>
@@ -456,31 +687,61 @@ function ExerciseCard({
         <div className={styles.blocksHeading}>
           <div>
             <span className={styles.eyebrow}>Prescrição recomendada</span>
-            <span className={styles.blocksCaption}>Organize por etapa do movimento</span>
+            <span className={styles.blocksCaption}>
+              Organize por etapa do movimento
+            </span>
           </div>
-          <Button type="button" variant="outline" size="sm" className={styles.addBlockButton} onClick={onAddBlock} disabled={blocks.length >= 20}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={styles.addBlockButton}
+            onClick={onAddBlock}
+            disabled={blocks.length >= 20}
+          >
             <FaPlus aria-hidden="true" /> Adicionar bloco
           </Button>
         </div>
-        {blocks.length ? (
-          <div className={styles.blockList}>
-            {blocks.map((block, blockIndex) => (
-              <PrescriptionBlockEditor
-                key={blockIndex}
-                block={block}
-                index={blockIndex}
-                onChange={(patch) => onUpdateBlock(blockIndex, patch)}
-                onRemove={() => onRemoveBlock(blockIndex)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className={styles.noBlocks}>
-            <span><FaLayerGroup aria-hidden="true" /></span>
-            <p>Defina a recomendação para este exercício.</p>
-            <small>Você escolhe a quantidade e a faixa de repetições.</small>
-          </div>
-        )}
+        <RevealGroup mode="sequence" animatePresence>
+          {blocks.length ? (
+            <RevealItem
+              key="prescription-block-list"
+              className={styles.blockList}
+              animateExit
+              layout="position"
+            >
+              <RevealGroup mode="sequence" staggerMs={55} animatePresence>
+                {blocks.map((block, blockIndex) => (
+                  <RevealItem
+                    key={block.uiId}
+                    className={styles.revealItem}
+                    animateExit
+                    layout="position"
+                  >
+                    <PrescriptionBlockEditor
+                      block={block}
+                      index={blockIndex}
+                      onChange={(patch) => onUpdateBlock(blockIndex, patch)}
+                      onRemove={() => onRemoveBlock(blockIndex)}
+                    />
+                  </RevealItem>
+                ))}
+              </RevealGroup>
+            </RevealItem>
+          ) : (
+            <RevealItem
+              key="prescription-no-blocks"
+              className={styles.noBlocks}
+              animateExit
+            >
+              <span>
+                <FaLayerGroup aria-hidden="true" />
+              </span>
+              <p>Defina a recomendação para este exercício.</p>
+              <small>Você escolhe a quantidade e a faixa de repetições.</small>
+            </RevealItem>
+          )}
+        </RevealGroup>
       </div>
     </article>
   )
@@ -501,7 +762,12 @@ function PrescriptionBlockEditor({
     <div className={styles.blockRow}>
       <div className={styles.blockTopline}>
         <span className={styles.blockIndex}>Bloco {index + 1}</span>
-        <button type="button" className={styles.removeBlock} onClick={onRemove} aria-label={`Remover bloco ${index + 1}`}>
+        <button
+          type="button"
+          className={styles.removeBlock}
+          onClick={onRemove}
+          aria-label={`Remover bloco ${index + 1}`}
+        >
           <FaTrashCan aria-hidden="true" />
           Remover
         </button>
@@ -511,9 +777,15 @@ function PrescriptionBlockEditor({
           <span>Etapa</span>
           <select
             value={block.kind}
-            onChange={(event) => onChange({ kind: event.target.value as EditableBlock["kind"] })}
+            onChange={(event) =>
+              onChange({ kind: event.target.value as EditableBlock["kind"] })
+            }
           >
-            {Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {Object.entries(kindLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <NumberField
@@ -540,8 +812,19 @@ function PrescriptionBlockEditor({
         <label className={`${styles.field} ${styles.rirField}`}>
           <span>RIR</span>
           <select
-            value={block.rirTarget === null || block.rirTarget === undefined ? "" : String(block.rirTarget)}
-            onChange={(event) => onChange({ rirTarget: event.target.value === "" ? null : Number(event.target.value) as 0 | 1 | 2 })}
+            value={
+              block.rirTarget === null || block.rirTarget === undefined
+                ? ""
+                : String(block.rirTarget)
+            }
+            onChange={(event) =>
+              onChange({
+                rirTarget:
+                  event.target.value === ""
+                    ? null
+                    : (Number(event.target.value) as 0 | 1 | 2),
+              })
+            }
           >
             <option value="">Sem indicação</option>
             <option value="0">0 · Falha</option>
@@ -550,9 +833,13 @@ function PrescriptionBlockEditor({
           </select>
         </label>
       </div>
-      {block.repsMin !== "" && block.repsMax !== "" && block.repsMax < block.repsMin && (
-        <small className={styles.fieldError}>O máximo precisa ser igual ou maior que o mínimo.</small>
-      )}
+      {block.repsMin !== "" &&
+        block.repsMax !== "" &&
+        block.repsMax < block.repsMin && (
+          <small className={styles.fieldError}>
+            O máximo precisa ser igual ou maior que o mínimo.
+          </small>
+        )}
     </div>
   )
 }
@@ -574,7 +861,9 @@ function NumberField({
     <label className={styles.field}>
       <span>{label}</span>
       <InputGroup className={styles.numberInput}>
-        <InputGroupAddon aria-hidden="true"><FaLayerGroup /></InputGroupAddon>
+        <InputGroupAddon aria-hidden="true">
+          <FaLayerGroup />
+        </InputGroupAddon>
         <InputGroupInput
           type="number"
           min={min}

@@ -2,9 +2,13 @@
 
 import { useMemo, useState } from "react"
 import { FaCheck, FaDumbbell, FaMagnifyingGlass, FaPlus } from "react-icons/fa6"
+import { AnimatePresence, useReducedMotion } from "motion/react"
+import * as m from "motion/react-m"
+import { RevealGroup, RevealItem } from "@/components/motion/reveal"
+import { motionTokens } from "@/components/motion/tokens"
 import type {
   WorkoutCatalog,
-  WorkoutExerciseSummary,
+  WorkoutCatalogExercise,
 } from "../../application/contracts/workout"
 import {
   InputGroup,
@@ -47,7 +51,10 @@ export function ExercisePicker({
   )
   const selectedKey = selectedIds.join("\u0000")
   const selectedFromProps = useMemo(
-    () => new Set(selectedKey.split("\u0000").filter((id) => exercisesById.has(id))),
+    () =>
+      new Set(
+        selectedKey.split("\u0000").filter((id) => exercisesById.has(id))
+      ),
     [exercisesById, selectedKey]
   )
   const selected =
@@ -93,7 +100,11 @@ export function ExercisePicker({
           aria-label="Buscar exercício ou grupo muscular"
         />
       </InputGroup>
-      <div className={styles.groupFilters} role="group" aria-label="Filtrar por grupo muscular">
+      <div
+        className={styles.groupFilters}
+        role="group"
+        aria-label="Filtrar por grupo muscular"
+      >
         <button
           type="button"
           className={`${styles.filterChip} ${groupId === null ? styles.filterChipActive : ""}`}
@@ -118,29 +129,53 @@ export function ExercisePicker({
   )
   const pickerList = (
     <div className={styles.pickerList}>
-      {visibleExercises.length ? (
-        visibleExercises.map((exercise) => (
-          <ExerciseOption
-            key={exercise.id}
-            exercise={exercise}
-            selected={selected.has(exercise.id)}
-            onToggle={() => toggleExercise(exercise.id)}
-          />
-        ))
-      ) : (
-        <div className={styles.pickerEmpty}>
-          <FaDumbbell aria-hidden="true" />
-          <p>Nenhum exercício encontrado</p>
-          <span>Tente outro termo ou grupo muscular.</span>
-        </div>
-      )}
+      <RevealGroup mode="sequence" maxSlots={1} animatePresence>
+        {visibleExercises.length ? (
+          <RevealItem
+            key="picker-results"
+            className={styles.pickerResults}
+            animateExit
+            layout="position"
+          >
+            <RevealGroup mode="viewport" staggerMs={45} animatePresence>
+              {visibleExercises.map((exercise) => (
+                <RevealItem
+                  key={exercise.id}
+                  className={styles.pickerOptionReveal}
+                  animateExit
+                  layout="position"
+                >
+                  <ExerciseOption
+                    exercise={exercise}
+                    selected={selected.has(exercise.id)}
+                    onToggle={() => toggleExercise(exercise.id)}
+                  />
+                </RevealItem>
+              ))}
+            </RevealGroup>
+          </RevealItem>
+        ) : (
+          <RevealItem
+            key="picker-empty"
+            className={styles.pickerEmpty}
+            animateExit
+          >
+            <FaDumbbell aria-hidden="true" />
+            <p>Nenhum exercício encontrado</p>
+            <span>Tente outro termo ou grupo muscular.</span>
+          </RevealItem>
+        )}
+      </RevealGroup>
     </div>
   )
   const selectionFooter = (
     <div className={styles.pickerFooter}>
-      <span className={styles.selectionCount} aria-live="polite">
+      <span className={styles.selectionCount}>
         <FaCheck aria-hidden="true" />
-        {selected.size} selecionado{selected.size === 1 ? "" : "s"}
+        <span className="sr-only" aria-live="polite">
+          {selected.size} selecionado{selected.size === 1 ? "" : "s"}
+        </span>
+        <SelectionCount count={selected.size} />
       </span>
       <Button type="button" onClick={applySelection}>
         Aplicar seleção
@@ -150,15 +185,26 @@ export function ExercisePicker({
 
   if (!isMobile) {
     return (
-      <aside className={styles.pickerPanel} aria-labelledby="exercise-picker-title">
-        <header className={styles.pickerHeader}>
-          <span className={styles.eyebrow}>Biblioteca Ozma</span>
-          <h3 id="exercise-picker-title">Escolha os exercícios</h3>
-          <p>Combine movimentos de diferentes grupos e aplique sua seleção.</p>
-        </header>
-        {pickerTools}
+      <aside
+        className={styles.pickerPanel}
+        aria-labelledby="exercise-picker-title"
+      >
+        <RevealGroup mode="sequence" staggerMs={45} maxSlots={2}>
+          <RevealItem>
+            <header className={styles.pickerHeader}>
+              <span className={styles.eyebrow}>Biblioteca Ozma</span>
+              <h3 id="exercise-picker-title">Escolha os exercícios</h3>
+              <p>
+                Combine movimentos de diferentes grupos e aplique sua seleção.
+              </p>
+            </header>
+          </RevealItem>
+          <RevealItem>{pickerTools}</RevealItem>
+        </RevealGroup>
         {pickerList}
-        {selectionFooter}
+        <RevealItem className={styles.pickerFooterReveal}>
+          {selectionFooter}
+        </RevealItem>
       </aside>
     )
   }
@@ -179,30 +225,74 @@ export function ExercisePicker({
         <FaPlus aria-hidden="true" />
         Adicionar exercícios
       </Button>
-      <span className={styles.pickerHint}>Você pode combinar exercícios de diferentes grupos.</span>
+      <span className={styles.pickerHint}>
+        Você pode combinar exercícios de diferentes grupos.
+      </span>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className={styles.pickerSheet}>
-          <SheetHeader className={styles.pickerHeader}>
-            <span className={styles.eyebrow}>Biblioteca Ozma</span>
-            <SheetTitle>Escolha os exercícios</SheetTitle>
-            <SheetDescription>
-              Selecione vários movimentos e organize a ordem no treino.
-            </SheetDescription>
-          </SheetHeader>
-          {pickerTools}
+          <RevealGroup mode="sequence" staggerMs={45} maxSlots={2}>
+            <RevealItem>
+              <SheetHeader className={styles.pickerHeader}>
+                <span className={styles.eyebrow}>Biblioteca Ozma</span>
+                <SheetTitle>Escolha os exercícios</SheetTitle>
+                <SheetDescription>
+                  Selecione vários movimentos e organize a ordem no treino.
+                </SheetDescription>
+              </SheetHeader>
+            </RevealItem>
+            <RevealItem>{pickerTools}</RevealItem>
+          </RevealGroup>
           {pickerList}
-          <SheetFooter className={styles.pickerFooter}>
-            <span className={styles.selectionCount} aria-live="polite">
-              <FaCheck aria-hidden="true" />
-              {selected.size} selecionado{selected.size === 1 ? "" : "s"}
-            </span>
-            <Button type="button" onClick={applySelection}>
-              Aplicar seleção
-            </Button>
-          </SheetFooter>
+          <RevealItem className={styles.pickerFooterReveal}>
+            <SheetFooter className={styles.pickerFooter}>
+              <span className={styles.selectionCount}>
+                <FaCheck aria-hidden="true" />
+                <span className="sr-only" aria-live="polite">
+                  {selected.size} selecionado{selected.size === 1 ? "" : "s"}
+                </span>
+                <SelectionCount count={selected.size} />
+              </span>
+              <Button type="button" onClick={applySelection}>
+                Aplicar seleção
+              </Button>
+            </SheetFooter>
+          </RevealItem>
         </SheetContent>
       </Sheet>
     </div>
+  )
+}
+
+function SelectionCount({ count }: { count: number }) {
+  const reduceMotion = useReducedMotion() ?? false
+  const yOffset = reduceMotion ? 0 : 4
+
+  return (
+    <AnimatePresence mode="popLayout" initial={false}>
+      <m.span
+        key={count}
+        aria-hidden="true"
+        initial={{ opacity: 0, y: yOffset, scale: reduceMotion ? 1 : 0.96 }}
+        animate={{
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: reduceMotion
+            ? { duration: motionTokens.reducedDuration }
+            : motionTokens.interactionSpring,
+        }}
+        exit={{
+          opacity: 0,
+          y: reduceMotion ? 0 : -yOffset,
+          transition: {
+            duration: motionTokens.interactionDuration,
+            ease: motionTokens.exitEase,
+          },
+        }}
+      >
+        {count} selecionado{count === 1 ? "" : "s"}
+      </m.span>
+    </AnimatePresence>
   )
 }
 
@@ -211,12 +301,14 @@ function ExerciseOption({
   selected,
   onToggle,
 }: {
-  exercise: WorkoutExerciseSummary
+  exercise: WorkoutCatalogExercise
   selected: boolean
   onToggle: () => void
 }) {
   return (
-    <div className={`${styles.exerciseOption} ${selected ? styles.exerciseOptionSelected : ""}`}>
+    <div
+      className={`${styles.exerciseOption} ${selected ? styles.exerciseOptionSelected : ""}`}
+    >
       <input
         type="checkbox"
         checked={selected}
@@ -229,7 +321,11 @@ function ExerciseOption({
         className={styles.optionThumb}
       />
       <span className={styles.optionCopy}>
-        <button type="button" className={styles.optionSelect} onClick={onToggle}>
+        <button
+          type="button"
+          className={styles.optionSelect}
+          onClick={onToggle}
+        >
           <strong>{exercise.name}</strong>
           <small>{exercise.muscleGroupName}</small>
         </button>

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useReducedMotion } from "motion/react"
+import { AnimatePresence, useReducedMotion } from "motion/react"
 import * as m from "motion/react-m"
 import type { Variants } from "motion/react"
 import { motionTokens } from "@/components/motion/tokens"
@@ -30,26 +30,29 @@ export function RevealGroup({
   mode = "sequence",
   staggerMs = motionTokens.staggerMs,
   maxSlots = motionTokens.maxStaggerSlots,
+  animatePresence = false,
 }: {
   children: React.ReactNode
   mode?: RevealMode
   staggerMs?: number
   maxSlots?: number
+  animatePresence?: boolean
 }) {
   const items = React.Children.toArray(children)
   const safeMaxSlots = Math.max(1, Math.floor(maxSlots))
+  const sequencedItems = items.map((child, index) => (
+    <RevealSequenceContext.Provider
+      key={React.isValidElement(child) ? (child.key ?? index) : index}
+      value={{ index, mode, staggerMs, maxSlots: safeMaxSlots }}
+    >
+      {child}
+    </RevealSequenceContext.Provider>
+  ))
 
-  return (
-    <>
-      {items.map((child, index) => (
-        <RevealSequenceContext.Provider
-          key={React.isValidElement(child) ? (child.key ?? index) : index}
-          value={{ index, mode, staggerMs, maxSlots: safeMaxSlots }}
-        >
-          {child}
-        </RevealSequenceContext.Provider>
-      ))}
-    </>
+  return animatePresence ? (
+    <AnimatePresence>{sequencedItems}</AnimatePresence>
+  ) : (
+    <>{sequencedItems}</>
   )
 }
 
@@ -59,14 +62,24 @@ export function RevealItem({
   className,
   delayMs,
   ariaHidden,
+  ariaLabel,
+  ariaLabelledBy,
+  role,
   revealImmediately = false,
+  animateExit = false,
+  layout = false,
 }: {
   children: React.ReactNode
   as?: RevealTag
   className?: string
   delayMs?: number
   ariaHidden?: boolean
+  ariaLabel?: string
+  ariaLabelledBy?: string
+  role?: React.AriaRole
   revealImmediately?: boolean
+  animateExit?: boolean
+  layout?: boolean | "position"
 }) {
   const sequence = React.useContext(RevealSequenceContext)
   const reduceMotion = useReducedMotion() ?? false
@@ -96,13 +109,30 @@ export function RevealItem({
       },
     },
   }
+  const exit = animateExit
+    ? {
+        opacity: 0,
+        ...(reduceMotion ? {} : { y: motionTokens.interactionOffsetY }),
+        transition: {
+          duration: reduceMotion
+            ? motionTokens.reducedDuration
+            : motionTokens.interactionDuration,
+          ease: motionTokens.exitEase,
+        },
+      }
+    : undefined
   const Element = revealElements[as]
 
   return (
     <Element
       className={className}
       aria-hidden={ariaHidden}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      role={role}
       variants={variants}
+      exit={exit}
+      layout={layout}
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, amount: motionTokens.viewportAmount }}

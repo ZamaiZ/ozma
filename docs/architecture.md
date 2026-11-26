@@ -69,6 +69,7 @@ app adapters → composição → application ports/use cases ← infrastructure
 - `components/brand/` é o ponto de entrada React para os logos reutilizados pelo shell, auth, home e páginas do app; os exports estáticos ficam em `public/brand/` e a documentação em `docs/brand/`.
 - `components/ui/sidebar.tsx` e `components/ui/mobile-back.tsx` preservam os pontos de entrada existentes e reexportam implementações divididas por contexto/provider e família de componentes/hooks.
 - `components/layout/app-shell.tsx` é visual e recebe ações de conta por `ReactNode`; ele não conhece auth ou catálogo.
+- `components/motion/` concentra tokens, política de movimento reduzido e reveals sequenciais/de viewport. Listas com alterações de presença ou posição ativam esses efeitos de forma opt-in e usam chaves estáveis; controles permanecem utilizáveis durante as animações.
 - `app/_composition/authenticated-shell.tsx` monta sessão, papel, shell e ações de conta. Realtime de catálogo é opt-in no layout admin.
 - `app/_composition/catalog-client.tsx` monta a porta de API de browser e injeta o serviço no workspace.
 - `app/_composition/workout-client.tsx` injeta a porta HTTP de treinos no contexto de apresentação; os componentes não importam diretamente o adapter de rede.
