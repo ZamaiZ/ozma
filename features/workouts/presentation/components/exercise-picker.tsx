@@ -1,7 +1,13 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { FaCheck, FaDumbbell, FaMagnifyingGlass, FaPlus } from "react-icons/fa6"
+import {
+  FaCheck,
+  FaDumbbell,
+  FaMagnifyingGlass,
+  FaPlus,
+  FaXmark,
+} from "react-icons/fa6"
 import { AnimatePresence, useReducedMotion } from "motion/react"
 import * as m from "motion/react-m"
 import { RevealGroup, RevealItem } from "@/components/motion/reveal"
@@ -13,6 +19,7 @@ import type {
 import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
 import {
@@ -38,6 +45,7 @@ export function ExercisePicker({
   onApply: (ids: string[]) => void
 }) {
   const isMobile = useIsMobile()
+  const reduceMotion = useReducedMotion() ?? false
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const [groupId, setGroupId] = useState<string | null>(null)
@@ -99,6 +107,46 @@ export function ExercisePicker({
           placeholder="Buscar exercício ou grupo"
           aria-label="Buscar exercício ou grupo muscular"
         />
+        <InputGroupAddon align="inline-end" className="pr-1.5">
+          <AnimatePresence initial={false}>
+            {search && (
+              <m.div
+                key="search-clear"
+                initial={
+                  reduceMotion
+                    ? false
+                    : { opacity: 0, y: 14, scale: 0.85 }
+                }
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  transition: reduceMotion
+                    ? { duration: 0 }
+                    : { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+                }}
+                exit={{
+                  opacity: 0,
+                  y: reduceMotion ? 0 : 12,
+                  scale: reduceMotion ? 1 : 0.85,
+                  transition: {
+                    duration: reduceMotion ? 0 : 0.16,
+                    ease: "easeIn",
+                  },
+                }}
+              >
+                <InputGroupButton
+                  className="size-8 rounded-lg"
+                  type="button"
+                  aria-label="Limpar pesquisa"
+                  onClick={() => setSearch("")}
+                >
+                  <FaXmark />
+                </InputGroupButton>
+              </m.div>
+            )}
+          </AnimatePresence>
+        </InputGroupAddon>
       </InputGroup>
       <div
         className={styles.groupFilters}
