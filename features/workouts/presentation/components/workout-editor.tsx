@@ -838,6 +838,15 @@ function PrescriptionBlockEditor({
     >
       <AccordionItem value="fields" className={styles.blockRow}>
         <div className={styles.blockTopline}>
+          <button
+            type="button"
+            className={styles.removeBlock}
+            onClick={onRemove}
+            aria-label={`Remover bloco ${index + 1}`}
+          >
+            <FaTrashCan aria-hidden="true" />
+            Remover
+          </button>
           <AccordionTrigger
             headingLevel="h4"
             type="button"
@@ -850,15 +859,6 @@ function PrescriptionBlockEditor({
               </span>
             </span>
           </AccordionTrigger>
-          <button
-            type="button"
-            className={styles.removeBlock}
-            onClick={onRemove}
-            aria-label={`Remover bloco ${index + 1}`}
-          >
-            <FaTrashCan aria-hidden="true" />
-            Remover
-          </button>
         </div>
         <AccordionContent className={styles.blockContent} keepMounted>
           <div className={styles.blockEditorContent}>
