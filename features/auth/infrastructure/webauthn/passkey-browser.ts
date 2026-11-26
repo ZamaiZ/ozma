@@ -1,12 +1,8 @@
 import type {
+  PasskeyBrowserStatus,
   PasskeyAuthenticationCredential,
   PasskeyRegistrationCredential,
 } from "../../application/contracts"
-
-const allowedPasskeyOrigins = new Set([
-  "https://ozma-app-mocha.vercel.app",
-  "http://localhost:3000",
-])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value)
@@ -251,15 +247,22 @@ function requirePublicKeyCredential(
   return credential
 }
 
-export function supportsPasskeys() {
-  return (
-    typeof window !== "undefined" &&
-    window.isSecureContext &&
-    allowedPasskeyOrigins.has(window.location.origin) &&
-    typeof PublicKeyCredential !== "undefined" &&
-    typeof navigator.credentials?.create === "function" &&
-    typeof navigator.credentials?.get === "function"
-  )
+export function getPasskeyBrowserStatus(
+  allowedOrigins: readonly string[]
+): PasskeyBrowserStatus {
+  if (typeof window === "undefined") return "unsupported_browser"
+  if (!window.isSecureContext) return "insecure_context"
+  if (!allowedOrigins.includes(window.location.origin)) {
+    return "origin_not_allowed"
+  }
+  if (
+    typeof PublicKeyCredential === "undefined" ||
+    typeof navigator.credentials?.create !== "function" ||
+    typeof navigator.credentials?.get !== "function"
+  ) {
+    return "unsupported_browser"
+  }
+  return "available"
 }
 
 export async function createPasskey(

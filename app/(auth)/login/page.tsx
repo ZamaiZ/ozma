@@ -8,6 +8,7 @@ import {
 } from "@/features/auth/presentation/components/auth-shell"
 import { LoginForm } from "@/features/auth/presentation/components/auth-forms"
 import { getAuthService } from "@/app/_composition/auth"
+import { getPasskeyAllowedOrigins } from "@/infrastructure/supabase/config"
 
 export const metadata: Metadata = {
   title: "Entrar | Ozma",
@@ -22,6 +23,7 @@ export default async function LoginPage({
   const auth = await getAuthService()
   if (await auth.hasValidSession()) redirect("/")
   const { notice } = await searchParams
+  const passkeyOrigins = getPasskeyAllowedOrigins()
 
   return (
     <AuthShell>
@@ -30,7 +32,10 @@ export default async function LoginPage({
         title="Seu espaço espera por você."
         description="Entre para continuar no seu ritmo."
       />
-      <LoginForm notice={notice === "expired" ? "expired" : undefined} />
+      <LoginForm
+        notice={notice === "expired" ? "expired" : undefined}
+        passkeyOrigins={passkeyOrigins}
+      />
       <p className="auth-switch">
         Ainda não tem uma conta? <Link href="/register">Criar conta</Link>
       </p>

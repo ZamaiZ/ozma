@@ -9,33 +9,47 @@ import {
 } from "@/app/actions/auth"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import type { PasskeyAuthenticationCredential } from "../../application/contracts"
 import {
+  getPasskeyBrowserMessage,
+  getPasskeyErrorMessage,
+  getPasskeyInteractionError,
+} from "../auth-feedback"
+import type {
+  PasskeyAuthenticationCredential,
+  PasskeyBrowserStatus,
+} from "../../application/contracts"
+import {
+  getPasskeyBrowserStatus,
   getPasskeyAssertion,
-  supportsPasskeys,
 } from "../../infrastructure/webauthn/passkey-browser"
 import styles from "../styles/passkey.module.css"
 
-function passkeyErrorMessage(code: string) {
-  if (code === "challenge_expired") {
-    return "A solicitação expirou. Tente entrar novamente."
-  }
-  if (code === "unavailable") {
-    return "A entrada por chave de acesso está indisponível agora. Use sua senha."
-  }
-  return "Não foi possível confirmar sua chave de acesso. Tente de novo ou use sua senha."
-}
-
-export function PasskeyLoginButton() {
-  const [supported, setSupported] = useState(false)
+export function PasskeyLoginButton({
+  allowedOrigins,
+}: {
+  allowedOrigins: string[]
+}) {
+  const [browserStatus, setBrowserStatus] =
+    useState<PasskeyBrowserStatus>("checking")
   const [pending, setPending] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
 
   useEffect(() => {
-    setSupported(supportsPasskeys())
-  }, [])
+    setBrowserStatus(getPasskeyBrowserStatus(allowedOrigins))
+  }, [allowedOrigins])
 
-  if (!supported) return null
+  if (browserStatus === "checking") return null
+
+  if (browserStatus !== "available") {
+    return (
+      <div className={styles.passkeyLogin}>
+        <p className={styles.passkeyAvailability} role="status">
+          {getPasskeyBrowserMessage(browserStatus)}
+        </p>
+        <div className={styles.authDivider}>ou entre com e-mail</div>
+      </div>
+    )
+  }
 
   async function handleSignIn() {
     if (pending) return
@@ -54,7 +68,7 @@ export function PasskeyLoginButton() {
     }
 
     if (!challenge.ok) {
-      setFeedback(passkeyErrorMessage(challenge.code))
+      setFeedback(getPasskeyErrorMessage(challenge.code))
       setPending(false)
       return
     }
@@ -63,12 +77,7 @@ export function PasskeyLoginButton() {
     try {
       credential = await getPasskeyAssertion(challenge.data.options)
     } catch (error) {
-      const name = error instanceof Error ? error.name : ""
-      setFeedback(
-        name === "NotAllowedError" || name === "AbortError"
-          ? "A solicitação foi cancelada. Você ainda pode entrar com sua senha."
-          : "Este autenticador não concluiu o acesso. Tente de novo ou use sua senha."
-      )
+      setFeedback(getPasskeyInteractionError(error, "login"))
       setPending(false)
       return
     }
@@ -87,7 +96,7 @@ export function PasskeyLoginButton() {
       return
     }
     if (!result.ok) {
-      setFeedback(passkeyErrorMessage(result.code))
+      setFeedback(getPasskeyErrorMessage(result.code))
       setPending(false)
     }
   }

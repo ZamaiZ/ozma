@@ -1,6 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react"
 import {
   FaFingerprint,
   FaPenToSquare,
@@ -32,27 +38,22 @@ import {
 } from "@/components/ui/input-group"
 import { Spinner } from "@/components/ui/spinner"
 import type {
+  PasskeyBrowserStatus,
+  PasskeyErrorCode,
   PasskeyRegistrationCredential,
   PasskeySummary,
 } from "../../application/contracts"
 import {
+  getPasskeyBrowserMessage,
+  getPasskeyErrorMessage,
+  getPasskeyInteractionError,
+  getPasskeyListErrorMessage,
+} from "../auth-feedback"
+import {
   createPasskey,
-  supportsPasskeys,
+  getPasskeyBrowserStatus,
 } from "../../infrastructure/webauthn/passkey-browser"
 import styles from "../styles/passkey.module.css"
-
-function passkeyErrorMessage(code: string) {
-  if (code === "challenge_expired") {
-    return "O pedido expirou. Inicie o cadastro novamente."
-  }
-  if (code === "session_required") {
-    return "Sua sessão terminou. Entre novamente para gerenciar as chaves."
-  }
-  if (code === "unavailable") {
-    return "O cadastro de chaves de acesso está indisponível agora."
-  }
-  return "Não foi possível concluir essa ação. Tente novamente."
-}
 
 function formatDate(value: string) {
   const date = new Date(value)
@@ -64,20 +65,56 @@ function formatDate(value: string) {
   }).format(date)
 }
 
-export function PasskeyManager({
-  enabled,
+type PasskeyManagerContextValue = { openManager: () => void }
+
+const PasskeyManagerContext = createContext<PasskeyManagerContextValue | null>(
+  null
+)
+
+export function PasskeyManagerTrigger() {
+  const context = useContext(PasskeyManagerContext)
+  if (!context) {
+    throw new Error(
+      "PasskeyManagerTrigger must be rendered inside PasskeyManagerProvider"
+    )
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className={styles.accountTrigger}
+      onClick={context.openManager}
+      aria-haspopup="dialog"
+    >
+      <FaFingerprint aria-hidden="true" />
+      <span>Chaves de acesso</span>
+    </Button>
+  )
+}
+
+export function PasskeyManagerProvider({
+  children,
   userId,
   initialPasskeys,
+  initialError,
   shouldPrompt,
+  allowedOrigins,
 }: {
-  enabled: boolean
+  children: ReactNode
   userId: string
   initialPasskeys: PasskeySummary[]
+  initialError: PasskeyErrorCode | null
   shouldPrompt: boolean
+  allowedOrigins: string[]
 }) {
-  const [supported, setSupported] = useState(false)
+  const [browserStatus, setBrowserStatus] =
+    useState<PasskeyBrowserStatus>("checking")
   const [open, setOpen] = useState(false)
   const [passkeys, setPasskeys] = useState(initialPasskeys)
+  const [listError, setListError] = useState<PasskeyErrorCode | null>(
+    initialError
+  )
   const [pending, setPending] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [isError, setIsError] = useState(false)
@@ -86,53 +123,64 @@ export function PasskeyManager({
   const [removingId, setRemovingId] = useState<string | null>(null)
 
   const dismissedKey = `ozma:passkey-offer-dismissed:${userId}`
+  const canDismissOffer = shouldPrompt || initialError !== null
+  const showEnrollmentOffer =
+    passkeys.length === 0 &&
+    listError === null &&
+    (shouldPrompt || initialError !== null)
 
   useEffect(() => {
-    setSupported(supportsPasskeys())
-  }, [])
+    setBrowserStatus(getPasskeyBrowserStatus(allowedOrigins))
+  }, [allowedOrigins])
 
   useEffect(() => {
     setPasskeys(initialPasskeys)
   }, [initialPasskeys])
 
   useEffect(() => {
-    if (!enabled || !shouldPrompt || !supported) return
+    setListError(initialError)
+  }, [initialError])
+
+  useEffect(() => {
+    if (
+      browserStatus !== "available" ||
+      (!shouldPrompt && initialError === null)
+    ) {
+      return
+    }
     try {
       if (window.localStorage.getItem(dismissedKey) !== "true") setOpen(true)
     } catch {
       setOpen(true)
     }
-  }, [dismissedKey, enabled, shouldPrompt, supported])
+  }, [browserStatus, dismissedKey, initialError, shouldPrompt])
 
   useEffect(() => {
-    if (!open || !enabled) return
+    if (!open) return
     let cancelled = false
     void listPasskeysAction()
       .then((result) => {
         if (cancelled) return
         if (result.ok) {
           setPasskeys(result.data)
+          setListError(null)
           setIsError(false)
           setFeedback(null)
         } else {
-          setIsError(true)
-          setFeedback(passkeyErrorMessage(result.code))
+          setListError(result.code)
         }
       })
       .catch(() => {
         if (cancelled) return
-        setIsError(true)
-        setFeedback("Não foi possível carregar as chaves de acesso.")
+        setListError("unavailable")
       })
     return () => {
       cancelled = true
     }
-  }, [enabled, open])
-
-  if (!enabled || !supported) return null
+  }, [open])
 
   function dismissOffer() {
-    if (!shouldPrompt) return
+    if (!canDismissOffer) return
     try {
       window.localStorage.setItem(dismissedKey, "true")
     } catch {
@@ -142,6 +190,15 @@ export function PasskeyManager({
 
   async function handleRegister() {
     if (pending) return
+    if (browserStatus !== "available") {
+      setFeedback(
+        browserStatus === "checking"
+          ? "Aguarde enquanto verificamos este navegador."
+          : getPasskeyBrowserMessage(browserStatus)
+      )
+      setIsError(true)
+      return
+    }
     setPending(true)
     setFeedback(null)
 
@@ -156,7 +213,7 @@ export function PasskeyManager({
     }
 
     if (!challenge.ok) {
-      setFeedback(passkeyErrorMessage(challenge.code))
+      setFeedback(getPasskeyErrorMessage(challenge.code))
       setIsError(true)
       setPending(false)
       return
@@ -166,12 +223,7 @@ export function PasskeyManager({
     try {
       credential = await createPasskey(challenge.data.options)
     } catch (error) {
-      const name = error instanceof Error ? error.name : ""
-      setFeedback(
-        name === "NotAllowedError" || name === "AbortError"
-          ? "O cadastro foi cancelado. Você pode tentar novamente quando quiser."
-          : "O dispositivo não concluiu o cadastro. Tente novamente."
-      )
+      setFeedback(getPasskeyInteractionError(error, "registration"))
       setIsError(true)
       setPending(false)
       return
@@ -190,7 +242,7 @@ export function PasskeyManager({
       return
     }
     if (!result.ok) {
-      setFeedback(passkeyErrorMessage(result.code))
+      setFeedback(getPasskeyErrorMessage(result.code))
       setIsError(true)
       setPending(false)
       return
@@ -200,6 +252,7 @@ export function PasskeyManager({
       ...current.filter((passkey) => passkey.id !== result.data.id),
       result.data,
     ])
+    setListError(null)
     setFeedback(
       "Chave de acesso cadastrada. Ela já pode ser usada no próximo login."
     )
@@ -229,7 +282,7 @@ export function PasskeyManager({
       return
     }
     if (!result.ok) {
-      setFeedback(passkeyErrorMessage(result.code))
+      setFeedback(getPasskeyErrorMessage(result.code))
       setIsError(true)
       setPending(false)
       return
@@ -261,7 +314,7 @@ export function PasskeyManager({
       return
     }
     if (!result.ok) {
-      setFeedback(passkeyErrorMessage(result.code))
+      setFeedback(getPasskeyErrorMessage(result.code))
       setIsError(true)
       setPending(false)
       return
@@ -277,18 +330,10 @@ export function PasskeyManager({
   }
 
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        className={styles.accountTrigger}
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-      >
-        <FaFingerprint aria-hidden="true" />
-        <span>Chaves de acesso</span>
-      </Button>
-
+    <PasskeyManagerContext.Provider
+      value={{ openManager: () => setOpen(true) }}
+    >
+      {children}
       <Dialog
         open={open}
         onOpenChange={(nextOpen) => {
@@ -299,32 +344,48 @@ export function PasskeyManager({
         <DialogContent className={styles.managerDialog}>
           <DialogHeader>
             <DialogTitle>
-              {shouldPrompt && passkeys.length === 0
+              {showEnrollmentOffer
                 ? "Entre mais rápido na próxima vez"
-                : "Chaves de acesso"}
+                : listError && passkeys.length === 0
+                  ? "Chaves temporariamente indisponíveis"
+                  : "Chaves de acesso"}
             </DialogTitle>
             <DialogDescription>
-              Cadastre uma chave de acesso para entrar com Face ID, impressão
-              digital, PIN ou outro autenticador configurado no seu dispositivo.
+              {listError
+                ? "Não conseguimos consultar as chaves desta conta. Você pode tentar novamente ou continuar sem configurar o acesso por chave."
+                : "Cadastre uma chave de acesso para entrar com Face ID, impressão digital, PIN ou outro autenticador disponível no seu dispositivo."}
             </DialogDescription>
           </DialogHeader>
 
           <div className={styles.passkeyManager}>
             <RevealGroup maxSlots={4}>
-              {shouldPrompt && passkeys.length === 0 && (
+              {showEnrollmentOffer && (
                 <RevealItem>
                   <div className={styles.managerIntro}>
                     <div className={styles.managerIcon} aria-hidden="true">
                       <FaFingerprint />
                     </div>
                     <p className={styles.managerDescription}>
-                      A chave fica protegida pelo seu autenticador. O Ozma
-                      guarda apenas os dados públicos necessários para confirmar
-                      sua entrada.
+                      A confirmação fica protegida no autenticador do seu
+                      dispositivo. O Ozma guarda os dados públicos da chave para
+                      validar seus próximos acessos.
                     </p>
                   </div>
                 </RevealItem>
               )}
+
+              {browserStatus !== "checking" &&
+                browserStatus !== "available" && (
+                  <RevealItem>
+                    <p
+                      className={styles.managerFeedback}
+                      data-error="true"
+                      role="status"
+                    >
+                      {getPasskeyBrowserMessage(browserStatus)}
+                    </p>
+                  </RevealItem>
+                )}
 
               {passkeys.length > 0 ? (
                 <RevealItem>
@@ -475,6 +536,17 @@ export function PasskeyManager({
                     })}
                   </div>
                 </RevealItem>
+              ) : listError ? (
+                <RevealItem>
+                  <p
+                    className={styles.managerFeedback}
+                    data-error="true"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {getPasskeyListErrorMessage(listError)}
+                  </p>
+                </RevealItem>
               ) : (
                 <RevealItem>
                   <p className={styles.managerEmpty}>
@@ -502,7 +574,7 @@ export function PasskeyManager({
                     type="button"
                     className={styles.managerPrimary}
                     onClick={handleRegister}
-                    disabled={pending}
+                    disabled={pending || browserStatus !== "available"}
                   >
                     {pending ? (
                       <Spinner
@@ -518,7 +590,7 @@ export function PasskeyManager({
                         : "Ativar acesso rápido"}
                     </span>
                   </Button>
-                  {shouldPrompt && passkeys.length === 0 && (
+                  {canDismissOffer && passkeys.length === 0 && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -526,7 +598,7 @@ export function PasskeyManager({
                       onClick={() => setOpen(false)}
                       disabled={pending}
                     >
-                      Agora não
+                      {showEnrollmentOffer ? "Agora não" : "Fechar"}
                     </Button>
                   )}
                 </div>
@@ -535,6 +607,6 @@ export function PasskeyManager({
           </div>
         </DialogContent>
       </Dialog>
-    </>
+    </PasskeyManagerContext.Provider>
   )
 }

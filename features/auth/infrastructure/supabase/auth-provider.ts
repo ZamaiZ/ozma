@@ -53,6 +53,10 @@ function mapPasskeyError(error: ProviderError): PasskeyErrorCode {
   const code = error.code?.toLowerCase() ?? ""
   const message = error.message.toLowerCase()
 
+  if (code.includes("too_many_passkeys")) return "limit_reached"
+  if (code.includes("credential_exists")) return "credential_exists"
+  if (code.includes("credential_not_found")) return "credential_not_found"
+
   if (
     code.includes("challenge_expired") ||
     code.includes("challenge_not_found")
@@ -70,9 +74,17 @@ function mapPasskeyError(error: ProviderError): PasskeyErrorCode {
 
   if (
     code.includes("passkey_disabled") ||
+    message.includes("passkey authentication is not enabled")
+  ) {
+    return "not_configured"
+  }
+
+  if (
     code.includes("not_supported") ||
-    message.includes("passkey authentication is not enabled") ||
-    message.includes("browser does not support webauthn")
+    error.status === 429 ||
+    (typeof error.status === "number" && error.status >= 500) ||
+    message.includes("browser does not support webauthn") ||
+    message.includes("network")
   ) {
     return "unavailable"
   }

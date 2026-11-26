@@ -2,9 +2,15 @@ import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import type { ReactNode } from "react"
 import { LogoutForm } from "@/features/auth/presentation/components/logout-form"
-import { PasskeyManager } from "@/features/auth/presentation/components/passkey-manager"
+import {
+  PasskeyManagerProvider,
+  PasskeyManagerTrigger,
+} from "@/features/auth/presentation/components/passkey-manager"
 import { isPlatformAdmin } from "@/features/catalog/infrastructure/supabase/admin"
-import { getSupabaseEnvironment } from "@/infrastructure/supabase/config"
+import {
+  getPasskeyAllowedOrigins,
+  getSupabaseEnvironment,
+} from "@/infrastructure/supabase/config"
 import { CatalogRealtimeProvider } from "@/features/catalog/infrastructure/realtime/catalog-realtime-provider"
 import { getAuthService } from "./auth"
 import { AppShell } from "@/components/layout/app-shell"
@@ -28,24 +34,27 @@ export async function AuthenticatedShell({
   const displayName = user.displayName ?? "Minha conta"
   const defaultOpen = (await cookies()).get("sidebar_state")?.value !== "false"
   const shell = (
-    <AppShell
-      admin={admin}
-      displayName={displayName}
-      defaultOpen={defaultOpen}
-      accountActions={
-        <>
-          <PasskeyManager
-            enabled={passkeyResult.ok}
-            userId={user.id}
-            initialPasskeys={passkeys}
-            shouldPrompt={passkeyResult.ok && passkeys.length === 0}
-          />
-          <LogoutForm />
-        </>
-      }
+    <PasskeyManagerProvider
+      userId={user.id}
+      initialPasskeys={passkeys}
+      initialError={passkeyResult.ok ? null : passkeyResult.code}
+      shouldPrompt={passkeyResult.ok && passkeys.length === 0}
+      allowedOrigins={getPasskeyAllowedOrigins()}
     >
-      {children}
-    </AppShell>
+      <AppShell
+        admin={admin}
+        displayName={displayName}
+        defaultOpen={defaultOpen}
+        accountActions={
+          <>
+            <PasskeyManagerTrigger />
+            <LogoutForm />
+          </>
+        }
+      >
+        {children}
+      </AppShell>
+    </PasskeyManagerProvider>
   )
 
   if (!catalogRealtime) return shell

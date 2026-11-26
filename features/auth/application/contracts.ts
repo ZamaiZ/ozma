@@ -25,10 +25,21 @@ export type AuthenticatedUser = {
 }
 
 export type PasskeyErrorCode =
+  | "not_configured"
   | "unavailable"
   | "verification_failed"
   | "challenge_expired"
   | "session_required"
+  | "credential_not_found"
+  | "credential_exists"
+  | "limit_reached"
+
+export type PasskeyBrowserStatus =
+  | "checking"
+  | "available"
+  | "insecure_context"
+  | "origin_not_allowed"
+  | "unsupported_browser"
 
 export type PasskeyResult<T> =
   { ok: true; data: T } | { ok: false; code: PasskeyErrorCode }

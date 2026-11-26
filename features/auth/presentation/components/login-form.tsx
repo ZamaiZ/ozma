@@ -19,7 +19,13 @@ import { initialAuthFormState } from "../types/auth-form-state"
 import { FieldMessages, InlineFeedback, SubmitButton } from "./auth-form-ui"
 import { PasswordInput } from "./password-input"
 import { PasskeyLoginButton } from "./passkey-login-button"
-export function LoginForm({ notice }: { notice?: "expired" }) {
+export function LoginForm({
+  notice,
+  passkeyOrigins,
+}: {
+  notice?: "expired"
+  passkeyOrigins: string[]
+}) {
   const [state, action, pending] = useActionState(
     loginAction,
     initialAuthFormState
@@ -41,7 +47,7 @@ export function LoginForm({ notice }: { notice?: "expired" }) {
 
       <RevealGroup maxSlots={4}>
         <RevealItem>
-          <PasskeyLoginButton />
+          <PasskeyLoginButton allowedOrigins={passkeyOrigins} />
         </RevealItem>
         <RevealItem>
           <FieldGroup className="auth-fields">

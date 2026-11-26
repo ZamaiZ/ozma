@@ -20,11 +20,16 @@
 }
 
 .passkeyHint,
-.passkeyFeedback {
+.passkeyFeedback,
+.passkeyAvailability {
   color: var(--muted-foreground);
   font-size: 0.75rem;
   line-height: 1.5;
   text-align: center;
+}
+
+.passkeyAvailability {
+  margin: 0;
 }
 
 .passkeyFeedback {

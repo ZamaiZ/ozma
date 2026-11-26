@@ -12,9 +12,11 @@ export function getSupabaseEnvironment(): SupabaseEnvironment {
   const url = process.env.SUPABASE_URL?.trim()
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim()
   const vercelProductionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
-  const configuredSiteUrl = vercelProductionHost
-    ? `https://${vercelProductionHost.replace(/^https?:\/\//i, "")}`
-    : process.env.SITE_URL?.trim()
+  const configuredSiteUrl =
+    process.env.SITE_URL?.trim() ||
+    (vercelProductionHost
+      ? `https://${vercelProductionHost.replace(/^https?:\/\//i, "")}`
+      : undefined)
 
   if (!url || !publishableKey || !configuredSiteUrl) {
     throw new Error(
@@ -36,11 +38,18 @@ export function getSupabaseEnvironment(): SupabaseEnvironment {
     throw new Error("SUPABASE_URL must use HTTP or HTTPS.")
   }
 
-  if (parsedSiteUrl.protocol !== "http:" && parsedSiteUrl.protocol !== "https:") {
+  if (
+    parsedSiteUrl.protocol !== "http:" &&
+    parsedSiteUrl.protocol !== "https:"
+  ) {
     throw new Error("SITE_URL must use HTTP or HTTPS.")
   }
 
-  if (parsedSiteUrl.pathname !== "/" || parsedSiteUrl.search || parsedSiteUrl.hash) {
+  if (
+    parsedSiteUrl.pathname !== "/" ||
+    parsedSiteUrl.search ||
+    parsedSiteUrl.hash
+  ) {
     throw new Error("SITE_URL must contain only the application origin.")
   }
 
@@ -49,6 +58,16 @@ export function getSupabaseEnvironment(): SupabaseEnvironment {
     publishableKey,
     siteUrl: parsedSiteUrl.origin,
   }
+}
+
+export function getPasskeyAllowedOrigins() {
+  const { url, siteUrl } = getSupabaseEnvironment()
+  const supabaseHost = new URL(url).hostname
+  const isLocalSupabase = ["localhost", "127.0.0.1", "::1"].includes(
+    supabaseHost
+  )
+
+  return [isLocalSupabase ? "http://localhost:3000" : siteUrl]
 }
 
 export function getAuthCookieOptions() {
