@@ -47,3 +47,11 @@ Ao criar ou alterar interfaces:
 - Use `RevealGroup` e `RevealItem` de `components/motion/reveal.tsx` para animações sequenciais e scroll reveal. Siga os valores compartilhados em `components/motion/tokens.ts`; não crie animações paralelas.
 - Monte campos de entrada com `InputGroup` de `components/ui/input-group.tsx` e inclua um ícone contextual em `InputGroupAddon`.
 - Use ícones Font Awesome 6 de `react-icons/fa6`, salvo quando eu pedir explicitamente outra família. Reutilize `components/ui/icons.ts` quando houver um ícone adequado.
+
+## Experiência do produto e administração
+
+- Páginas de administração e operação da plataforma priorizam leitura rápida, densidade previsível e tarefas repetíveis. Use cabeçalhos lineares, breadcrumbs, tabelas e os padrões já consolidados no catálogo quando forem adequados.
+- Páginas usadas como produto pelos clientes podem ter direção visual própria, com prioridade mobile e hierarquia mais editorial ou sensorial. Não force nelas o breadcrumb, a barra de título ou o arranjo linear das ferramentas administrativas.
+- A liberdade visual continua dentro da identidade do Ozma: use os tokens de tema e os componentes compartilhados onde fizerem sentido; aplique CSS Modules junto à feature; prefira poucos acentos, transparência controlada e motion curto a efeitos que prejudiquem contraste, foco ou legibilidade.
+- Preserve a navegação global existente (sidebar no desktop e dock no mobile) salvo pedido explícito. A tela de produto pode personalizar o conteúdo interno, sem recriar a navegação do app.
+- Projete o fluxo completo para toque, teclado, leitor de tela, temas claro/escuro e movimento reduzido. Evite animações de mídia que iniciem sozinhas e mantenha um estado compreensível quando mídia ou catálogo não estiverem disponíveis.

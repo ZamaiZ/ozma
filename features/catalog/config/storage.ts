@@ -1,2 +1,4 @@
-export const catalogMediaBucket = "catalog-media"
-export const catalogMediaStagingBucket = "catalog-media-staging"
+export {
+  catalogMediaBucket,
+  catalogMediaStagingBucket,
+} from "@/infrastructure/storage/buckets"

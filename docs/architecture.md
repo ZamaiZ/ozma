@@ -22,6 +22,13 @@ features/
     infrastructure/          adapters HTTP, realtime, Supabase e storage
     presentation/            workspace, componentes, hooks, contexto e estilos
     validation/              schemas de entrada
+  workouts/
+    application/             contratos, portas, erros e orquestração de treinos
+    infrastructure/http/     cliente de browser das rotas de treinos
+    infrastructure/supabase/ leitura e gravação via sessão autenticada
+    presentation/            biblioteca, editor contínuo, seletor e CSS Modules
+      context/               porta de API injetada pela composição app
+    validation/              validação de payloads de treino
   home/presentation/         tela preservada e seus estilos
 
 components/
@@ -29,6 +36,7 @@ components/
 public/brand/                 exports estáticos e variantes da marca
 docs/brand/                   guias, especificações e auditoria da marca
 infrastructure/supabase/     clientes e ambiente compartilhados
+infrastructure/storage/      nomes de buckets usados por mais de uma feature
 hooks/                       hooks compartilhados
 lib/                          utilitários compartilhados
 supabase/migrations/          fonte de persistência e políticas SQL
@@ -51,6 +59,9 @@ app adapters → composição → application ports/use cases ← infrastructure
 - A cerimônia WebAuthn roda no navegador, mas os desafios, a verificação e a gravação da sessão passam pelo adapter Supabase no servidor; a sessão continua em cookie `HttpOnly`.
 - Auth e catálogo não importam código uma da outra. A composição ocorre em `app/_composition/`.
 - Cada Route Handler e Server Action valida entradas e preserva a autorização na própria borda. A proteção visual do layout não substitui autorização.
+- A feature `workouts` é disponível a qualquer conta autenticada, sem exigir papel de administrador. A composição verifica claims; as tabelas aplicam RLS por `owner_id = auth.uid()` e a RPC `workout_save` valida e grava exercícios e blocos numa transação.
+- O seletor de treinos lê apenas grupos e exercícios ativos por uma RPC própria. Treinos existentes continuam exibindo exercícios desativados, mas o salvamento exige que sejam removidos ou substituídos. Mídia privada é assinada só depois que uma RPC confirma catálogo ativo ou referência no treino do próprio usuário.
+- A biblioteca e o editor de treinos são uma experiência de produto mobile-first, com CSS Modules próprios e liberdade para usar hierarquia visual, transparência e motion dentro dos tokens e da navegação global. Isso não altera o padrão linear das telas administrativas.
 - Tipos de aplicação/HTTP e estado de apresentação ficam separados; tipos inferidos continuam ligados aos schemas que os definem.
 
 ## Módulos compartilhados
@@ -60,6 +71,7 @@ app adapters → composição → application ports/use cases ← infrastructure
 - `components/layout/app-shell.tsx` é visual e recebe ações de conta por `ReactNode`; ele não conhece auth ou catálogo.
 - `app/_composition/authenticated-shell.tsx` monta sessão, papel, shell e ações de conta. Realtime de catálogo é opt-in no layout admin.
 - `app/_composition/catalog-client.tsx` monta a porta de API de browser e injeta o serviço no workspace.
+- `app/_composition/workout-client.tsx` injeta a porta HTTP de treinos no contexto de apresentação; os componentes não importam diretamente o adapter de rede.
 - O adapter realtime vive em `features/catalog/infrastructure/realtime/` e só é montado pela composição do layout admin.
 
 ## CSS
@@ -67,6 +79,7 @@ app adapters → composição → application ports/use cases ← infrastructure
 - `app/globals.css` é o entrypoint e apenas importa Tailwind e a fundação global.
 - `app/styles/tokens.css`, `base.css`, `scrollbars.css`, `theme-transitions.css` e `motion.css` mantêm estilos que realmente se aplicam ao app todo.
 - Auth, home, seletor de tema, shell e workspace do catálogo usam CSS Modules junto à apresentação.
+- A feature de treinos usa CSS Modules para a biblioteca, editor, seletor responsivo e prévia de mídia; temas e estados acessíveis continuam ligados aos tokens globais.
 - Folhas de página escopam seletores internos a uma classe raiz local. Classes de integração com componentes UI ficam explícitas como `:global`.
 - A ordem de imports de CSS é intencional; alterações visuais devem ser revisadas em desktop/mobile e nos temas claro/escuro quando a validação manual estiver autorizada.
 

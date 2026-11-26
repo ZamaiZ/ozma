@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import Link, { useLinkStatus } from "next/link"
 import { usePathname } from "next/navigation"
 import { LuDumbbell, LuHouse, LuMenu, LuUserRound } from "react-icons/lu"
+import { FaDumbbell } from "react-icons/fa6"
 import { OzmaLogo } from "@/components/brand"
 import { ThemeSelector } from "@/components/theme/theme-selector"
 import { Button } from "@/components/ui/button"
@@ -113,10 +114,17 @@ function ShellContent({
   const pathname = usePathname()
   const [panel, setPanel] = useState<"navigation" | "account" | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
-  const items = [
-    { href: "/", label: "Início", Icon: LuHouse },
-    ...(admin
-      ? [{ href: "/admin/exercises", label: "Exercícios", Icon: LuDumbbell }]
+  const primaryItems = [
+    { href: "/", label: "Início", icon: <LuHouse aria-hidden="true" /> },
+    { href: "/workouts", label: "Treinos", icon: <FaDumbbell aria-hidden="true" /> },
+  ]
+  const adminItems = admin
+    ? [{ href: "/admin/exercises", label: "Exercícios", icon: <LuDumbbell aria-hidden="true" /> }]
+    : []
+  const navigationGroups = [
+    { label: null, items: primaryItems },
+    ...(adminItems.length
+      ? [{ label: "Administração", items: adminItems }]
       : []),
   ]
   const accountContent = (
@@ -140,19 +148,14 @@ function ShellContent({
             <SidebarBrand />
           </SidebarHeader>
           <SidebarContent className="gap-0">
-            {[
-              { label: null, items: items.slice(0, 1) },
-              ...(admin
-                ? [{ label: "Administração", items: items.slice(1) }]
-                : []),
-            ].map((group) => (
+            {navigationGroups.map((group) => (
               <SidebarGroup key={group.label ?? "principal"}>
                 {group.label && (
                   <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
                 )}
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {group.items.map(({ href, label, Icon }) => {
+                    {group.items.map(({ href, label, icon }) => {
                       const isActive =
                         pathname === href ||
                         (href !== "/" && pathname.startsWith(`${href}/`))
@@ -169,7 +172,7 @@ function ShellContent({
                               />
                             }
                           >
-                            <Icon aria-hidden="true" />
+                            {icon}
                             <span className="group-data-[collapsible=icon]:sr-only">
                               {label}
                             </span>
@@ -292,17 +295,25 @@ function ShellContent({
           </SheetHeader>
           {panel === "navigation" ? (
             <nav className={styles.navigation} aria-label="Navegação principal">
-              {items.map(({ href, label, Icon }, index) => (
-                <div key={href}>
-                  {index > 0 && <p>Administração</p>}
-                  <Link
-                    href={href}
-                    onClick={() => setPanel(null)}
-                    aria-current={pathname === href ? "page" : undefined}
-                  >
-                    <Icon aria-hidden="true" />
-                    {label}
-                  </Link>
+              {navigationGroups.map((group) => (
+                <div key={group.label ?? "principal"}>
+                  {group.label && <p>{group.label}</p>}
+                  {group.items.map(({ href, label, icon }) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setPanel(null)}
+                      aria-current={
+                        pathname === href ||
+                        (href !== "/" && pathname.startsWith(`${href}/`))
+                          ? "page"
+                          : undefined
+                      }
+                    >
+                      {icon}
+                      {label}
+                    </Link>
+                  ))}
                 </div>
               ))}
             </nav>

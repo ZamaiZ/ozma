@@ -62,6 +62,29 @@ async function uploadVerified(path, asset, sourceDigest) {
 }
 
 async function migrate(row) {
+  const uploadPath = row.path.match(
+    /^([0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36})\/original\.(gif|mp4|webm)$/i
+  )
+  if (uploadPath) {
+    const expectedPoster =
+      row.media_kind === "image" ? null : `${uploadPath[1]}/poster.webm`
+    const isAlreadyStoredCorrectly =
+      (row.media_kind === "image" &&
+        row.mime_type === "video/webm" &&
+        uploadPath[2].toLowerCase() === "webm") ||
+      (row.media_kind === "gif" &&
+        row.mime_type === "image/gif" &&
+        uploadPath[2].toLowerCase() === "gif") ||
+      (row.media_kind === "video" &&
+        ((row.mime_type === "video/mp4" &&
+          uploadPath[2].toLowerCase() === "mp4") ||
+          (row.mime_type === "video/webm" &&
+            uploadPath[2].toLowerCase() === "webm")))
+
+    if (isAlreadyStoredCorrectly && row.poster_path === expectedPoster)
+      return "skipped"
+  }
+
   const expectedPosterPath =
     row.media_kind === "image"
       ? null

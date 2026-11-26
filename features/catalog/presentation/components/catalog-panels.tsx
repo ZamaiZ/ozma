@@ -200,6 +200,10 @@ function CatalogPanel({
   const media = record?.entity === "exercise" ? record.media : null
   const preview =
     media?.thumbnailUrl || (media?.kind === "image" ? media.url : "")
+  const previewIsVideo = Boolean(
+    media &&
+      (media.mimeType.startsWith("video/") || media.thumbnailUrl)
+  )
   const blocked =
     record && !record.canDelete ? "Este registro está em uso." : undefined
 
@@ -315,7 +319,7 @@ function CatalogPanel({
                           className="overflow-hidden rounded-xl border text-left shadow-sm"
                         >
                           {preview && badImage !== preview ? (
-                            media.mimeType.startsWith("video/") ? (
+                            previewIsVideo ? (
                               <video
                                 src={preview}
                                 autoPlay

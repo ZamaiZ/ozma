@@ -1,7 +1,6 @@
 import "server-only"
 
 import { createHash } from "node:crypto"
-import { createClient } from "@supabase/supabase-js"
 import { z } from "zod"
 import { getSupabaseEnvironment } from "@/infrastructure/supabase/config"
 import { CatalogError } from "@/features/catalog/application/errors"
@@ -15,7 +14,10 @@ import {
   catalogMediaStagingBucket,
 } from "@/features/catalog/config/storage"
 import { catalogUploadSchema } from "@/features/catalog/validation/schema"
-import { convertCatalogMediaToWebm } from "../media/webm-converter.mjs"
+import {
+  catalogUploadMediaFormat,
+  prepareCatalogMediaUpload,
+} from "../media/webm-converter.mjs"
 import {
   catalogAdmin,
   catalogRpc,
@@ -23,22 +25,9 @@ import {
   catalogUnavailableAt,
 } from "../supabase/catalog-admin"
 import { jsonBody, privateHeaders } from "../http/catalog-http"
+import { catalogStorageService } from "./catalog-storage-client"
 
 const bucket = catalogMediaBucket
-
-function storageService() {
-  const secret =
-    process.env.SUPABASE_SECRET_KEY?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  if (!secret) throw catalogUnavailableAt("storage_configuration")
-  return createClient(getSupabaseEnvironment().url, secret, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  })
-}
 
 function matchesFormat(bytes: Buffer, mime: string) {
   switch (mime) {
@@ -72,9 +61,10 @@ export async function catalogUpload(request: Request) {
     ...input,
     action: "upload",
   })) as { path: string; digest: string; size: number; mimeType: string }
-  const service = storageService()
+  const service = catalogStorageService()
   const sourcePath = entry.path + "/source"
-  const mediaPath = entry.path + "/original.webm"
+  const mediaFormat = catalogUploadMediaFormat(entry.mimeType)
+  const mediaPath = `${entry.path}/original.${mediaFormat.extension}`
   const thumbnailPath = entry.path + "/poster.webm"
   const staging = service.storage.from(catalogMediaStagingBucket)
   const storage = service.storage.from(bucket)
@@ -147,30 +137,56 @@ export async function catalogUpload(request: Request) {
     (info.data.contentType && info.data.contentType !== entry.mimeType)
   )
     throw invalid()
-  const ready = async (path: string, sizeLimit: number) => {
+  const ready = async (
+    path: string,
+    mimeType: string,
+    sizeLimit: number,
+    isOriginalSource = false
+  ) => {
     const object = await storage.info(path)
-    if (object.error || object.data.contentType !== catalogWebmMimeType) return false
+    if (object.error || object.data.contentType !== mimeType) return false
     const receipt = await service
       .from("catalog_verified_uploads")
-      .select("object_id,source_digest")
+      .select("object_id,digest,source_digest")
       .eq("path", path)
       .maybeSingle()
+    const verified = receipt.data
     return (
       !receipt.error &&
-      receipt.data?.object_id === object.data.id &&
-      receipt.data?.source_digest === entry.digest &&
-      (object.data.size ?? Infinity) <= sizeLimit
+      verified !== null &&
+      verified !== undefined &&
+      verified.object_id === object.data.id &&
+      verified.source_digest === entry.digest &&
+      /^[0-9a-f]{64}$/.test(verified.digest) &&
+      (object.data.size ?? Infinity) <= sizeLimit &&
+      (!isOriginalSource ||
+        (object.data.size === entry.size &&
+          verified.digest === entry.digest))
     )
   }
   const needsThumbnail =
     entry.mimeType === "image/gif" || entry.mimeType.startsWith("video/")
-  const mediaReady = await ready(mediaPath, mediaLimits.video)
+  const mediaConverted = !needsThumbnail
+  const mediaReady = await ready(
+    mediaPath,
+    mediaFormat.mimeType,
+    mediaLimits.video,
+    needsThumbnail
+  )
   const thumbnailReady = needsThumbnail
-    ? await ready(thumbnailPath, maxThumbnailBytes)
+    ? await ready(
+        thumbnailPath,
+        catalogWebmMimeType,
+        maxThumbnailBytes
+      )
     : true
   if (mediaReady && thumbnailReady) {
     await staging.remove([sourcePath])
-    return { verified: true, converted: true }
+    return {
+      verified: true,
+      converted: mediaConverted,
+      thumbnailGenerated: needsThumbnail,
+    }
   }
 
   const signed = await staging.createSignedUrl(sourcePath, 60)
@@ -194,9 +210,9 @@ export async function catalogUpload(request: Request) {
   )
     throw invalid()
 
-  let converted: Awaited<ReturnType<typeof convertCatalogMediaToWebm>>
+  let processed: Awaited<ReturnType<typeof prepareCatalogMediaUpload>>
   try {
-    converted = await convertCatalogMediaToWebm(source, entry.mimeType)
+    processed = await prepareCatalogMediaUpload(source, entry.mimeType)
   } catch (error) {
     const code =
       typeof error === "object" && error !== null && "code" in error
@@ -209,26 +225,29 @@ export async function catalogUpload(request: Request) {
         ? "A mídia convertida excedeu 50 MiB. Reduza o arquivo e tente novamente."
         : code === "THUMBNAIL_TOO_LARGE"
           ? "A prévia WebM excedeu o limite. Escolha um arquivo mais curto."
-          : "Não foi possível converter esta mídia para WebM. Confira o arquivo e tente novamente."
+          : "Não foi possível preparar esta mídia. Confira o arquivo e tente novamente."
     )
   }
 
   const saveOutput = async (
     path: string,
-    output: { bytes: Buffer; size: number; digest: string }
+    output: { bytes: Buffer; size: number; digest: string },
+    mimeType: string,
+    sizeLimit: number
   ) => {
-    if (!matchesFormat(output.bytes.subarray(0, 4096), catalogWebmMimeType))
-      throw invalid("A conversão gerou um arquivo WebM inválido.")
+    if (!matchesFormat(output.bytes.subarray(0, 4096), mimeType))
+      throw invalid("O arquivo processado não corresponde ao formato esperado.")
     const uploaded = await storage.upload(path, output.bytes, {
-      contentType: catalogWebmMimeType,
+      contentType: mimeType,
       upsert: true,
     })
     if (uploaded.error) throw catalogUnavailableAt("upload_output", uploaded.error)
     const outputInfo = await storage.info(path)
     if (
       outputInfo.error ||
-      outputInfo.data.contentType !== catalogWebmMimeType ||
-      outputInfo.data.size !== output.size
+      outputInfo.data.contentType !== mimeType ||
+      outputInfo.data.size !== output.size ||
+      outputInfo.data.size > sizeLimit
     )
       throw catalogUnavailableAt("upload_output_info", outputInfo.error)
     const receipt = await service.from("catalog_verified_uploads").upsert({
@@ -241,8 +260,19 @@ export async function catalogUpload(request: Request) {
       throw catalogUnavailableAt("upload_output_receipt", receipt.error)
   }
 
-  await saveOutput(mediaPath, converted.media)
-  if (converted.thumbnail) await saveOutput(thumbnailPath, converted.thumbnail)
+  await saveOutput(
+    mediaPath,
+    processed.media,
+    processed.mediaMimeType,
+    mediaLimits.video
+  )
+  if (processed.thumbnail)
+    await saveOutput(
+      thumbnailPath,
+      processed.thumbnail,
+      catalogWebmMimeType,
+      maxThumbnailBytes
+    )
   else {
     await storage.remove([thumbnailPath])
     await service
@@ -251,7 +281,12 @@ export async function catalogUpload(request: Request) {
       .eq("path", thumbnailPath)
   }
   await staging.remove([sourcePath])
-  return { verified: true, converted: true, kind: converted.kind }
+  return {
+    verified: true,
+    converted: mediaConverted,
+    thumbnailGenerated: needsThumbnail,
+    kind: processed.kind,
+  }
 }
 
 export async function catalogMedia(request: Request) {
@@ -291,35 +326,4 @@ export async function catalogMedia(request: Request) {
   })
 }
 
-export async function cleanupCatalog(request: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret || request.headers.get("authorization") !== "Bearer " + secret)
-    throw new CatalogError("Acesso negado.", "forbidden")
-  const service = storageService()
-  const candidates = await service.rpc("catalog_cleanup_candidates")
-  if (candidates.error) throw catalogUnavailable()
-  const paths = (candidates.data as { path: string }[]).map((row) => row.path)
-  if (paths.length) {
-    const removed = await service.storage.from(bucket).remove(paths)
-    if (removed.error) throw catalogUnavailable()
-    const receipts = await service
-      .from("catalog_verified_uploads")
-      .delete()
-      .in("path", paths)
-    if (receipts.error) throw catalogUnavailable()
-  }
-  const stagingCandidates = await service.rpc(
-    "catalog_staging_cleanup_candidates"
-  )
-  if (stagingCandidates.error) throw catalogUnavailable()
-  const stagingPaths = (stagingCandidates.data as { path: string }[]).map(
-    (row) => row.path
-  )
-  if (stagingPaths.length) {
-    const removed = await service.storage
-      .from(catalogMediaStagingBucket)
-      .remove(stagingPaths)
-    if (removed.error) throw catalogUnavailable()
-  }
-  return { removed: paths.length + stagingPaths.length }
-}
+

@@ -42,7 +42,10 @@ export function MediaThumb({
   const [hover, setHover] = useState(false)
   const [failed, setFailed] = useState("")
   const webm = media?.mimeType === "video/webm"
-  const video = webm || media?.mimeType.startsWith("video/")
+  const video =
+    webm ||
+    media?.mimeType.startsWith("video/") ||
+    Boolean(media?.thumbnailUrl)
   const playing = hover && !reduced && media?.kind !== "image"
   const source = media &&
     (webm

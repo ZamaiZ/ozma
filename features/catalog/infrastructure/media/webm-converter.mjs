@@ -93,7 +93,11 @@ export function webmFilename(name) {
   return `${Array.from(stem).slice(0, 250).join("")}.webm`
 }
 
-export async function convertCatalogMediaToWebm(input, mimeType) {
+async function convertCatalogMedia(
+  input,
+  mimeType,
+  { encodeMedia, createThumbnail }
+) {
   const kind = mediaKindFromMime(mimeType)
   const extension = extensions[mimeType]
   if (!extension) throw errorWithCode("UNSUPPORTED_MEDIA")
@@ -117,40 +121,43 @@ export async function convertCatalogMediaToWebm(input, mimeType) {
     ]
     const videoScale =
       "scale=w=1920:h=1920:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1"
-    const mediaArgs = imageInput
-      ? [
-          "-loop",
-          "1",
-          "-framerate",
-          "1",
-          ...inputArgs,
-          "-t", "1",
-          "-vf", videoScale,
-          "-an", ...videoEncoding(18),
-          mediaPath,
-        ]
-      : [
-          ...inputArgs,
-          "-map",
-          "0:v:0",
-          "-map",
-          "0:a?",
-          "-vf",
-          videoScale,
-          "-fps_mode",
-          "vfr",
-          ...videoEncoding(30),
-          ...(kind === "video"
-            ? ["-c:a", "libopus", "-b:a", "96k"]
-            : ["-an"]),
-          mediaPath,
-        ]
+    let media = null
+    if (encodeMedia) {
+      const mediaArgs = imageInput
+        ? [
+            "-loop",
+            "1",
+            "-framerate",
+            "1",
+            ...inputArgs,
+            "-t", "1",
+            "-vf", videoScale,
+            "-an", ...videoEncoding(18),
+            mediaPath,
+          ]
+        : [
+            ...inputArgs,
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a?",
+            "-vf",
+            videoScale,
+            "-fps_mode",
+            "vfr",
+            ...videoEncoding(30),
+            ...(kind === "video"
+              ? ["-c:a", "libopus", "-b:a", "96k"]
+              : ["-an"]),
+            mediaPath,
+          ]
 
-    await runFfmpeg(mediaArgs, Math.max(1, deadline - Date.now()))
-    const media = await readOutput(mediaPath, outputLimit, "MEDIA_TOO_LARGE")
+      await runFfmpeg(mediaArgs, Math.max(1, deadline - Date.now()))
+      media = await readOutput(mediaPath, outputLimit, "MEDIA_TOO_LARGE")
+    }
     let thumbnail = null
 
-    if (kind !== "image") {
+    if (createThumbnail && kind !== "image") {
       const thumbnailArgs = [
         "-ss",
         "0",
@@ -174,5 +181,47 @@ export async function convertCatalogMediaToWebm(input, mimeType) {
     return { media, thumbnail, kind }
   } finally {
     await rm(directory, { recursive: true, force: true })
+  }
+}
+
+export function convertCatalogMediaToWebm(input, mimeType) {
+  return convertCatalogMedia(input, mimeType, {
+    encodeMedia: true,
+    createThumbnail: true,
+  })
+}
+
+export function catalogUploadMediaFormat(mimeType) {
+  const kind = mediaKindFromMime(mimeType)
+  const extension = extensions[mimeType]
+  if (!extension) throw errorWithCode("UNSUPPORTED_MEDIA")
+
+  return kind === "image"
+    ? { mimeType: "video/webm", extension: "webm" }
+    : { mimeType, extension: extension.slice(1) }
+}
+
+export async function prepareCatalogMediaUpload(input, mimeType) {
+  const kind = mediaKindFromMime(mimeType)
+  const format = catalogUploadMediaFormat(mimeType)
+  const converted = await convertCatalogMedia(input, mimeType, {
+    encodeMedia: kind === "image",
+    createThumbnail: kind !== "image",
+  })
+
+  const media =
+    kind === "image"
+      ? converted.media
+      : (() => {
+          const bytes = Buffer.from(input)
+          return { bytes, size: bytes.length, digest: digest(bytes) }
+        })()
+
+  return {
+    media,
+    mediaMimeType: format.mimeType,
+    mediaExtension: format.extension,
+    thumbnail: converted.thumbnail,
+    kind,
   }
 }

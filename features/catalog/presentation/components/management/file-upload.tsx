@@ -46,6 +46,10 @@ export function FileUpload({
   const preview = file
     ? { name: file.name, size: file.size, mimeType: file.type, url }
     : current
+  const processingLabel =
+    preview?.mimeType === "image/gif" || preview?.mimeType.startsWith("video/")
+      ? "Gerando prévia WebM"
+      : "Convertendo para WebM"
 
   function choose(files: FileList | null) {
     if (!files?.length || disabled) return
@@ -195,7 +199,7 @@ export function FileUpload({
                   role="progressbar"
                   aria-label={
                     progress === "converting"
-                      ? `Convertendo ${preview.name} para WebM`
+                      ? `${processingLabel}: ${preview.name}`
                       : `Enviando ${preview.name}`
                   }
                   aria-valuemin={0}
@@ -205,7 +209,7 @@ export function FileUpload({
                   }
                   aria-valuetext={
                     progress === "converting"
-                      ? "Convertendo para WebM"
+                      ? processingLabel
                       : `${progress}% enviado`
                   }
                   className="h-1.5 overflow-hidden rounded-full bg-muted"
@@ -232,7 +236,7 @@ export function FileUpload({
                   />
                 </m.div>
                 <small className="text-muted-foreground tabular-nums">
-                  {progress === "converting" ? "Convertendo para WebM…" : `${progress}%`}
+                  {progress === "converting" ? `${processingLabel}…` : `${progress}%`}
                 </small>
               </div>
             )}
