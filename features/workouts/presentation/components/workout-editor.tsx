@@ -845,7 +845,6 @@ function PrescriptionBlockEditor({
             aria-label={`Remover bloco ${index + 1}`}
           >
             <FaTrashCan aria-hidden="true" />
-            Remover
           </button>
           <AccordionTrigger
             headingLevel="h4"
