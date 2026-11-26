@@ -57,9 +57,9 @@
   border-radius: 30px;
   background:
     radial-gradient(
-      ellipse at 77% 24%,
-      color-mix(in srgb, var(--brand-lime) 13%, transparent),
-      transparent 42%
+      ellipse 64% 105% at 100% 48%,
+      color-mix(in srgb, var(--brand-lime) 15%, transparent),
+      transparent 100%
     ),
     linear-gradient(
       128deg,
@@ -90,16 +90,11 @@
 
 .heroCopy h1 {
   max-width: 700px;
-  margin: 17px 0 14px;
+  margin: 0 0 14px;
   font-size: clamp(2.15rem, 4.5vw, 4.5rem);
   font-weight: 620;
   letter-spacing: -0.065em;
   line-height: 0.99;
-}
-
-.heroCopy h1 em {
-  color: var(--primary);
-  font-style: normal;
 }
 
 .heroCopy p {
@@ -113,6 +108,7 @@
   position: relative;
   display: grid;
   width: min(245px, 100%);
+  min-width: 0;
   aspect-ratio: 1;
   place-items: center;
   justify-self: center;
@@ -121,19 +117,20 @@
 
 .orbRing,
 .orbCore,
-.orbDotOne,
-.orbDotTwo {
+.orbitTrack {
   position: absolute;
   display: block;
   border-radius: 50%;
 }
 
 .orbRing {
+  z-index: 1;
   inset: 7%;
   border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
   box-shadow:
     inset 0 0 38px color-mix(in srgb, var(--brand-lime) 13%, transparent),
     0 0 55px color-mix(in srgb, var(--primary) 9%, transparent);
+  animation: orbitBreathe 5.8s ease-in-out infinite;
 }
 
 .orbRing::before,
@@ -143,18 +140,64 @@
   border: 1px solid color-mix(in srgb, var(--primary) 14%, transparent);
   border-radius: 50%;
   content: "";
+  animation: orbitBreathe 5.8s ease-in-out infinite 0.4s;
 }
 
 .orbRing::after {
   inset: 27%;
   border-color: color-mix(in srgb, var(--brand-lime) 34%, transparent);
+  animation-delay: 0.8s;
+}
+
+.orbitTrack {
+  z-index: 2;
+  border: 1px solid color-mix(in srgb, var(--primary) 17%, transparent);
+  animation:
+    workoutOrbit 18s linear infinite,
+    orbitLineBreathe 5.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.orbitTrackPrimary {
+  inset: 7% 21%;
+}
+
+.orbitTrackSecondary {
+  inset: 22% 6%;
+  border-color: color-mix(in srgb, var(--brand-lime) 26%, transparent);
+  animation-duration: 25s, 5.8s;
+  animation-direction: reverse, normal;
+  animation-delay: 0s, 0.8s;
+}
+
+.orbitPoint {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: block;
+  width: 9px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--brand-lime);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--brand-lime) 64%, transparent);
+  transform: translate(-50%, -50%);
+  animation: orbitPointBreathe 5.8s ease-in-out infinite;
+}
+
+.orbitPointSecondary {
+  width: 6px;
+  background: var(--primary);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--primary) 60%, transparent);
+  animation-delay: 1.2s;
 }
 
 .orbCore {
+  z-index: 3;
   display: grid;
   width: 34%;
   aspect-ratio: 1;
   place-items: center;
+  border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
   background: color-mix(in srgb, var(--card) 68%, transparent);
   box-shadow:
@@ -166,26 +209,6 @@
 .orbCore svg {
   width: 34px;
   height: 34px;
-}
-
-.orbDotOne,
-.orbDotTwo {
-  width: 10px;
-  aspect-ratio: 1;
-  background: var(--brand-lime);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--brand-lime) 64%, transparent);
-}
-
-.orbDotOne {
-  top: 14%;
-  right: 24%;
-}
-
-.orbDotTwo {
-  bottom: 16%;
-  left: 20%;
-  width: 6px;
-  background: var(--primary);
 }
 
 .heroCreateReveal {
@@ -285,7 +308,7 @@
 
 .libraryHeading h2,
 .sectionKicker h2 {
-  margin-top: 7px;
+  margin-top: 0;
   font-size: clamp(1.35rem, 2vw, 1.8rem);
   font-weight: 620;
   letter-spacing: -0.04em;
@@ -333,14 +356,14 @@
 
 .cardAccent {
   position: absolute;
-  top: -78px;
-  right: -54px;
-  width: 190px;
+  top: 28px;
+  left: 16px;
+  width: 210px;
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--brand-lime) 20%, transparent),
+    color-mix(in srgb, var(--brand-lime) 12%, transparent),
     transparent 67%
   );
   pointer-events: none;
@@ -545,7 +568,7 @@
 
 .emptyLibrary h3,
 .emptyExerciseStage h3 {
-  margin-top: 11px;
+  margin-top: 0;
   font-size: clamp(1.15rem, 2.4vw, 1.55rem);
   font-weight: 620;
   letter-spacing: -0.04em;
@@ -658,7 +681,7 @@
 }
 
 .editorTitleRow h1 {
-  margin-top: 10px;
+  margin-top: 0;
   font-size: clamp(2rem, 4vw, 3.8rem);
   font-weight: 620;
   letter-spacing: -0.065em;
@@ -685,36 +708,15 @@
   box-shadow: 0 16px 40px color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
-.workoutMark span {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  place-items: center;
+.workoutMark .orbCore {
+  width: 56%;
   border-radius: 17px;
   background: color-mix(in srgb, var(--card) 85%, transparent);
 }
 
-.workoutMark span svg {
+.workoutMark .orbCore svg {
   width: 20px;
-}
-
-.workoutMark i {
-  position: absolute;
-  top: 12px;
-  right: 13px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--brand-lime);
-}
-
-.workoutMark i:last-child {
-  top: auto;
-  right: auto;
-  bottom: 12px;
-  left: 13px;
-  width: 4px;
-  height: 4px;
+  height: 20px;
 }
 
 .editorForm {
@@ -724,8 +726,7 @@
 }
 
 .namePanel,
-.exerciseCard,
-.prescriptionNote {
+.exerciseCard {
   border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   border-radius: 22px;
   background: color-mix(in srgb, var(--card) 88%, transparent);
@@ -940,12 +941,48 @@
   border-color: color-mix(in srgb, var(--warning) 48%, var(--border));
 }
 
+.exerciseAccordion,
+.exerciseAccordionItem {
+  width: 100%;
+}
+
 .exerciseCardTop {
-  display: flex;
+  display: grid;
   min-width: 0;
   align-items: center;
+  grid-template-columns: auto 68px minmax(0, 1fr) auto;
   gap: 14px;
   padding: 18px 20px;
+}
+
+.exerciseCardTop :global([data-slot="accordion-header"]) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.exerciseCardTop :global([data-slot="accordion-trigger"]) {
+  min-width: 0;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  padding: 8px 12px;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.exerciseCardTop :global([data-slot="accordion-trigger"]:hover) {
+  text-decoration: none;
+}
+
+.exerciseAccordion :global([data-slot="accordion-content"]) > .exerciseContent {
+  padding-bottom: 0;
 }
 
 .exerciseNumber {
@@ -977,7 +1014,7 @@
   text-transform: uppercase;
 }
 
-.exerciseIdentity h3 {
+.exerciseTitle {
   overflow: hidden;
   font-size: 1rem;
   font-weight: 640;
@@ -1027,6 +1064,7 @@
 
 .blocksHeading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -1047,8 +1085,10 @@
   font-size: 0.68rem;
 }
 
-.addBlockButton {
-  height: 34px;
+.blocksHeading .addBlockButton,
+.addBlockFooter .addBlockButton {
+  height: 44px;
+  min-height: 44px;
   border-radius: 11px;
   font-size: 0.69rem;
 }
@@ -1062,9 +1102,14 @@
   gap: 10px;
 }
 
+.blockAccordion {
+  width: 100%;
+}
+
 .blockRow {
   display: grid;
-  gap: 11px;
+  gap: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: color-mix(in srgb, var(--card) 86%, transparent);
@@ -1075,6 +1120,40 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+}
+
+.blockTopline :global([data-slot="accordion-header"]) {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.blockTopline :global([data-slot="accordion-trigger"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 5px 7px;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.blockTopline :global([data-slot="accordion-trigger"]:hover) {
+  text-decoration: none;
+}
+
+.blockSummary {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  text-align: left;
 }
 
 .blockIndex {
@@ -1085,8 +1164,28 @@
   text-transform: uppercase;
 }
 
+.blockSummaryDetails {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 0.69rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blockAccordion :global([data-slot="accordion-content"]) > .blockContent {
+  padding-bottom: 0;
+}
+
+.blockEditorContent {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 2px;
+}
+
 .removeBlock {
   display: inline-flex;
+  min-height: 40px;
   align-items: center;
   gap: 6px;
   border: 0;
@@ -1114,32 +1213,20 @@
   gap: 9px;
 }
 
+.addBlockFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
 .field {
   display: grid;
   min-width: 0;
   gap: 6px;
 }
 
-.field select {
-  width: 100%;
-  min-width: 0;
-  height: 37px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--control-surface);
-  padding: 0 9px;
-  color: var(--foreground);
-  font: inherit;
+.comboboxControl input {
   font-size: 0.7rem;
-  outline: none;
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
-}
-
-.field select:focus-visible {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 21%, transparent);
 }
 
 .numberInput {
@@ -1235,47 +1322,6 @@
 .pickerHint {
   color: var(--muted-foreground);
   font-size: 0.7rem;
-}
-
-.prescriptionNote {
-  display: flex;
-  align-items: flex-start;
-  gap: 15px;
-  border-color: color-mix(in srgb, var(--primary) 19%, var(--border));
-  background: linear-gradient(
-    115deg,
-    color-mix(in srgb, var(--selected) 37%, var(--card)),
-    color-mix(in srgb, var(--card) 90%, transparent)
-  );
-  padding: 19px 21px;
-}
-
-.noteIcon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  flex: none;
-  place-items: center;
-  border-radius: 13px;
-  background: var(--selected);
-  color: var(--primary);
-}
-
-.noteIcon svg {
-  width: 15px;
-}
-
-.prescriptionNote h2 {
-  font-size: 0.82rem;
-  font-weight: 660;
-}
-
-.prescriptionNote p {
-  max-width: 740px;
-  margin-top: 5px;
-  color: var(--muted-foreground);
-  font-size: 0.74rem;
-  line-height: 1.55;
 }
 
 .errorBanner,
@@ -1726,6 +1772,44 @@
   }
 }
 
+@keyframes workoutOrbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes orbitBreathe {
+  0%,
+  100% {
+    opacity: 0.58;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes orbitLineBreathe {
+  0%,
+  100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes orbitPointBreathe {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
 @keyframes spinner {
   to {
     transform: rotate(1turn);
@@ -1791,7 +1875,7 @@
 
   .heroCopy h1 {
     max-width: 430px;
-    margin-top: 13px;
+    margin-top: 0;
     font-size: clamp(2.35rem, 10vw, 3.25rem);
   }
 
@@ -1882,24 +1966,9 @@
     border-radius: 19px;
   }
 
-  .workoutMark span {
-    width: 35px;
-    height: 35px;
-    border-radius: 13px;
-  }
-
-  .workoutMark span svg {
+  .workoutMark .orbCore svg {
     width: 15px;
-  }
-
-  .workoutMark i {
-    top: 8px;
-    right: 9px;
-  }
-
-  .workoutMark i:last-child {
-    bottom: 8px;
-    left: 9px;
+    height: 15px;
   }
 
   .editorForm {
@@ -1942,9 +2011,16 @@
   }
 
   .exerciseCardTop {
-    align-items: flex-start;
+    align-items: start;
+    grid-template-columns: auto 55px minmax(0, 1fr) 29px;
     gap: 9px;
     padding: 15px 12px;
+  }
+
+  .exerciseCardTop :global([data-slot="accordion-trigger"]) {
+    min-height: 72px;
+    gap: 6px;
+    padding-inline: 5px;
   }
 
   .exerciseNumber {
@@ -1963,7 +2039,7 @@
     padding-top: 1px;
   }
 
-  .exerciseIdentity h3 {
+  .exerciseTitle {
     font-size: 0.83rem;
     white-space: normal;
     display: -webkit-box;
@@ -2005,16 +2081,35 @@
     font-size: 0.63rem;
   }
 
-  .addBlockButton {
-    min-height: 32px;
+  .blocksHeading .addBlockButton,
+  .addBlockFooter .addBlockButton {
+    height: 44px;
+    min-height: 44px;
     padding-inline: 8px;
     font-size: 0.62rem;
   }
 
   .blockRow {
-    gap: 10px;
     border-radius: 14px;
     padding: 10px;
+  }
+
+  .blockSummaryDetails {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+
+  .removeBlock {
+    min-height: 44px;
+    padding: 8px;
+  }
+
+  .addBlockFooter > button {
+    width: 100%;
   }
 
   .blockFields {
@@ -2031,8 +2126,7 @@
     grid-template-columns: 1fr;
   }
 
-  .field select {
-    height: 38px;
+  .comboboxControl input {
     font-size: 0.72rem;
   }
 
@@ -2077,26 +2171,6 @@
   .pickerHint {
     padding-left: 3px;
     font-size: 0.65rem;
-  }
-
-  .prescriptionNote {
-    gap: 11px;
-    border-radius: 18px;
-    padding: 15px;
-  }
-
-  .noteIcon {
-    width: 33px;
-    height: 33px;
-    border-radius: 11px;
-  }
-
-  .prescriptionNote h2 {
-    font-size: 0.76rem;
-  }
-
-  .prescriptionNote p {
-    font-size: 0.68rem;
   }
 
   .saveBar {
@@ -2249,15 +2323,27 @@
   .filterChip,
   .exerciseOption,
   .mediaTrigger,
-  .field select,
+  .comboboxControl,
+  .comboboxControl input,
   .buttonSpinner {
     transition: none;
   }
 
   .librarySkeleton,
   .loadingOrb,
-  .buttonSpinner {
+  .buttonSpinner,
+  .orbRing,
+  .orbRing::before,
+  .orbRing::after,
+  .orbitTrack,
+  .orbitPoint {
     animation: none;
+  }
+
+  .exerciseAccordion :global([data-slot="accordion-content"]),
+  .blockAccordion :global([data-slot="accordion-content"]) {
+    animation: none;
+    transition: none;
   }
 
   .heroCreate:hover,

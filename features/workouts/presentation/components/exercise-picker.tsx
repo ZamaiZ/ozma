@@ -192,10 +192,10 @@ export function ExercisePicker({
         <RevealGroup mode="sequence" staggerMs={45} maxSlots={2}>
           <RevealItem>
             <header className={styles.pickerHeader}>
-              <span className={styles.eyebrow}>Biblioteca Ozma</span>
-              <h3 id="exercise-picker-title">Escolha os exercícios</h3>
+              <span className={styles.eyebrow}>Biblioteca de exercícios</span>
+              <h3 id="exercise-picker-title">Escolha exercícios</h3>
               <p>
-                Combine movimentos de diferentes grupos e aplique sua seleção.
+                Selecione exercícios de diferentes grupos e confirme a lista.
               </p>
             </header>
           </RevealItem>
@@ -233,10 +233,10 @@ export function ExercisePicker({
           <RevealGroup mode="sequence" staggerMs={45} maxSlots={2}>
             <RevealItem>
               <SheetHeader className={styles.pickerHeader}>
-                <span className={styles.eyebrow}>Biblioteca Ozma</span>
-                <SheetTitle>Escolha os exercícios</SheetTitle>
+                <span className={styles.eyebrow}>Biblioteca de exercícios</span>
+                <SheetTitle>Escolha exercícios</SheetTitle>
                 <SheetDescription>
-                  Selecione vários movimentos e organize a ordem no treino.
+                  Selecione exercícios e ajuste a ordem no treino.
                 </SheetDescription>
               </SheetHeader>
             </RevealItem>
@@ -313,7 +313,7 @@ function ExerciseOption({
         type="checkbox"
         checked={selected}
         onChange={onToggle}
-        aria-label={`Adicionar ${exercise.name}`}
+        aria-label={`Selecionar ${exercise.name}`}
       />
       <WorkoutMediaDialog
         media={exercise.media}
@@ -324,6 +324,7 @@ function ExerciseOption({
         <button
           type="button"
           className={styles.optionSelect}
+          aria-pressed={selected}
           onClick={onToggle}
         >
           <strong>{exercise.name}</strong>

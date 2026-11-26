@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import type { WorkoutLibraryItem } from "../../application/contracts/workout"
 import { useWorkoutApi } from "../context/workout-api-context"
+import { WorkoutOrbArtwork } from "./workout-orb-artwork"
 import styles from "../styles/workouts.module.css"
 
 function formatDate(value: string) {
@@ -84,22 +85,11 @@ export function WorkoutLibrary() {
       <header className={styles.libraryHero}>
         <RevealGroup mode="sequence" staggerMs={75} maxSlots={3}>
           <RevealItem className={styles.heroCopy}>
-            <span className={styles.eyebrow}>Seu espaço de movimento</span>
-            <h1>
-              Treinos que acompanham <em>seu ritmo.</em>
-            </h1>
-            <p>
-              Monte suas sequências, organize cada etapa e deixe suas
-              recomendações sempre por perto.
-            </p>
+            <h1>Treinos</h1>
+            <p>Crie, edite e organize suas rotinas de treino.</p>
           </RevealItem>
           <RevealItem className={styles.heroOrb} ariaHidden>
-            <span className={styles.orbRing} />
-            <span className={styles.orbCore}>
-              <FaDumbbell />
-            </span>
-            <i className={styles.orbDotOne} />
-            <i className={styles.orbDotTwo} />
+            <WorkoutOrbArtwork />
           </RevealItem>
           <RevealItem className={styles.heroCreateReveal}>
             <Link href="/workouts/new" className={styles.heroCreate}>
@@ -108,7 +98,7 @@ export function WorkoutLibrary() {
               </span>
               <span>
                 <strong>Criar treino</strong>
-                <small>Comece uma nova sequência</small>
+                <small>Adicione exercícios</small>
               </span>
               <FaArrowRight
                 className={styles.heroCreateArrow}
@@ -130,10 +120,7 @@ export function WorkoutLibrary() {
           animatePresence
         >
           <RevealItem key="library-heading" className={styles.libraryHeading}>
-            <div>
-              <span className={styles.eyebrow}>Sua biblioteca pessoal</span>
-              <h2 id="library-heading">Meus treinos</h2>
-            </div>
+            <h2 id="library-heading">Meus treinos</h2>
             {!loading && workouts.length > 0 && (
               <span className={styles.libraryCount}>
                 {workouts.length} salvo{workouts.length === 1 ? "" : "s"}
@@ -239,11 +226,9 @@ export function WorkoutLibrary() {
                 <i />
                 <i />
               </div>
-              <span className={styles.eyebrow}>Um plano de cada vez</span>
-              <h3>Seu próximo treino começa aqui</h3>
+              <h3>Nenhum treino salvo</h3>
               <p>
-                Crie uma sequência, selecione seus exercícios e defina
-                recomendações que façam sentido para você.
+                Crie um treino e adicione exercícios, séries e repetições.
               </p>
               <Button render={<Link href="/workouts/new" />}>
                 <FaPlus aria-hidden="true" /> Criar primeiro treino

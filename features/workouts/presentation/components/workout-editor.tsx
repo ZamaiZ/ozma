@@ -9,13 +9,30 @@ import {
   FaArrowUp,
   FaCheck,
   FaDumbbell,
+  FaFireFlameCurved,
+  FaGaugeHigh,
   FaLayerGroup,
+  FaMinus,
   FaPenToSquare,
+  FaPersonRunning,
   FaPlus,
   FaTrashCan,
 } from "react-icons/fa6"
 import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox"
 import {
   InputGroup,
   InputGroupAddon,
@@ -31,6 +48,7 @@ import { WorkoutError } from "../../application/errors"
 import { useWorkoutApi } from "../context/workout-api-context"
 import { ExercisePicker } from "./exercise-picker"
 import { WorkoutMediaDialog } from "./workout-media-dialog"
+import { WorkoutOrbArtwork } from "./workout-orb-artwork"
 import styles from "../styles/workouts.module.css"
 
 type EditableBlock = Omit<
@@ -53,6 +71,27 @@ const kindLabels = {
   execution: "Execução",
   working: "Trabalho",
 } as const
+
+const kindOptions = [
+  { value: "warmup", label: kindLabels.warmup, icon: FaFireFlameCurved },
+  { value: "execution", label: kindLabels.execution, icon: FaPersonRunning },
+  { value: "working", label: kindLabels.working, icon: FaDumbbell },
+] satisfies Array<{
+  value: EditableBlock["kind"]
+  label: string
+  icon: typeof FaDumbbell
+}>
+
+const rirOptions = [
+  { value: null, label: "Sem indicação", icon: FaMinus },
+  { value: 0, label: "0 · Falha", icon: FaFireFlameCurved },
+  { value: 1, label: "1 · Reserva", icon: FaGaugeHigh },
+  { value: 2, label: "2 · Reserva", icon: FaGaugeHigh },
+] satisfies Array<{
+  value: 0 | 1 | 2 | null
+  label: string
+  icon: typeof FaDumbbell
+}>
 
 function toEditable(detail: WorkoutDetail): EditableExercise[] {
   return detail.exercises.map(({ exercise, blocks }) => ({
@@ -296,7 +335,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
               <FaDumbbell />
             </RevealItem>
             <RevealItem>
-              <p>Preparando seu espaço de treino…</p>
+              <p>Carregando editor…</p>
             </RevealItem>
           </RevealGroup>
         </div>
@@ -330,20 +369,11 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
           </RevealItem>
           <RevealItem className={styles.editorTitleRow}>
             <div>
-              <span className={styles.eyebrow}>Construção do treino</span>
-              <h1>
-                {workoutId
-                  ? "Ajuste sua estratégia"
-                  : "Desenhe seu próximo treino"}
-              </h1>
-              <p>Exercícios e recomendações organizados no seu ritmo.</p>
+              <h1>{workoutId ? "Editar treino" : "Novo treino"}</h1>
+              <p>Selecione exercícios e defina séries, repetições e RIR.</p>
             </div>
             <div className={styles.workoutMark} aria-hidden="true">
-              <span>
-                <FaDumbbell />
-              </span>
-              <i />
-              <i />
+              <WorkoutOrbArtwork />
             </div>
           </RevealItem>
         </RevealGroup>
@@ -358,10 +388,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
           >
             <div className={styles.sectionKicker}>
               <span className={styles.stepIndex}>01</span>
-              <div>
-                <span className={styles.eyebrow}>Sua intenção</span>
-                <h2 id="workout-name-heading">Dê um nome ao treino</h2>
-              </div>
+              <h2 id="workout-name-heading">Informações do treino</h2>
             </div>
             <label className={styles.fieldLabel} htmlFor="workout-name">
               Nome do treino
@@ -393,10 +420,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
               <RevealItem className={styles.planHeading}>
                 <div className={styles.sectionKicker}>
                   <span className={styles.stepIndex}>02</span>
-                  <div>
-                    <span className={styles.eyebrow}>Sua sequência</span>
-                    <h2 id="exercise-list-heading">Movimentos do treino</h2>
-                  </div>
+                  <h2 id="exercise-list-heading">Exercícios do treino</h2>
                 </div>
                 <div className={styles.planSummary}>
                   <span>
@@ -405,7 +429,8 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
                   </span>
                   <span className={styles.summaryDivider} />
                   <span>
-                    <strong>{totals.setCount}</strong> séries sugeridas
+                    <strong>{totals.setCount}</strong> série
+                    {totals.setCount === 1 ? "" : "s"}
                   </span>
                 </div>
               </RevealItem>
@@ -495,10 +520,10 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
                           <i />
                           <i />
                         </div>
-                        <h3>Comece com um movimento</h3>
+                        <h3>Nenhum exercício selecionado</h3>
                         <p>
-                          Escolha exercícios da biblioteca e monte a sequência
-                          que faz sentido para você.
+                          Selecione exercícios na biblioteca para adicioná-los
+                          ao treino.
                         </p>
                       </RevealItem>
                     )}
@@ -513,20 +538,6 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
                 />
               </RevealItem>
             </RevealGroup>
-          </RevealItem>
-
-          <RevealItem as="section" className={styles.prescriptionNote}>
-            <div className={styles.noteIcon}>
-              <FaLayerGroup aria-hidden="true" />
-            </div>
-            <div>
-              <h2>Recomendações, do seu jeito</h2>
-              <p>
-                Adicione blocos de aquecimento, execução ou trabalho. Séries,
-                repetições e RIR são sugestões deste treino e podem ser
-                ajustadas depois.
-              </p>
-            </div>
           </RevealItem>
 
           <RevealGroup mode="sequence" maxSlots={1} animatePresence>
@@ -580,7 +591,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
                     ? "Preencha pelo menos um bloco completo em cada exercício."
                     : !name.trim()
                       ? "Dê um nome para o treino."
-                      : "Tudo pronto para salvar quando quiser."}
+                      : "Pronto para salvar."}
             </div>
             <Button
               type="submit"
@@ -621,128 +632,174 @@ function ExerciseCard({
   onRemoveBlock: (index: number) => void
 }) {
   const { exercise, blocks } = item
+  const setTotal = blocks.reduce(
+    (sum, block) =>
+      sum + (typeof block.setCount === "number" ? block.setCount : 0),
+    0
+  )
+  const canAddBlock = blocks.length < 20
+
   return (
     <article
       className={`${styles.exerciseCard} ${!exercise.isActive ? styles.exerciseCardInactive : ""}`}
     >
-      <div className={styles.exerciseCardTop}>
-        <span className={styles.exerciseNumber}>
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        <WorkoutMediaDialog
-          media={exercise.media}
-          title={exercise.name}
-          className={styles.exerciseThumb}
-        />
-        <div className={styles.exerciseIdentity}>
-          <span className={styles.exerciseGroup}>
-            {exercise.muscleGroupName}
-          </span>
-          <h3>{exercise.name}</h3>
-          {!exercise.isActive && (
-            <span className={styles.inactiveLabel}>
-              Indisponível no catálogo
+      <Accordion
+        className={styles.exerciseAccordion}
+        defaultValue={["exercise"]}
+        multiple
+      >
+        <AccordionItem
+          value="exercise"
+          className={styles.exerciseAccordionItem}
+        >
+          <div className={styles.exerciseCardTop}>
+            <span className={styles.exerciseNumber}>
+              {String(index + 1).padStart(2, "0")}
             </span>
-          )}
-          <span className={styles.exerciseMeta}>
-            {blocks.length} bloco{blocks.length === 1 ? "" : "s"}
-            {blocks.length
-              ? ` · ${blocks.reduce((sum, block) => sum + (typeof block.setCount === "number" ? block.setCount : 0), 0)} séries`
-              : " · sem prescrição"}
-          </span>
-        </div>
-        <div className={styles.exerciseActions}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={index === 0}
-            aria-label={`Mover ${exercise.name} para cima`}
-            onClick={() => onMove(index, -1)}
-          >
-            <FaArrowUp />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={index === total - 1}
-            aria-label={`Mover ${exercise.name} para baixo`}
-            onClick={() => onMove(index, 1)}
-          >
-            <FaArrowDown />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Remover ${exercise.name}`}
-            onClick={onRemove}
-          >
-            <FaTrashCan />
-          </Button>
-        </div>
-      </div>
-      <div className={styles.blocksArea}>
-        <div className={styles.blocksHeading}>
-          <div>
-            <span className={styles.eyebrow}>Prescrição recomendada</span>
-            <span className={styles.blocksCaption}>
-              Organize por etapa do movimento
-            </span>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={styles.addBlockButton}
-            onClick={onAddBlock}
-            disabled={blocks.length >= 20}
-          >
-            <FaPlus aria-hidden="true" /> Adicionar bloco
-          </Button>
-        </div>
-        <RevealGroup mode="sequence" animatePresence>
-          {blocks.length ? (
-            <RevealItem
-              key="prescription-block-list"
-              className={styles.blockList}
-              animateExit
-              layout="position"
+            <WorkoutMediaDialog
+              media={exercise.media}
+              title={exercise.name}
+              className={styles.exerciseThumb}
+            />
+            <AccordionTrigger
+              type="button"
             >
-              <RevealGroup mode="sequence" staggerMs={55} animatePresence>
-                {blocks.map((block, blockIndex) => (
+              <span className={styles.exerciseIdentity}>
+                <span className={styles.exerciseGroup}>
+                  {exercise.muscleGroupName}
+                </span>
+                <span className={styles.exerciseTitle}>{exercise.name}</span>
+                {!exercise.isActive && (
+                  <span className={styles.inactiveLabel}>
+                    Indisponível no catálogo
+                  </span>
+                )}
+                <span className={styles.exerciseMeta}>
+                  {blocks.length} bloco{blocks.length === 1 ? "" : "s"}
+                  {blocks.length
+                    ? ` · ${setTotal} série${setTotal === 1 ? "" : "s"}`
+                    : " · sem blocos"}
+                </span>
+              </span>
+            </AccordionTrigger>
+            <div className={styles.exerciseActions}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={index === 0}
+                aria-label={`Mover ${exercise.name} para cima`}
+                onClick={() => onMove(index, -1)}
+              >
+                <FaArrowUp />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={index === total - 1}
+                aria-label={`Mover ${exercise.name} para baixo`}
+                onClick={() => onMove(index, 1)}
+              >
+                <FaArrowDown />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Remover ${exercise.name}`}
+                onClick={onRemove}
+              >
+                <FaTrashCan />
+              </Button>
+            </div>
+          </div>
+          <AccordionContent
+            className={styles.exerciseContent}
+            keepMounted
+          >
+            <div className={styles.blocksArea}>
+              <div className={styles.blocksHeading}>
+                <div>
+                  <span className={styles.eyebrow}>Blocos do exercício</span>
+                  <span className={styles.blocksCaption}>
+                    Configure etapa, séries, repetições e RIR.
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={styles.addBlockButton}
+                  onClick={onAddBlock}
+                  disabled={!canAddBlock}
+                  aria-label={`Adicionar bloco a ${exercise.name}`}
+                >
+                  <FaPlus aria-hidden="true" /> Adicionar bloco
+                </Button>
+              </div>
+              <RevealGroup mode="sequence" animatePresence>
+                {blocks.length ? (
                   <RevealItem
-                    key={block.uiId}
-                    className={styles.revealItem}
+                    key="prescription-block-list"
+                    className={styles.blockList}
                     animateExit
                     layout="position"
                   >
-                    <PrescriptionBlockEditor
-                      block={block}
-                      index={blockIndex}
-                      onChange={(patch) => onUpdateBlock(blockIndex, patch)}
-                      onRemove={() => onRemoveBlock(blockIndex)}
-                    />
+                    <RevealGroup mode="sequence" staggerMs={55} animatePresence>
+                      {blocks.map((block, blockIndex) => (
+                        <RevealItem
+                          key={block.uiId}
+                          className={styles.revealItem}
+                          animateExit
+                          layout="position"
+                        >
+                          <PrescriptionBlockEditor
+                            block={block}
+                            index={blockIndex}
+                            onChange={(patch) =>
+                              onUpdateBlock(blockIndex, patch)
+                            }
+                            onRemove={() => onRemoveBlock(blockIndex)}
+                          />
+                        </RevealItem>
+                      ))}
+                    </RevealGroup>
                   </RevealItem>
-                ))}
+                ) : (
+                  <RevealItem
+                    key="prescription-no-blocks"
+                    className={styles.noBlocks}
+                    animateExit
+                  >
+                    <span>
+                      <FaLayerGroup aria-hidden="true" />
+                    </span>
+                    <p>Nenhum bloco adicionado.</p>
+                    <small>
+                      Adicione um bloco para configurar séries, repetições e
+                      RIR.
+                    </small>
+                  </RevealItem>
+                )}
               </RevealGroup>
-            </RevealItem>
-          ) : (
-            <RevealItem
-              key="prescription-no-blocks"
-              className={styles.noBlocks}
-              animateExit
-            >
-              <span>
-                <FaLayerGroup aria-hidden="true" />
-              </span>
-              <p>Defina a recomendação para este exercício.</p>
-              <small>Você escolhe a quantidade e a faixa de repetições.</small>
-            </RevealItem>
-          )}
-        </RevealGroup>
-      </div>
+              <div className={styles.addBlockFooter}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={styles.addBlockButton}
+                  onClick={onAddBlock}
+                  disabled={!canAddBlock}
+                  aria-label={`Adicionar bloco após a lista de ${exercise.name}`}
+                >
+                  <FaPlus aria-hidden="true" /> Adicionar bloco
+                </Button>
+              </div>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </article>
   )
 }
@@ -758,89 +815,169 @@ function PrescriptionBlockEditor({
   onChange: (patch: Partial<EditableBlock>) => void
   onRemove: () => void
 }) {
+  const setSummary =
+    typeof block.setCount !== "number"
+      ? "Séries —"
+      : block.setCount === 1
+        ? "1 série"
+        : `${block.setCount} séries`
+  const repsSummary =
+    typeof block.repsMin !== "number" || typeof block.repsMax !== "number"
+      ? "Reps —"
+      : block.repsMin === block.repsMax
+        ? `${block.repsMin} reps`
+        : `${block.repsMin}–${block.repsMax} reps`
+  const rirSummary =
+    block.rirTarget === null ? "RIR sem indicação" : `RIR ${block.rirTarget}`
+
   return (
-    <div className={styles.blockRow}>
-      <div className={styles.blockTopline}>
-        <span className={styles.blockIndex}>Bloco {index + 1}</span>
-        <button
-          type="button"
-          className={styles.removeBlock}
-          onClick={onRemove}
-          aria-label={`Remover bloco ${index + 1}`}
-        >
-          <FaTrashCan aria-hidden="true" />
-          Remover
-        </button>
-      </div>
-      <div className={styles.blockFields}>
-        <label className={`${styles.field} ${styles.kindField}`}>
-          <span>Etapa</span>
-          <select
-            value={block.kind}
-            onChange={(event) =>
-              onChange({ kind: event.target.value as EditableBlock["kind"] })
-            }
+    <Accordion
+      className={styles.blockAccordion}
+      defaultValue={["fields"]}
+      multiple
+    >
+      <AccordionItem value="fields" className={styles.blockRow}>
+        <div className={styles.blockTopline}>
+          <AccordionTrigger
+            headingLevel="h4"
+            type="button"
           >
-            {Object.entries(kindLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <NumberField
-          label="Séries"
-          value={block.setCount}
-          min={1}
-          max={100}
-          onChange={(value) => onChange({ setCount: numericValue(value) })}
-        />
-        <NumberField
-          label="Reps mín."
-          value={block.repsMin}
-          min={1}
-          max={1000}
-          onChange={(value) => onChange({ repsMin: numericValue(value) })}
-        />
-        <NumberField
-          label="Reps máx."
-          value={block.repsMax}
-          min={1}
-          max={1000}
-          onChange={(value) => onChange({ repsMax: numericValue(value) })}
-        />
-        <label className={`${styles.field} ${styles.rirField}`}>
-          <span>RIR</span>
-          <select
-            value={
-              block.rirTarget === null || block.rirTarget === undefined
-                ? ""
-                : String(block.rirTarget)
-            }
-            onChange={(event) =>
-              onChange({
-                rirTarget:
-                  event.target.value === ""
-                    ? null
-                    : (Number(event.target.value) as 0 | 1 | 2),
-              })
-            }
+            <span className={styles.blockSummary}>
+              <span className={styles.blockIndex}>Bloco {index + 1}</span>
+              <span className={styles.blockSummaryDetails}>
+                {kindLabels[block.kind]} · {setSummary} · {repsSummary} ·{" "}
+                {rirSummary}
+              </span>
+            </span>
+          </AccordionTrigger>
+          <button
+            type="button"
+            className={styles.removeBlock}
+            onClick={onRemove}
+            aria-label={`Remover bloco ${index + 1}`}
           >
-            <option value="">Sem indicação</option>
-            <option value="0">0 · Falha</option>
-            <option value="1">1 · Reserva</option>
-            <option value="2">2 · Reserva</option>
-          </select>
-        </label>
-      </div>
-      {block.repsMin !== "" &&
-        block.repsMax !== "" &&
-        block.repsMax < block.repsMin && (
-          <small className={styles.fieldError}>
-            O máximo precisa ser igual ou maior que o mínimo.
-          </small>
-        )}
-    </div>
+            <FaTrashCan aria-hidden="true" />
+            Remover
+          </button>
+        </div>
+        <AccordionContent className={styles.blockContent} keepMounted>
+          <div className={styles.blockEditorContent}>
+            <div className={styles.blockFields}>
+              <label className={`${styles.field} ${styles.kindField}`}>
+                <span>Etapa</span>
+                <Combobox<(typeof kindOptions)[number]>
+                  items={kindOptions}
+                  value={
+                    kindOptions.find((option) => option.value === block.kind) ??
+                    kindOptions[0]
+                  }
+                  itemToStringLabel={(option) => option.label}
+                  onValueChange={(option) => {
+                    if (option) onChange({ kind: option.value })
+                  }}
+                >
+                  <ComboboxInput
+                    placeholder="Selecionar etapa"
+                    triggerAriaLabel="Mostrar etapas"
+                    className={`${styles.comboboxControl} min-h-11`}
+                  >
+                    <InputGroupAddon align="inline-start">
+                      <FaLayerGroup aria-hidden="true" />
+                    </InputGroupAddon>
+                  </ComboboxInput>
+                  <ComboboxContent>
+                    <ComboboxList>
+                      {(option: (typeof kindOptions)[number]) => {
+                        const Icon = option.icon
+                        return (
+                          <ComboboxItem
+                            key={option.value}
+                            value={option}
+                            className="min-h-11"
+                          >
+                            <Icon aria-hidden="true" />
+                            <span>{option.label}</span>
+                          </ComboboxItem>
+                        )
+                      }}
+                    </ComboboxList>
+                  </ComboboxContent>
+                </Combobox>
+              </label>
+              <NumberField
+                label="Séries"
+                value={block.setCount}
+                min={1}
+                max={100}
+                onChange={(value) => onChange({ setCount: numericValue(value) })}
+              />
+              <NumberField
+                label="Reps mín."
+                value={block.repsMin}
+                min={1}
+                max={1000}
+                onChange={(value) => onChange({ repsMin: numericValue(value) })}
+              />
+              <NumberField
+                label="Reps máx."
+                value={block.repsMax}
+                min={1}
+                max={1000}
+                onChange={(value) => onChange({ repsMax: numericValue(value) })}
+              />
+              <label className={`${styles.field} ${styles.rirField}`}>
+                <span>RIR</span>
+                <Combobox<(typeof rirOptions)[number]>
+                  items={rirOptions}
+                  value={
+                    rirOptions.find((option) => option.value === block.rirTarget) ??
+                    rirOptions[0]
+                  }
+                  itemToStringLabel={(option) => option.label}
+                  onValueChange={(option) => {
+                    if (option) onChange({ rirTarget: option.value })
+                  }}
+                >
+                  <ComboboxInput
+                    placeholder="Selecionar RIR"
+                    triggerAriaLabel="Mostrar opções de RIR"
+                    className={`${styles.comboboxControl} min-h-11`}
+                  >
+                    <InputGroupAddon align="inline-start">
+                      <FaGaugeHigh aria-hidden="true" />
+                    </InputGroupAddon>
+                  </ComboboxInput>
+                  <ComboboxContent>
+                    <ComboboxList>
+                      {(option: (typeof rirOptions)[number]) => {
+                        const Icon = option.icon
+                        return (
+                          <ComboboxItem
+                            key={option.label}
+                            value={option}
+                            className="min-h-11"
+                          >
+                            <Icon aria-hidden="true" />
+                            <span>{option.label}</span>
+                          </ComboboxItem>
+                        )
+                      }}
+                    </ComboboxList>
+                  </ComboboxContent>
+                </Combobox>
+              </label>
+            </div>
+            {block.repsMin !== "" &&
+              block.repsMax !== "" &&
+              block.repsMax < block.repsMin && (
+                <small className={styles.fieldError}>
+                  O máximo precisa ser igual ou maior que o mínimo.
+                </small>
+              )}
+          </div>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   )
 }
 
