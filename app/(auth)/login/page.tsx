@@ -2,9 +2,12 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { AuthIntro, AuthShell } from "@/components/auth/auth-shell"
-import { LoginForm } from "@/components/auth/auth-forms"
-import { hasValidSession } from "@/features/auth/server"
+import {
+  AuthIntro,
+  AuthShell,
+} from "@/features/auth/presentation/components/auth-shell"
+import { LoginForm } from "@/features/auth/presentation/components/auth-forms"
+import { getAuthService } from "@/app/_composition/auth"
 
 export const metadata: Metadata = {
   title: "Entrar | Ozma",
@@ -16,7 +19,8 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ notice?: string }>
 }) {
-  if (await hasValidSession()) redirect("/")
+  const auth = await getAuthService()
+  if (await auth.hasValidSession()) redirect("/")
   const { notice } = await searchParams
 
   return (

@@ -1,0 +1,3 @@
+/* Preserved brand reference. Runtime theme tokens are defined in app/styles/tokens.css. */
+:root { --ozma-brandmark: #315B40; --ozma-wordmark: #142019; --ozma-lime: #C5F36B; --ozma-mineral: #315B40; --ozma-obsidian: #101512; --ozma-paper: #F5F7F2; }
+.dark { --ozma-brandmark: #C5F36B; --ozma-wordmark: #E9F2E9; }

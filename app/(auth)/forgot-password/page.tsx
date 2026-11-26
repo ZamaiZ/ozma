@@ -1,8 +1,11 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { AuthIntro, AuthShell } from "@/components/auth/auth-shell"
-import { ForgotPasswordForm } from "@/components/auth/auth-forms"
+import {
+  AuthIntro,
+  AuthShell,
+} from "@/features/auth/presentation/components/auth-shell"
+import { ForgotPasswordForm } from "@/features/auth/presentation/components/auth-forms"
 
 export const metadata: Metadata = {
   title: "Recuperar senha | Ozma",

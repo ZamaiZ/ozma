@@ -2,22 +2,17 @@
 
 import { redirect } from "next/navigation"
 
+import { getAuthService } from "@/app/_composition/auth"
 import {
   emailOnlySchema,
   loginSchema,
   registrationSchema,
   updatePasswordSchema,
-  type AuthField,
-} from "@/features/auth/schema"
-import type { AuthFormState } from "@/features/auth/state"
-import {
-  registerUser,
-  requestPasswordReset,
-  resendSignupConfirmation,
-  signInUser,
-  signOutUser,
-  updateUserPassword,
-} from "@/features/auth/server"
+} from "@/features/auth/validation/schema"
+import type {
+  AuthField,
+  AuthFormState,
+} from "@/features/auth/presentation/types/auth-form-state"
 
 function getFormString(formData: FormData, key: string) {
   const value = formData.get(key)
@@ -37,7 +32,10 @@ function toFieldErrors(
 
   for (const issue of issues) {
     const field = issue.path[0]
-    if (typeof field !== "string" || !allowedFields.includes(field as AuthField)) {
+    if (
+      typeof field !== "string" ||
+      !allowedFields.includes(field as AuthField)
+    ) {
       continue
     }
 
@@ -59,10 +57,14 @@ export async function loginAction(
   })
 
   if (!parsed.success) {
-    return { status: "invalid", fieldErrors: toFieldErrors(parsed.error.issues) }
+    return {
+      status: "invalid",
+      fieldErrors: toFieldErrors(parsed.error.issues),
+    }
   }
 
-  const result = await signInUser(parsed.data)
+  const auth = await getAuthService()
+  const result = await auth.signIn(parsed.data)
   if (!result.ok) return { status: "feedback", code: result.code }
   redirect("/")
 }
@@ -78,10 +80,14 @@ export async function registerAction(
   })
 
   if (!parsed.success) {
-    return { status: "invalid", fieldErrors: toFieldErrors(parsed.error.issues) }
+    return {
+      status: "invalid",
+      fieldErrors: toFieldErrors(parsed.error.issues),
+    }
   }
 
-  const result = await registerUser(parsed.data)
+  const auth = await getAuthService()
+  const result = await auth.register(parsed.data)
   if (!result.ok) return { status: "feedback", code: result.code }
   if (result.hasSession) redirect("/")
 
@@ -97,10 +103,14 @@ export async function resendConfirmationAction(
   })
 
   if (!parsed.success) {
-    return { status: "invalid", fieldErrors: toFieldErrors(parsed.error.issues) }
+    return {
+      status: "invalid",
+      fieldErrors: toFieldErrors(parsed.error.issues),
+    }
   }
 
-  const result = await resendSignupConfirmation(parsed.data.email)
+  const auth = await getAuthService()
+  const result = await auth.resendConfirmation(parsed.data)
   if (!result.ok) return { status: "feedback", code: result.code }
   return { status: "confirmation", email: parsed.data.email }
 }
@@ -114,10 +124,14 @@ export async function requestPasswordResetAction(
   })
 
   if (!parsed.success) {
-    return { status: "invalid", fieldErrors: toFieldErrors(parsed.error.issues) }
+    return {
+      status: "invalid",
+      fieldErrors: toFieldErrors(parsed.error.issues),
+    }
   }
 
-  const result = await requestPasswordReset(parsed.data.email)
+  const auth = await getAuthService()
+  const result = await auth.requestPasswordReset(parsed.data)
   if (!result.ok) return { status: "feedback", code: result.code }
   return { status: "email_sent" }
 }
@@ -132,10 +146,14 @@ export async function updatePasswordAction(
   })
 
   if (!parsed.success) {
-    return { status: "invalid", fieldErrors: toFieldErrors(parsed.error.issues) }
+    return {
+      status: "invalid",
+      fieldErrors: toFieldErrors(parsed.error.issues),
+    }
   }
 
-  const result = await updateUserPassword(parsed.data)
+  const auth = await getAuthService()
+  const result = await auth.updatePassword(parsed.data)
   if (!result.ok) return { status: "feedback", code: result.code }
   return { status: "password_updated" }
 }
@@ -144,7 +162,8 @@ export async function logoutAction(
   _previousState: AuthFormState,
   _formData: FormData
 ): Promise<AuthFormState> {
-  const result = await signOutUser()
+  const auth = await getAuthService()
+  const result = await auth.signOut()
   if (!result.ok) return { status: "feedback", code: result.code }
   redirect("/login")
 }

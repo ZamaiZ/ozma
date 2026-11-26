@@ -4,7 +4,10 @@
   display: flex;
   min-height: 100svh;
   flex-direction: column;
-  padding: max(1.25rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  padding: max(1.25rem, env(safe-area-inset-top))
+    max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom))
+    max(1.5rem, env(safe-area-inset-left));
 }
 
 .page::before {
@@ -98,6 +101,31 @@
   letter-spacing: -0.055em;
   line-height: 1.08;
   text-wrap: balance;
+}
+
+.eyebrow {
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  line-height: 1.4;
+}
+
+.loginLink {
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.22em;
+  transition:
+    color 160ms ease,
+    text-decoration-color 160ms ease;
+}
+
+.loginLink:hover {
+  color: var(--foreground);
+  text-decoration-color: currentColor;
 }
 
 .description {
@@ -253,23 +281,47 @@
 }
 
 @keyframes copyResolve {
-  from { transform: translate3d(0, 0.55rem, 0); }
-  to { transform: translate3d(0, 0, 0); }
+  from {
+    transform: translate3d(0, 0.55rem, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 @keyframes sceneResolve {
-  from { filter: blur(3px); opacity: 0.3; transform: scale(0.965) translate3d(0, 0.5rem, 0); }
-  to { filter: blur(0); opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+  from {
+    filter: blur(3px);
+    opacity: 0.3;
+    transform: scale(0.965) translate3d(0, 0.5rem, 0);
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
 }
 
 @keyframes markResolve {
-  from { filter: blur(2px); opacity: 0; transform: scale(0.92) rotate(-5deg); }
-  to { filter: blur(0); opacity: 1; transform: scale(1) rotate(0); }
+  from {
+    filter: blur(2px);
+    opacity: 0;
+    transform: scale(0.92) rotate(-5deg);
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
 }
 
 @keyframes orbitDrift {
-  from { transform: translate3d(-0.35rem, 0.2rem, 0) rotate(-3deg); }
-  to { transform: translate3d(0.35rem, -0.2rem, 0) rotate(3deg); }
+  from {
+    transform: translate3d(-0.35rem, 0.2rem, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate3d(0.35rem, -0.2rem, 0) rotate(3deg);
+  }
 }
 
 @media (max-width: 40rem) {

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { getSupabaseEnvironment } from "@/lib/supabase/config"
-import { createSupabaseServerClient } from "@/lib/supabase/server"
+import { getSupabaseEnvironment } from "@/infrastructure/supabase/config"
+import { createSupabaseServerClient } from "@/infrastructure/supabase/server"
 
 export async function GET(request: NextRequest) {
   let siteUrl: string

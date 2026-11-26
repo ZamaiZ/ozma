@@ -1,4 +1,10 @@
 import type { ReactNode } from "react"
-import { AuthenticatedShell } from "@/components/layout/authenticated-shell"
+import { AuthenticatedShell } from "@/app/_composition/authenticated-shell"
 
-export default function AdminLayout({ children }: { children: ReactNode }) { return <AuthenticatedShell requireAdmin>{children}</AuthenticatedShell> }
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <AuthenticatedShell requireAdmin catalogRealtime>
+      {children}
+    </AuthenticatedShell>
+  )
+}

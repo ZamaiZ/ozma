@@ -59,12 +59,14 @@ export function RevealItem({
   className,
   delayMs,
   ariaHidden,
+  revealImmediately = false,
 }: {
   children: React.ReactNode
   as?: RevealTag
   className?: string
   delayMs?: number
   ariaHidden?: boolean
+  revealImmediately?: boolean
 }) {
   const sequence = React.useContext(RevealSequenceContext)
   const reduceMotion = useReducedMotion() ?? false
@@ -105,7 +107,7 @@ export function RevealItem({
       whileInView="visible"
       viewport={{ once: true, amount: motionTokens.viewportAmount }}
       animate={
-        hasKeyboardFocus
+        hasKeyboardFocus || revealImmediately
           ? { opacity: 1, y: 0, transition: { duration: 0 } }
           : undefined
       }

@@ -1,8 +1,8 @@
 import Link from "next/link"
 
-import { ThemeSelector } from "@/components/theme-selector"
+import { ThemeSelector } from "@/components/theme/theme-selector"
 import { buttonVariants } from "@/components/ui/button"
-import { OzmaLogo } from "@/ozma-brand-assets/web/OzmaLogo"
+import { OzmaLogo } from "@/components/brand"
 import styles from "./not-found.module.css"
 
 export default function NotFound() {
@@ -18,19 +18,28 @@ export default function NotFound() {
       <div className={styles.layout}>
         <section className={styles.content}>
           <p className={styles.code}>
-            <span className={`${styles.codeDigit} ${styles.digitRise}`} aria-hidden="true">
+            <span
+              className={`${styles.codeDigit} ${styles.digitRise}`}
+              aria-hidden="true"
+            >
               4
             </span>
-            <span className={`${styles.codeDigit} ${styles.digitFocus}`} aria-hidden="true">
+            <span
+              className={`${styles.codeDigit} ${styles.digitFocus}`}
+              aria-hidden="true"
+            >
               0
             </span>
-            <span className={`${styles.codeDigit} ${styles.digitSettle}`} aria-hidden="true">
+            <span
+              className={`${styles.codeDigit} ${styles.digitSettle}`}
+              aria-hidden="true"
+            >
               4
             </span>
             <span className="sr-only">Erro 404</span>
           </p>
           <div className={styles.details}>
-            <p className="auth-eyebrow">CAMINHO NÃO ENCONTRADO</p>
+            <p className={styles.eyebrow}>CAMINHO NÃO ENCONTRADO</p>
             <h1>Esta página não existe.</h1>
             <p className={styles.description}>
               O endereço pode ter mudado. Seu espaço continua por aqui.
@@ -39,7 +48,7 @@ export default function NotFound() {
               <Link href="/" className={buttonVariants({ size: "lg" })}>
                 Voltar ao início
               </Link>
-              <Link href="/login" className="auth-text-link">
+              <Link href="/login" className={styles.loginLink}>
                 Ir para o login
               </Link>
             </div>

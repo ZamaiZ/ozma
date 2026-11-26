@@ -1,9 +1,45 @@
 ---
-description: Padrões de componentes, animação e campos de entrada para interfaces
+description: Padrão permanente de arquitetura, organização, reutilização e qualidade de código
 alwaysApply: true
 ---
 
-# Padrões de interface
+# Padrão permanente de engenharia
+
+Esta regra vale para todo trabalho neste repositório, mesmo quando a tarefa parecer pequena. Antes de alterar código, consulte `AGENTS.md`, esta regra e `docs/architecture.md` quando existir. Inspecione a estrutura e os consumidores atuais antes de decidir onde cada responsabilidade mora. Preserve as convenções e restrições mais específicas do projeto.
+
+## Arquitetura por feature e Onion / Uncle Bob
+
+- Organize primeiro por feature ou capacidade do produto; dentro dela, separe as camadas por responsabilidade. Uma pasta deve comunicar o que contém e não existir vazia ou apenas para imitar um diagrama.
+- Mantenha as dependências apontando para dentro: `presentation → application ← infrastructure`. A composição externa conecta adapters às portas; o núcleo não conhece framework, banco, rede, UI ou SDK.
+- Use `domain/` para entidades, políticas e invariantes reais. Não crie domínio fictício nem duplique regras cuja fonte de verdade já é um sistema externo, como uma RPC ou política do banco.
+- `presentation/` contém páginas/componentes, estado de UI, hooks locais e estilos; `application/` contém casos de uso, contratos e portas; `infrastructure/` implementa portas e integrações; `validation/` valida dados nas bordas; `config/` guarda configuração estável da feature.
+- Em Next.js, `app/` adapta rotas, Route Handlers e Server Actions e atua como composition root. Leia a documentação local da versão instalada antes de usar ou alterar APIs do Next.
+- Código compartilhado fica fora das features somente quando tem mais de um consumidor real e semântica estável. Não transforme `components/`, `hooks/`, `lib/` ou `types/` em depósitos genéricos.
+
+## Responsabilidade, coesão e tipos
+
+- Dê a cada módulo uma razão principal para mudar. Componentes cuidam de apresentação; hooks encapsulam comportamento de UI; casos de uso orquestram ações; portas descrevem necessidades; adapters traduzem protocolos externos.
+- Coloque tipos junto à camada e ao conceito que os possuem. Prefira nomes específicos (`catalog-query.ts`, `auth-form-state.ts`) a arquivos genéricos como `types.ts` ou `utils.ts` que acumulam assuntos diferentes.
+- Separe schemas de validação, configuração, estilos e implementação. Mantenha inferência de tipos ligada ao schema de origem quando isso evitar contratos duplicados.
+- Extraia funções e componentes quando isso reduzir responsabilidade, duplicação real ou complexidade de entendimento; mantenha detalhes locais quando a extração apenas espalhar a lógica.
+
+## DRY, reutilização e SOLID com pragmatismo
+
+- Mantenha uma única fonte de verdade para regras de negócio, contratos, validação e tokens. Reutilize componentes, hooks e adapters existentes quando a semântica for a mesma.
+- DRY não significa abstrair coincidências. Prefira duplicação pequena e explícita a uma abstração prematura que acople fluxos diferentes. Generalize após reconhecer uma regra estável e repetida.
+- **SRP:** cada módulo concentra uma responsabilidade coesa. **OCP:** estenda por pontos de variação reais, sem antecipar cenários hipotéticos.
+- **LSP:** implementações de uma porta respeitam seus contratos. **ISP:** mantenha portas e props focadas; não obrigue consumidores a depender de métodos que não usam.
+- **DIP:** aplicação depende de abstrações próprias; SDKs, frameworks e detalhes de persistência ficam nos adapters externos e são conectados na composição.
+
+## Código limpo e evolução segura
+
+- Prefira nomes explícitos, fluxo legível, funções focadas, efeitos colaterais visíveis e erros tratados de forma intencional. Evite casts para silenciar incompatibilidades, `catch` vazio, flags implícitas e abstrações sem consumidor.
+- Preserve comportamento, acessibilidade, autorização, contratos de API, estados de erro/loading e compatibilidade existente. Valide entradas nas bordas e não confie apenas em proteção visual ou no cliente.
+- Remova código morto apenas após verificar referências. Ao mover módulos públicos, preserve imports com barrels quando necessário. Não crie pastas vazias.
+- Mantenha CSS global para tokens, reset e comportamento realmente global; use CSS Modules ou escopo local para páginas e features. Evite seletores globais acidentais.
+- Atualize `docs/architecture.md` quando a mudança alterar limites de camada ou convenções duradouras. Ao concluir, descreva responsabilidades movidas, decisões relevantes e verificações realmente executadas, respeitando `AGENTS.md`.
+
+## Padrões de interface
 
 Ao criar ou alterar interfaces:
 

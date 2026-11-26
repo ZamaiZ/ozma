@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { hasAuthSessionCookie } from "@/lib/supabase/config"
-import { refreshSupabaseSession } from "@/lib/supabase/proxy"
+import { hasAuthSessionCookie } from "@/infrastructure/supabase/config"
+import { refreshSupabaseSession } from "@/infrastructure/supabase/proxy"
 
 function isStaticAsset(pathname: string) {
   if (pathname.startsWith("/_next/") || pathname === "/_next") return true
@@ -18,7 +18,8 @@ export async function proxy(request: NextRequest) {
   const hasSessionCookie = hasAuthSessionCookie(
     request.cookies.getAll().map(({ name }) => name)
   )
-  let refreshResult: Awaited<ReturnType<typeof refreshSupabaseSession>> | null = null
+  let refreshResult: Awaited<ReturnType<typeof refreshSupabaseSession>> | null =
+    null
 
   if (hasSessionCookie) {
     try {
@@ -38,7 +39,8 @@ export async function proxy(request: NextRequest) {
     response.headers.set(name, value)
   })
 
-  if (hasSessionCookie) response.headers.set("Cache-Control", "private, no-store")
+  if (hasSessionCookie)
+    response.headers.set("Cache-Control", "private, no-store")
 
   return response
 }

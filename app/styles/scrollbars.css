@@ -1,0 +1,59 @@
+:where(*) {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+html::-webkit-scrollbar:horizontal,
+:where(*)::-webkit-scrollbar:horizontal {
+  display: none;
+  height: 0;
+}
+
+html::-webkit-scrollbar,
+:where(*)::-webkit-scrollbar {
+  width: 0.75rem;
+  height: 0;
+}
+
+html::-webkit-scrollbar:vertical,
+:where(*)::-webkit-scrollbar:vertical {
+  display: block;
+}
+
+:where([data-slot="scroll-area-scrollbar"][data-orientation="horizontal"]) {
+  display: none;
+}
+
+:root {
+  scrollbar-gutter: stable;
+}
+
+html::-webkit-scrollbar:vertical,
+:where(*)::-webkit-scrollbar:vertical {
+  width: 0.75rem;
+}
+
+html::-webkit-scrollbar-track,
+:where(*)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+:where(*)::-webkit-scrollbar-thumb {
+  border: 0.2rem solid transparent;
+  border-radius: 999px;
+  background-color: var(--primary);
+  background-clip: content-box;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+:where(*)::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  :where(*) {
+    scrollbar-color: var(--primary) transparent;
+    scrollbar-width: thin;
+  }
+}

@@ -1,9 +1,12 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { AuthIntro, AuthShell } from "@/components/auth/auth-shell"
-import { ResetPasswordForm } from "@/components/auth/auth-forms"
-import { hasValidSession } from "@/features/auth/server"
+import {
+  AuthIntro,
+  AuthShell,
+} from "@/features/auth/presentation/components/auth-shell"
+import { ResetPasswordForm } from "@/features/auth/presentation/components/auth-forms"
+import { getAuthService } from "@/app/_composition/auth"
 
 export const metadata: Metadata = {
   title: "Redefinir senha | Ozma",
@@ -11,7 +14,8 @@ export const metadata: Metadata = {
 }
 
 export default async function ResetPasswordPage() {
-  if (!(await hasValidSession())) redirect("/login?notice=expired")
+  const auth = await getAuthService()
+  if (!(await auth.hasValidSession())) redirect("/login?notice=expired")
 
   return (
     <AuthShell>

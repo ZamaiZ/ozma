@@ -1,0 +1,205 @@
+.screen {
+  min-height: 100svh;
+  padding: max(1.125rem, env(safe-area-inset-top))
+    max(1.125rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1.125rem, env(safe-area-inset-left));
+}
+
+.screen :global(.auth-eyebrow) {
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  line-height: 1.4;
+}
+
+.screen :global(.home-header) {
+  display: flex;
+  max-width: 80rem;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-inline: auto;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.screen :global(.home-header__brand) {
+  display: inline-flex;
+  align-items: center;
+}
+
+.screen :global(.home-header__actions) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.screen :global(.home-content) {
+  width: min(100%, 72rem);
+  margin: clamp(4rem, 10vh, 7rem) auto 0;
+}
+
+.screen :global(.home-heading) {
+  max-width: 46rem;
+}
+
+.screen :global(.home-heading) h1 {
+  font-size: clamp(2.75rem, 7vw, 5.25rem);
+  line-height: 0.98;
+}
+
+.screen :global(.home-heading__copy) {
+  max-width: 36rem;
+  margin-top: 1.25rem;
+  color: var(--muted-foreground);
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+  line-height: 1.7;
+}
+
+.screen :global(.home-empty) {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(1.25rem, 3.2vw, 3rem);
+  margin-top: clamp(3.25rem, 8vh, 5.5rem);
+  padding: clamp(1.25rem, 3.2vw, 2.75rem);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
+  box-shadow: 0 18px 50px rgb(20 32 25 / 4%);
+}
+
+.screen :global(.home-empty__art) {
+  position: relative;
+  display: grid;
+  width: clamp(5.5rem, 11vw, 9rem);
+  aspect-ratio: 1;
+  place-items: center;
+}
+
+.screen :global(.home-empty__ring--outer) {
+  inset: 0;
+  border-color: color-mix(in srgb, var(--brand-lime) 72%, var(--border));
+  animation: ozma-orbit-drift 24s ease-in-out infinite alternate;
+}
+
+.screen :global(.home-empty__ring--inner) {
+  inset: 18%;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--primary) 38%, transparent);
+  animation: ozma-orbit-drift 18s ease-in-out infinite alternate-reverse;
+}
+
+.screen :global(.home-empty__copy) {
+  max-width: 40rem;
+}
+
+.screen :global(.home-empty__copy) h2 {
+  margin-top: 0.55rem;
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.screen :global(.home-empty__copy) > p:last-child {
+  max-width: 36rem;
+  margin-top: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.screen :global(.home-empty__index) {
+  align-self: start;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.screen :global(.home-footer) {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 40rem) {
+  .screen :global(.home-header) {
+    gap: 0.5rem;
+  }
+
+  .screen :global(.home-header__brand) svg {
+    width: 6.25rem;
+    height: auto;
+  }
+
+  .screen :global(.home-header__actions) {
+    gap: 0.5rem;
+  }
+
+  .screen :global(.home-content) {
+    margin-top: 3.75rem;
+  }
+
+  .screen :global(.home-empty) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+    margin-top: 3rem;
+    border-radius: 1.25rem;
+  }
+
+  .screen :global(.home-empty__art) {
+    grid-column: 1 / -1;
+    width: 5.5rem;
+  }
+
+  .screen :global(.home-empty__index) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .screen :global(.home-footer) {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .screen {
+    padding-inline: 0.875rem;
+  }
+
+  .screen :global(.home-header__brand) svg {
+    width: 5.5rem;
+  }
+
+  .screen :global(.home-header__actions) {
+    gap: 0.3rem;
+  }
+
+  .screen :global(.home-header__actions) > div:first-child {
+    width: 6.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen :global(.home-empty),
+  .screen :global(.home-empty__ring),
+  .screen :global(.home-heading) {
+    animation: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -2,7 +2,7 @@ import { Geist_Mono, Manrope } from "next/font/google"
 import type { Metadata, Viewport } from "next"
 
 import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
+import { ThemeProvider } from "@/components/theme/theme-provider"
 import { MotionProvider } from "@/components/motion/motion-provider"
 import { MobileBackProvider } from "@/components/ui/mobile-back"
 import { cn } from "@/lib/utils"
@@ -10,7 +10,18 @@ import { cn } from "@/lib/utils"
 export const metadata: Metadata = {
   title: "Ozma",
   icons: {
-    apple: "/apple-touch-icon.png",
+    icon: [
+      {
+        url: "/brand/favicon/favicon.ico",
+        type: "image/x-icon",
+      },
+      {
+        url: "/brand/favicon/favicon.svg",
+        type: "image/svg+xml",
+        sizes: "any",
+      },
+    ],
+    apple: "/brand/app-icons/ios/dark-apple-touch-icon-180.png",
   },
   appleWebApp: {
     capable: true,
