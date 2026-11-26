@@ -22,7 +22,7 @@
 ## Local setup and production handoff
 
 - Copy `.env.example` to `.env.local`; fill `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` using the local Supabase CLI output, and keep `SITE_URL=http://localhost:3000`.
-- The local Auth config requires email confirmation. Development emails are captured by the local Supabase mail UI on port `55424`.
+- The local Auth config requires email confirmation. Development emails are captured by the local Supabase mail UI on port `45424`.
 - Vercel Production needs server-only `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SITE_URL`. Add `${SITE_URL}/auth/callback` to the remote Supabase redirect allowlist and configure SMTP before sending real confirmation/recovery email.
 - Do not point Vercel Preview at the production Supabase project. Real Preview auth requires a separate staging project.
 - No RLS migration was applied because this phase creates no product tables. Future user-owned tables must use `user_id` and `auth.uid() = user_id` in `USING` and `WITH CHECK` policies.

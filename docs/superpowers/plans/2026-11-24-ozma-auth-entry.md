@@ -16,7 +16,7 @@
 - Não criar tabelas públicas/migrações de perfil ou treino nesta etapa.
 - Não expor cliente Supabase, URL/chave via `NEXT_PUBLIC_*`, token ou segredo no código cliente; sem chave secreta/service-role.
 - Aplicar `HttpOnly`, `Secure` em produção, `SameSite=Lax` ao cookie de sessão; validar claims no servidor.
-- Usar o Supabase local em portas 55420–55424 e deixar URLs/credenciais de produção fora do repositório.
+- Usar o Supabase local em portas 45420–45425 e deixar URLs/credenciais de produção fora do repositório.
 - Não publicar nem alterar painel remoto Supabase/Vercel nesta sessão.
 - Usar componentes, tokens, marca e motion já existentes; corrigir mobile sem altura fixa/overlap.
 - Nenhuma CTA sem fluxo real; home sem dados ou números fictícios.

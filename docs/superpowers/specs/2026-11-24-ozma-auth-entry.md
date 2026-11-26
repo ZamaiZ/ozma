@@ -47,7 +47,7 @@ Substituir o playground que ocupa a rota inicial por uma experiência real de en
 
 ## Ambientes
 
-- `supabase/config.toml` configura o ambiente local com `project_id = "ozma"` e portas distintas do TAVVI (API `55421`, database `55422`, shadow `55420`, Studio `55423`, e-mail local `55424`).
+- `supabase/config.toml` configura o ambiente local com `project_id = "ozma"` e portas distintas do TAVVI (API `45421`, database `45422`, shadow `45420`, Studio `45423`, e-mail local `45424`).
 - Confirmação de e-mail local habilitada; e-mails de desenvolvimento ficam no capturador local do Supabase.
 - `.env.example` documenta `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SITE_URL`, sem valores secretos.
 - A produção usa variáveis server-only na Vercel e URL de callback allow-listed no Supabase remoto. Nenhuma alteração remota ou publicação é parte da implementação desta sessão.
