@@ -11,6 +11,9 @@ export async function createSupabaseServerClient() {
 
   return createServerClient(url, publishableKey, {
     cookieOptions: getAuthCookieOptions(),
+    auth: {
+      experimental: { passkey: true },
+    },
     cookies: {
       getAll() {
         return cookieStore.getAll()

@@ -8,6 +8,12 @@ import type {
   AuthOperation,
   EmailOnlyInput,
   LoginInput,
+  PasskeyAuthenticationCredential,
+  PasskeyChallenge,
+  PasskeyErrorCode,
+  PasskeyRegistrationCredential,
+  PasskeyResult,
+  PasskeySummary,
   RegistrationInput,
   UpdatePasswordInput,
 } from "../../application/contracts"
@@ -41,6 +47,51 @@ function mapAuthError(error: ProviderError): AuthFeedbackCode {
   }
 
   return "service_unavailable"
+}
+
+function mapPasskeyError(error: ProviderError): PasskeyErrorCode {
+  const code = error.code?.toLowerCase() ?? ""
+  const message = error.message.toLowerCase()
+
+  if (
+    code.includes("challenge_expired") ||
+    code.includes("challenge_not_found")
+  ) {
+    return "challenge_expired"
+  }
+
+  if (
+    error.status === 401 ||
+    code.includes("session_missing") ||
+    message.includes("session missing")
+  ) {
+    return "session_required"
+  }
+
+  if (
+    code.includes("passkey_disabled") ||
+    code.includes("not_supported") ||
+    message.includes("passkey authentication is not enabled") ||
+    message.includes("browser does not support webauthn")
+  ) {
+    return "unavailable"
+  }
+
+  return "verification_failed"
+}
+
+function mapPasskeySummary(passkey: {
+  id: string
+  friendly_name?: string
+  created_at: string
+  last_used_at?: string
+}): PasskeySummary {
+  return {
+    id: passkey.id,
+    friendlyName: passkey.friendly_name?.trim() || null,
+    createdAt: passkey.created_at,
+    lastUsedAt: passkey.last_used_at ?? null,
+  }
 }
 
 function isExistingAccount(error: { code?: string; message: string }) {
@@ -183,6 +234,147 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
         return error ? { ok: false, code: mapAuthError(error) } : { ok: true }
       } catch {
         return { ok: false, code: "service_unavailable" }
+      }
+    },
+
+    async startPasskeyAuthentication(): Promise<
+      PasskeyResult<PasskeyChallenge>
+    > {
+      try {
+        const { data, error } =
+          await supabase.auth.passkey.startAuthentication()
+        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (!data) return { ok: false, code: "unavailable" }
+
+        return {
+          ok: true,
+          data: {
+            challengeId: data.challenge_id,
+            expiresAt: data.expires_at,
+            options: data.options,
+          },
+        }
+      } catch {
+        return { ok: false, code: "unavailable" }
+      }
+    },
+
+    async verifyPasskeyAuthentication(input: {
+      challengeId: string
+      credential: PasskeyAuthenticationCredential
+    }): Promise<PasskeyResult<AuthenticatedUser>> {
+      try {
+        const { data, error } =
+          await supabase.auth.passkey.verifyAuthentication({
+            challengeId: input.challengeId,
+            credential: {
+              ...input.credential,
+              response: {
+                ...input.credential.response,
+                userHandle: input.credential.response.userHandle ?? undefined,
+              },
+            },
+          })
+
+        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (!data?.user || !data.session) {
+          return { ok: false, code: "verification_failed" }
+        }
+
+        const displayName = data.user.user_metadata?.display_name
+        return {
+          ok: true,
+          data: {
+            id: data.user.id,
+            displayName:
+              typeof displayName === "string" && displayName.trim()
+                ? displayName.trim()
+                : null,
+            email: data.user.email ?? null,
+          },
+        }
+      } catch {
+        return { ok: false, code: "verification_failed" }
+      }
+    },
+
+    async startPasskeyRegistration(): Promise<PasskeyResult<PasskeyChallenge>> {
+      try {
+        const { data, error } = await supabase.auth.passkey.startRegistration()
+        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (!data) return { ok: false, code: "unavailable" }
+
+        return {
+          ok: true,
+          data: {
+            challengeId: data.challenge_id,
+            expiresAt: data.expires_at,
+            options: data.options,
+          },
+        }
+      } catch {
+        return { ok: false, code: "unavailable" }
+      }
+    },
+
+    async verifyPasskeyRegistration(input: {
+      challengeId: string
+      credential: PasskeyRegistrationCredential
+    }): Promise<PasskeyResult<PasskeySummary>> {
+      try {
+        const { data, error } = await supabase.auth.passkey.verifyRegistration({
+          challengeId: input.challengeId,
+          credential: input.credential,
+        })
+        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (!data) return { ok: false, code: "verification_failed" }
+
+        return { ok: true, data: mapPasskeySummary(data) }
+      } catch {
+        return { ok: false, code: "verification_failed" }
+      }
+    },
+
+    async listPasskeys(): Promise<PasskeyResult<PasskeySummary[]>> {
+      try {
+        const { data, error } = await supabase.auth.passkey.list()
+        if (error) return { ok: false, code: mapPasskeyError(error) }
+        return { ok: true, data: (data ?? []).map(mapPasskeySummary) }
+      } catch {
+        return { ok: false, code: "unavailable" }
+      }
+    },
+
+    async renamePasskey(input: {
+      passkeyId: string
+      friendlyName: string
+    }): Promise<PasskeyResult<PasskeySummary>> {
+      try {
+        const { data, error } = await supabase.auth.passkey.update({
+          passkeyId: input.passkeyId,
+          friendlyName: input.friendlyName,
+        })
+        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (!data) return { ok: false, code: "verification_failed" }
+
+        return { ok: true, data: mapPasskeySummary(data) }
+      } catch {
+        return { ok: false, code: "verification_failed" }
+      }
+    },
+
+    async removePasskey(input: {
+      passkeyId: string
+    }): Promise<PasskeyResult<null>> {
+      try {
+        const { error } = await supabase.auth.passkey.delete({
+          passkeyId: input.passkeyId,
+        })
+        return error
+          ? { ok: false, code: mapPasskeyError(error) }
+          : { ok: true, data: null }
+      } catch {
+        return { ok: false, code: "verification_failed" }
       }
     },
   }

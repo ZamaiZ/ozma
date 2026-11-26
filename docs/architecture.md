@@ -13,6 +13,7 @@ features/
   auth/
     application/             contratos, porta e casos de uso
     infrastructure/supabase/ implementação de AuthProvider
+    infrastructure/webauthn/ cerimônia WebAuthn no navegador
     presentation/            formulários, estado de tela e CSS Modules
     validation/              schemas de entrada
   catalog/
@@ -47,6 +48,7 @@ app adapters → composição → application ports/use cases ← infrastructure
 - `presentation/` depende de casos de uso, contratos e componentes compartilhados; não importa HTTP, Supabase ou storage.
 - `application/` declara contratos, portas e orquestrações sem depender de Next, React ou SDKs externos.
 - `infrastructure/` implementa as portas e traduz os protocolos externos.
+- A cerimônia WebAuthn roda no navegador, mas os desafios, a verificação e a gravação da sessão passam pelo adapter Supabase no servidor; a sessão continua em cookie `HttpOnly`.
 - Auth e catálogo não importam código uma da outra. A composição ocorre em `app/_composition/`.
 - Cada Route Handler e Server Action valida entradas e preserva a autorização na própria borda. A proteção visual do layout não substitui autorização.
 - Tipos de aplicação/HTTP e estado de apresentação ficam separados; tipos inferidos continuam ligados aos schemas que os definem.

@@ -17,5 +17,18 @@ export function createAuthService(provider: AuthProvider) {
     updatePassword: (input: Parameters<AuthProvider["updatePassword"]>[0]) =>
       provider.updatePassword(input),
     signOut: () => provider.signOut(),
+    startPasskeyAuthentication: () => provider.startPasskeyAuthentication(),
+    verifyPasskeyAuthentication: (
+      input: Parameters<AuthProvider["verifyPasskeyAuthentication"]>[0]
+    ) => provider.verifyPasskeyAuthentication(input),
+    startPasskeyRegistration: () => provider.startPasskeyRegistration(),
+    verifyPasskeyRegistration: (
+      input: Parameters<AuthProvider["verifyPasskeyRegistration"]>[0]
+    ) => provider.verifyPasskeyRegistration(input),
+    listPasskeys: () => provider.listPasskeys(),
+    renamePasskey: (input: Parameters<AuthProvider["renamePasskey"]>[0]) =>
+      provider.renamePasskey(input),
+    removePasskey: (input: Parameters<AuthProvider["removePasskey"]>[0]) =>
+      provider.removePasskey(input),
   }
 }

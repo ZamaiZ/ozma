@@ -13,6 +13,17 @@ import type {
   AuthField,
   AuthFormState,
 } from "@/features/auth/presentation/types/auth-form-state"
+import type {
+  PasskeyChallenge,
+  PasskeyResult,
+  PasskeySummary,
+} from "@/features/auth/application/contracts"
+import {
+  passkeyAuthenticationInputSchema,
+  passkeyIdSchema,
+  passkeyRegistrationInputSchema,
+  passkeyRenameSchema,
+} from "@/features/auth/validation/passkey-schema"
 
 function getFormString(formData: FormData, key: string) {
   const value = formData.get(key)
@@ -166,4 +177,82 @@ export async function logoutAction(
   const result = await auth.signOut()
   if (!result.ok) return { status: "feedback", code: result.code }
   redirect("/login")
+}
+
+export async function startPasskeyAuthenticationAction(): Promise<
+  PasskeyResult<PasskeyChallenge>
+> {
+  const auth = await getAuthService()
+  return auth.startPasskeyAuthentication()
+}
+
+export async function verifyPasskeyAuthenticationAction(
+  input: unknown
+): Promise<PasskeyResult<null>> {
+  const parsed = passkeyAuthenticationInputSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, code: "verification_failed" }
+
+  const auth = await getAuthService()
+  const result = await auth.verifyPasskeyAuthentication(parsed.data)
+  if (!result.ok) return result
+  redirect("/")
+}
+
+export async function startPasskeyRegistrationAction(): Promise<
+  PasskeyResult<PasskeyChallenge>
+> {
+  const auth = await getAuthService()
+  if (!(await auth.hasValidSession())) {
+    return { ok: false, code: "session_required" }
+  }
+  return auth.startPasskeyRegistration()
+}
+
+export async function verifyPasskeyRegistrationAction(
+  input: unknown
+): Promise<PasskeyResult<PasskeySummary>> {
+  const parsed = passkeyRegistrationInputSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, code: "verification_failed" }
+
+  const auth = await getAuthService()
+  if (!(await auth.hasValidSession())) {
+    return { ok: false, code: "session_required" }
+  }
+  return auth.verifyPasskeyRegistration(parsed.data)
+}
+
+export async function listPasskeysAction(): Promise<
+  PasskeyResult<PasskeySummary[]>
+> {
+  const auth = await getAuthService()
+  if (!(await auth.hasValidSession())) {
+    return { ok: false, code: "session_required" }
+  }
+  return auth.listPasskeys()
+}
+
+export async function renamePasskeyAction(
+  input: unknown
+): Promise<PasskeyResult<PasskeySummary>> {
+  const parsed = passkeyRenameSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, code: "verification_failed" }
+
+  const auth = await getAuthService()
+  if (!(await auth.hasValidSession())) {
+    return { ok: false, code: "session_required" }
+  }
+  return auth.renamePasskey(parsed.data)
+}
+
+export async function removePasskeyAction(
+  input: unknown
+): Promise<PasskeyResult<null>> {
+  const parsed = passkeyIdSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, code: "verification_failed" }
+
+  const auth = await getAuthService()
+  if (!(await auth.hasValidSession())) {
+    return { ok: false, code: "session_required" }
+  }
+  return auth.removePasskey({ passkeyId: parsed.data })
 }

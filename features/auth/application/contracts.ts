@@ -23,3 +23,55 @@ export type AuthenticatedUser = {
   displayName: string | null
   email: string | null
 }
+
+export type PasskeyErrorCode =
+  | "unavailable"
+  | "verification_failed"
+  | "challenge_expired"
+  | "session_required"
+
+export type PasskeyResult<T> =
+  { ok: true; data: T } | { ok: false; code: PasskeyErrorCode }
+
+export type PasskeyChallenge = {
+  challengeId: string
+  expiresAt: number
+  options: object
+}
+
+export type PasskeyRegistrationCredential = {
+  id: string
+  rawId: string
+  type: "public-key"
+  authenticatorAttachment?: "platform" | "cross-platform"
+  clientExtensionResults: AuthenticationExtensionsClientOutputs
+  response: {
+    attestationObject: string
+    clientDataJSON: string
+    transports?: AuthenticatorTransport[]
+    authenticatorData?: string
+    publicKey?: string
+    publicKeyAlgorithm?: number
+  }
+}
+
+export type PasskeyAuthenticationCredential = {
+  id: string
+  rawId: string
+  type: "public-key"
+  authenticatorAttachment?: "platform" | "cross-platform"
+  clientExtensionResults: AuthenticationExtensionsClientOutputs
+  response: {
+    authenticatorData: string
+    clientDataJSON: string
+    signature: string
+    userHandle?: string | null
+  }
+}
+
+export type PasskeySummary = {
+  id: string
+  friendlyName: string | null
+  createdAt: string
+  lastUsedAt: string | null
+}

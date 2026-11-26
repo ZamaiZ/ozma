@@ -2,6 +2,7 @@ import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import type { ReactNode } from "react"
 import { LogoutForm } from "@/features/auth/presentation/components/logout-form"
+import { PasskeyManager } from "@/features/auth/presentation/components/passkey-manager"
 import { isPlatformAdmin } from "@/features/catalog/infrastructure/supabase/admin"
 import { getSupabaseEnvironment } from "@/infrastructure/supabase/config"
 import { CatalogRealtimeProvider } from "@/features/catalog/infrastructure/realtime/catalog-realtime-provider"
@@ -20,6 +21,8 @@ export async function AuthenticatedShell({
   const auth = await getAuthService()
   const user = await auth.getAuthenticatedUser()
   if (!user) redirect("/login")
+  const passkeyResult = await auth.listPasskeys()
+  const passkeys = passkeyResult.ok ? passkeyResult.data : []
   const admin = await isPlatformAdmin()
   if (requireAdmin && !admin) redirect("/")
   const displayName = user.displayName ?? "Minha conta"
@@ -29,7 +32,17 @@ export async function AuthenticatedShell({
       admin={admin}
       displayName={displayName}
       defaultOpen={defaultOpen}
-      accountActions={<LogoutForm />}
+      accountActions={
+        <>
+          <PasskeyManager
+            enabled={passkeyResult.ok}
+            userId={user.id}
+            initialPasskeys={passkeys}
+            shouldPrompt={passkeyResult.ok && passkeys.length === 0}
+          />
+          <LogoutForm />
+        </>
+      }
     >
       {children}
     </AppShell>
