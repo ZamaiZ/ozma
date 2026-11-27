@@ -211,6 +211,49 @@
   height: 34px;
 }
 
+.orbRingTraining {
+  box-shadow:
+    inset 0 0 26px color-mix(in srgb, var(--brand-lime) 8%, transparent),
+    0 0 32px color-mix(in srgb, var(--primary) 7%, transparent);
+  animation-duration: 7.2s;
+}
+
+.orbRingTraining::before {
+  inset: 20%;
+  border-color: color-mix(in srgb, var(--primary) 10%, transparent);
+  animation-duration: 7.2s;
+}
+
+.orbRingTraining::after {
+  display: none;
+}
+
+.orbitTrackTraining {
+  inset: 13% 24%;
+  border-color: color-mix(in srgb, var(--primary) 12%, transparent);
+  animation-duration: 30s, 7.2s;
+}
+
+.orbitTrackTraining .orbitPoint {
+  width: 7px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--brand-lime) 48%, transparent);
+}
+
+.orbCoreTraining {
+  width: 38%;
+  border-color: color-mix(in srgb, var(--primary) 14%, var(--border));
+  background: color-mix(in srgb, var(--card) 84%, transparent);
+  box-shadow:
+    0 10px 28px color-mix(in srgb, var(--primary) 10%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--brand-lime) 9%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.orbCoreTraining svg {
+  width: 31px;
+  height: 31px;
+}
+
 .heroCreateReveal {
   position: absolute;
   right: clamp(24px, 4vw, 48px);

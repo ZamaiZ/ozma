@@ -121,14 +121,15 @@ export function WorkoutExecutionSummary({ execution, onBack, onUpdate }: {
         </RevealGroup>
       </section>
 
-      <section className={styles.summaryExerciseList} aria-labelledby="summary-sets-heading">
+      <RevealItem as="section" className={styles.summaryExerciseList} ariaLabelledBy="summary-sets-heading">
         <div className={styles.sectionHeading}>
           <div><span className={styles.sectionEyebrow}>CADERNO DE TREINO</span><h2 id="summary-sets-heading">Séries registradas</h2></div>
         </div>
         {execution.sets.length ? (
           <ul>
+            <RevealGroup mode="viewport" staggerMs={35} maxSlots={5}>
             {execution.sets.map((set) => (
-              <li key={set.id}>
+              <RevealItem as="li" key={set.id}>
                 <div className={styles.summarySetRow}>
                   <span><strong>{set.exerciseName}</strong><small>{set.blockKind === "free" ? "Série livre" : `Série ${set.ordinal} · ${set.blockKind === "warmup" ? "aquecimento" : set.blockKind === "execution" ? "execução" : "trabalho"}`}</small></span>
                   <span><strong>{set.completedAt ? `${set.repetitions} reps` : "Não concluída"}</strong><small>{set.loadKg === null ? "Carga não informada" : `${set.loadKg} kg`}</small></span>
@@ -157,18 +158,19 @@ export function WorkoutExecutionSummary({ execution, onBack, onUpdate }: {
                     {editMessage && <p className={styles.inlineMessage} role="status">{editMessage}</p>}
                   </div>
                 )}
-              </li>
+              </RevealItem>
             ))}
+            </RevealGroup>
           </ul>
         ) : (
           <p className={styles.historyEmpty}>Nenhuma série foi registrada nesta sessão.</p>
         )}
-      </section>
+      </RevealItem>
 
-      <div className={styles.summaryActions}>
+      <RevealItem className={styles.summaryActions}>
         {onBack ? <Button onClick={onBack}>Voltar para treinar</Button> : <Button render={<Link href="/training" />}>Voltar para treinar</Button>}
         <Button variant="outline" render={<Link href="/workouts" />}>Ver planos</Button>
-      </div>
+      </RevealItem>
     </main>
   )
 }

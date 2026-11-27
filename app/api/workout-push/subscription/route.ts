@@ -4,7 +4,6 @@ import { workoutJsonBody, workoutResponse } from "@/features/workouts/infrastruc
 
 export function GET() {
   return workoutResponse(async () => {
-    await getWorkoutExecutionService()
     const publicKey = process.env.WORKOUT_PUSH_VAPID_PUBLIC_KEY?.trim()
     return { publicKey: publicKey || null }
   })

@@ -1,38 +1,31 @@
 # Alarmes dos treinos em segundo plano
 
-O descanso é persistido como um horário absoluto no Postgres. O Service Worker recebe o push, mostra uma notificação do sistema e executa as ações **Encerrar alarme** e **Terminar série** quando o dispositivo oferece botões de notificação. O navegador ainda pode limitar som, vibração, ações na notificação e entrega em segundo plano conforme sistema, instalação do PWA, rede e permissões.
+## Diagnóstico da ativação
 
-## Configuração do ambiente
+O cartão de alarmes informa a etapa da falha:
 
-1. Gere um par VAPID fora do repositório, por exemplo com `npx web-push generate-vapid-keys`.
-2. Configure `WORKOUT_PUSH_VAPID_PUBLIC_KEY` no ambiente do Next.js.
-3. Configure estes secrets na Supabase Edge Function:
+- **Suporte do navegador:** em iPhone/iPad, adicione o Ozma à Tela de Início e abra pelo ícone instalado. Em outros aparelhos, use um navegador com Notifications, Service Worker e Push habilitados.
+- **Conexão segura:** use HTTPS em produção ou `localhost` no desenvolvimento.
+- **Chave pública do servidor:** confirme `WORKOUT_PUSH_VAPID_PUBLIC_KEY` no ambiente da Vercel e publique uma implantação depois de alterar variáveis. O endpoint `GET /api/workout-push/subscription` entrega somente a chave pública; a chave privada nunca vai ao navegador.
+- **Service Worker:** abra o app novamente com conexão, atualize a página e tente de novo para que `/sw.js` seja instalado/atualizado.
+- **Permissão de notificações:** quando bloqueada, libere a permissão nas configurações do site ou do aparelho; o navegador não pode reabrir o prompt enquanto estiver bloqueada.
+- **Inscrição do dispositivo:** confira a permissão, a disponibilidade de Push no navegador e se a inscrição antiga precisa ser renovada.
+- **Gravação no servidor:** entre novamente na conta e confira a migration e os logs da API/Supabase.
 
-   - `WORKOUT_PUSH_VAPID_PUBLIC_KEY`
-   - `WORKOUT_PUSH_VAPID_PRIVATE_KEY`
-   - `WORKOUT_PUSH_VAPID_SUBJECT` (um `mailto:` ou URL de contato)
-   - `WORKOUT_PUSH_CRON_SECRET` (segredo aleatório longo)
+O botão **Testar som neste aparelho** emite um bip enquanto a página está aberta. **Testar notificação local** verifica se este aparelho mostra uma notificação; esse teste não chama o Cron nem a Edge Function. Notificações em segundo plano são exibidas pelo sistema e seguem suas configurações de som, volume, foco e bateria. A Web Notifications API não oferece um campo padrão para escolher um arquivo de som personalizado ([MDN: Notifications API](https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API)).
 
-4. Publique a função `workout-push-dispatch`. A chave pública VAPID precisa ser a mesma no Next.js e na função; a chave privada fica apenas na função.
-5. Ative `pg_cron` e `pg_net` no projeto Supabase. Guarde o URL do projeto e o mesmo `WORKOUT_PUSH_CRON_SECRET` no Supabase Vault como `project_url` e `workout_push_cron_secret`.
-6. Agende a chamada abaixo pelo SQL Editor. O intervalo de 15 segundos mantém o atraso do alarme curto e a chamada tem limite de 5 segundos.
+## Validação ponta a ponta após publicar o app
 
-```sql
-select cron.schedule(
-  'dispatch-workout-rest-alarms',
-  '15 seconds',
-  $$
-    select net.http_post(
-      url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/workout-push-dispatch',
-      headers := jsonb_build_object(
-        'Content-Type', 'application/json',
-        'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'workout_push_cron_secret')
-      ),
-      body := '{}'::jsonb,
-      timeout_milliseconds := 5000
-    );
-  $$
-);
-```
+1. Abra o app atualizado no aparelho e ative os alarmes. A mensagem de sucesso confirma que a inscrição foi gravada na conta, não que um push real já foi entregue.
+2. Use primeiro os dois testes locais do cartão para separar permissão/áudio do envio pelo servidor.
+3. Inicie um treino, registre uma série com um descanso curto e deixe o app suspenso ou a tela bloqueada até o horário do alarme.
+4. Se a notificação local funciona mas a real não chega, confira **Integrations → Cron → Jobs/Run History** e os logs de **Edge Functions → workout-push-dispatch** no Supabase. O Cron roda a cada 15 segundos; confira também se o app gravou a sessão no mesmo projeto Supabase que o Cron processa.
+5. Se não chega som, revise volume de notificações/mídia, foco/não perturbe e economia de bateria. O app não pode substituir essas preferências do aparelho.
 
-O projeto precisa estar em Postgres 15.1.1.61 ou posterior para aceitar intervalos de cron em segundos. Os jobs de push expiram após mudança do descanso, tentam novamente em falhas transitórias e removem inscrições que o serviço push marcou como expiradas.
+Esta alteração não acrescenta migration, segredo ou versão nova da Edge Function. Publique a aplicação para levar as correções do cliente e do Route Handler; só altere configurações do Supabase se os diagnósticos apontarem uma falha no Cron, na Edge Function ou nas chaves VAPID.
+
+O guia completo e atualizado está na seção [Alarmes de treinos em segundo plano](../README.md#alarmes-de-treinos-em-segundo-plano) do README da raiz.
+
+Ele documenta a geração e o destino das chaves, os valores para .env.local e Vercel, a migration manual nos SQL Editors local e remoto, a publicação da Edge Function pelo Dashboard, os Edge Function Secrets, o Vault e o SQL do cron.
+
+O cron remoto só processa jobs gravados no banco remoto. Para receber alarmes com o app aberto localmente sem iniciar runtime local de função e cron, configure o app local para usar o backend remoto.

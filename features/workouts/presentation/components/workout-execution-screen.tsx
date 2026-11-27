@@ -22,6 +22,7 @@ import { createStableWorkoutOperationId } from "../../infrastructure/http/execut
 import { readLocalCache, removeLocalCache, writeLocalCache } from "../../infrastructure/offline/local-store"
 import { useWorkoutExecutionApi } from "../context/execution-api-context"
 import { useWorkoutOwner } from "../context/workout-owner-context"
+import { closeWorkoutAlarmAudio, playWorkoutAlarmAudio, unlockWorkoutAlarmAudio } from "../workout-alarm-audio"
 import { WorkoutExecutionSummary } from "./workout-execution-summary"
 import styles from "../styles/training.module.css"
 
@@ -63,27 +64,7 @@ function inputNumber(value: string) {
 function playAlarm() {
   if (typeof navigator !== "undefined" && "vibrate" in navigator)
     navigator.vibrate([220, 100, 220, 100, 420])
-  try {
-    const context = new AudioContext()
-    const playBeep = (when: number, duration: number) => {
-      const oscillator = context.createOscillator()
-      const gain = context.createGain()
-      oscillator.type = "sine"
-      oscillator.frequency.value = 880
-      gain.gain.setValueAtTime(0.0001, when)
-      gain.gain.exponentialRampToValueAtTime(0.14, when + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.0001, when + duration)
-      oscillator.connect(gain)
-      gain.connect(context.destination)
-      oscillator.start(when)
-      oscillator.stop(when + duration + 0.03)
-    }
-    playBeep(context.currentTime, 0.2)
-    playBeep(context.currentTime + 0.34, 0.34)
-    window.setTimeout(() => void context.close(), 1000)
-  } catch {
-    // Device notifications remain the alarm path when audio is unavailable.
-  }
+  playWorkoutAlarmAudio()
 }
 
 export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: string; onBack?: () => void }) {
@@ -181,6 +162,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
 
   useEffect(() => () => {
     if (holdTimer.current !== null) window.clearInterval(holdTimer.current)
+    closeWorkoutAlarmAudio()
   }, [])
 
   const currentExercise = useMemo(() => {
@@ -285,6 +267,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
 
   async function beginSet() {
     if (!execution || !currentExercise || activeSet || remainingRest > 0) return
+    unlockWorkoutAlarmAudio()
     await applyCommand({
       type: "start_set",
       blockPosition: selectedBlockPosition,
@@ -293,6 +276,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
 
   async function completeSet() {
     if (!activeSet) return
+    unlockWorkoutAlarmAudio()
     const repsValue = inputNumber(repetitions)
     if (repsValue === null || !Number.isInteger(repsValue) || repsValue < 0 || repsValue > 1000) {
       setError("Informe um número inteiro de repetições entre 0 e 1.000.")
@@ -414,7 +398,8 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   return (
     <main className={`${styles.page} ${styles.executionPage}`}>
       <div className={styles.ambientGlow} aria-hidden="true" />
-      <header className={styles.executionHeader}>
+      <RevealGroup mode="viewport" staggerMs={55} maxSlots={3}>
+      <RevealItem key="execution-header" as="header" className={styles.executionHeader}>
         {onBack ? (
           <button type="button" className={styles.backLink} onClick={onBack}><FaArrowLeft aria-hidden="true" /> Treinos</button>
         ) : (
@@ -429,12 +414,12 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
           <span><strong>{totalRepetitions}</strong> reps</span>
           <span><strong>{volumeKg.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</strong> kg·rep</span>
         </div>
-      </header>
+      </RevealItem>
 
-      {syncMessage && <div className={styles.syncBanner} role="status">{syncMessage}</div>}
-      {error && <div className={styles.errorBanner} role="alert">{error}</div>}
+      {syncMessage && <RevealItem key="execution-sync" delayMs={0} revealImmediately className={styles.syncBanner} role="status">{syncMessage}</RevealItem>}
+      {error && <RevealItem key="execution-error" delayMs={0} revealImmediately className={styles.errorBanner} role="alert">{error}</RevealItem>}
 
-      <section className={styles.exerciseChooser} aria-labelledby="exercise-now-heading">
+      <RevealItem key="exercise-chooser" as="section" className={styles.exerciseChooser} ariaLabelledBy="exercise-now-heading">
         <div className={styles.exerciseChooserHeading}>
           <span className={styles.sectionEyebrow}>AGORA</span>
           <span>{currentExercise ? `${currentExercise.position} de ${execution.plan.exercises.length}` : ""}</span>
@@ -455,10 +440,10 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
           <FaChevronDown aria-hidden="true" />
         </div>
         {currentExercise && <p>{currentExercise.exercise.muscleGroupName} · {currentExercise.blocks.length ? `${currentExercise.blocks.length} bloco${currentExercise.blocks.length === 1 ? "" : "s"}` : "séries livres"}</p>}
-      </section>
+      </RevealItem>
 
       {currentExercise?.blocks.length ? (
-        <section className={styles.prescriptionPanel} aria-labelledby="prescription-heading">
+        <RevealItem key="prescription-panel" as="section" className={styles.prescriptionPanel} ariaLabelledBy="prescription-heading">
           <div className={styles.sectionHeadingCompact}>
             <div><span className={styles.sectionEyebrow}>PRESCRIÇÃO</span><h2 id="prescription-heading">Próxima série</h2></div>
             <span>{nextBlockPosition >= 0 ? "Sequência sugerida" : "Séries prescritas completas"}</span>
@@ -489,15 +474,15 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
               {selectedPrescription.rirTarget !== null && selectedPrescription.rirTarget !== undefined && <span>RIR {selectedPrescription.rirTarget}</span>}
             </div>
           )}
-        </section>
+        </RevealItem>
       ) : currentExercise && (
-        <section className={styles.freeSetNotice}>
+        <RevealItem key="free-set-notice" as="section" className={styles.freeSetNotice}>
           <span><FaDumbbell aria-hidden="true" /></span>
           <div><strong>Séries livres</strong><small>Defina repetições, carga e descanso ao registrar cada série.</small></div>
-        </section>
+        </RevealItem>
       )}
 
-      <section className={styles.setPanel} aria-labelledby="set-heading">
+      <RevealItem key="set-panel" as="section" className={styles.setPanel} ariaLabelledBy="set-heading">
         <div className={styles.sectionHeadingCompact}>
           <div><span className={styles.sectionEyebrow}>{activeSet ? "SÉRIE EM ANDAMENTO" : "REGISTRO RÁPIDO"}</span><h2 id="set-heading">{activeSet ? `Série ${activeSet.ordinal}` : "Registrar série"}</h2></div>
           {activeSet && <span className={styles.activeDot}>ATIVA</span>}
@@ -549,9 +534,9 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
             {remainingRest > 0 && <span className={styles.restShort}>Disponível em {formatClock(remainingRest)}</span>}
           </>
         )}
-      </section>
+      </RevealItem>
 
-      <section className={styles.setHistory} aria-labelledby="set-history-heading">
+      <RevealItem key="set-history" as="section" className={styles.setHistory} ariaLabelledBy="set-history-heading">
         <div className={styles.sectionHeadingCompact}>
           <div><span className={styles.sectionEyebrow}>ESTA SESSÃO</span><h2 id="set-history-heading">Séries concluídas</h2></div>
           <strong>{completedSets.length}</strong>
@@ -561,9 +546,9 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
             {execution.sets.slice(-8).reverse().map((set) => <SetHistoryRow key={set.id} set={set} />)}
           </RevealGroup>
         ) : <p className={styles.historyEmpty}>As séries registradas vão aparecer aqui.</p>}
-      </section>
+      </RevealItem>
 
-      <div className={styles.finishWrap}>
+      <RevealItem key="finish-action" className={styles.finishWrap}>
         <Button
           variant="outline"
           className={styles.finishButton}
@@ -578,7 +563,8 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
           <span>Segure para finalizar o treino</span>
         </Button>
         <small>0,9 s · você poderá revisar antes de encerrar</small>
-      </div>
+      </RevealItem>
+      </RevealGroup>
 
       <AlertDialog open={finishOpen} onOpenChange={(open) => !finishPending && setFinishOpen(open)}>
         <AlertDialogContent>

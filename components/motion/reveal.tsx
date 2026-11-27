@@ -6,7 +6,7 @@ import * as m from "motion/react-m"
 import type { Variants } from "motion/react"
 import { motionTokens } from "@/components/motion/tokens"
 
-type RevealTag = "div" | "li" | "article" | "section"
+type RevealTag = "div" | "li" | "article" | "section" | "header"
 type RevealMode = "sequence" | "viewport"
 
 type RevealSequence = {
@@ -23,6 +23,7 @@ const revealElements = {
   li: m.li,
   article: m.article,
   section: m.section,
+  header: m.header,
 }
 
 export function RevealGroup({

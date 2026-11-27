@@ -70,7 +70,7 @@ app adapters → composição → application ports/use cases ← infrastructure
 - `components/brand/` é o ponto de entrada React para os logos reutilizados pelo shell, auth, home e páginas do app; os exports estáticos ficam em `public/brand/` e a documentação em `docs/brand/`.
 - `components/ui/sidebar.tsx` e `components/ui/mobile-back.tsx` preservam os pontos de entrada existentes e reexportam implementações divididas por contexto/provider e família de componentes/hooks.
 - `components/layout/app-shell.tsx` é visual e recebe ações de conta por `ReactNode`; ele não conhece auth ou catálogo.
-- `components/motion/` concentra tokens, política de movimento reduzido e reveals sequenciais/de viewport. Listas com alterações de presença ou posição ativam esses efeitos de forma opt-in e usam chaves estáveis; controles permanecem utilizáveis durante as animações.
+- `components/motion/` concentra tokens, política de movimento reduzido e reveals sequenciais/de viewport. Views compõem etapas semânticas em torno de hero, painéis e listas longas; listas usam chaves estáveis e não reiniciam reveals por busca, paginação ou refetch. Foco de teclado torna o conteúdo visível imediatamente.
 - `app/_composition/authenticated-shell.tsx` monta sessão, papel, shell e ações de conta. Realtime de catálogo é opt-in no layout admin.
 - `app/_composition/catalog-client.tsx` monta a porta de API de browser e injeta o serviço no workspace.
 - `app/_composition/workout-client.tsx` injeta a porta HTTP de treinos no contexto de apresentação; os componentes não importam diretamente o adapter de rede.
@@ -78,7 +78,7 @@ app adapters → composição → application ports/use cases ← infrastructure
 - A biblioteca de planos e o executor compartilham a composição `WorkoutClientComposition` em `app/_composition/`. O executor usa um adapter HTTP, uma porta de API e um repositório Supabase próprios; páginas não acessam banco ou rede diretamente.
 - O banco é a fonte de verdade das sessões de execução e de cada série registrada. Revisões otimizadas e uma tabela de operações idempotentes protegem atualizações simultâneas; os tópicos privados `workouts:<owner-id>` apenas invalidam dados para refetch.
 - `features/workouts/infrastructure/offline/` mantém cópias locais por conta, os valores do conjunto ativo e uma fila ordenada no IndexedDB. A fila conserva comandos não sincronizados e suas chaves estáveis; o Service Worker usa o mesmo banco para ações tomadas numa notificação e só sincroniza dados da conta autenticada.
-- `public/sw.js` recebe push e conclui ações autenticadas pela rota de execução. A função `supabase/functions/workout-push-dispatch/` envia avisos da fila do banco; sua chave VAPID e seu agendamento Cron ficam fora do código e seguem `docs/workout-push-setup.md`.
+- `public/sw.js` recebe push e conclui ações autenticadas pela rota de execução. A função `supabase/functions/workout-push-dispatch/` envia avisos da fila do banco; sua chave VAPID e seu agendamento Cron ficam fora do código e seguem `docs/workout-push-setup.md`. O navegador prepara a chave pública e o Service Worker antes do gesto de ativação, mas só pede permissão e cria a inscrição após o clique. O cartão distingue falha de configuração, inscrição gravada, teste local e som; em segundo plano, volume e áudio da notificação são controlados pelo sistema operacional.
 
 ## CSS
 

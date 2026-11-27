@@ -17,6 +17,7 @@ import {
 } from "react-icons/fi"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
+import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -236,6 +237,8 @@ function Workspace() {
   if (!ready) return null
   return (
     <section className={styles.workspace}>
+      <RevealGroup mode="sequence" staggerMs={55} maxSlots={3}>
+      <RevealItem key="catalog-header">
       <ManagementHeader
         title="Catálogo de exercícios"
         breadcrumb={
@@ -277,6 +280,8 @@ function Workspace() {
           </ButtonGroup>
         }
       />
+      </RevealItem>
+      <RevealItem key="catalog-toolbar">
       <ManagementToolbar
         search={search}
         onSearch={(s) => update({ search: s, page: 1 })}
@@ -290,14 +295,16 @@ function Workspace() {
             : "Buscar grupos musculares…"
         }
       />
+      </RevealItem>
       {failure && (
-        <div className="mg-error" role="alert">
+        <RevealItem key="catalog-error" delayMs={0} revealImmediately className="mg-error" role="alert">
           {failure}
           <Button variant="ghost" onClick={() => setFailure("")}>
             Fechar
           </Button>
-        </div>
+        </RevealItem>
       )}
+      <RevealItem key="catalog-stage" as="section" className={styles.stage}>
       <Tabs
         value={entity}
         onValueChange={(v) =>
@@ -402,6 +409,8 @@ function Workspace() {
           </TabsContent>
         ))}
       </Tabs>
+      </RevealItem>
+      </RevealGroup>
       <CatalogPanels
         request={request}
         onClose={() => update({ request: null, panelTab: "detail" })}

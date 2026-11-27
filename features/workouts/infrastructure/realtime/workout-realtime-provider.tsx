@@ -20,17 +20,17 @@ export function WorkoutRealtimeProvider({
     const supabase = createSupabaseBrowserClient(ownerId, supabaseUrl, publishableKey)
     const channel = supabase
       .channel(`workouts:${ownerId}`, { config: { private: true } })
-      .on<{ entity?: string }>("broadcast", { event: "INSERT" }, (payload) => scheduleRefresh(payload))
-      .on<{ entity?: string }>("broadcast", { event: "UPDATE" }, (payload) => scheduleRefresh(payload))
-      .on<{ entity?: string }>("broadcast", { event: "DELETE" }, (payload) => scheduleRefresh(payload))
+      .on("broadcast", { event: "INSERT" }, scheduleRefresh)
+      .on("broadcast", { event: "UPDATE" }, scheduleRefresh)
+      .on("broadcast", { event: "DELETE" }, scheduleRefresh)
       .subscribe()
 
-    function scheduleRefresh(payload?: { payload?: { entity?: string } }) {
+    function scheduleRefresh() {
       if (refreshTimer !== null) window.clearTimeout(refreshTimer)
       refreshTimer = window.setTimeout(() => {
         refreshTimer = null
         if (active) window.dispatchEvent(new CustomEvent("ozma:workout-changed", {
-          detail: { entity: payload?.payload?.entity ?? null },
+          detail: { entity: "workouts" },
         }))
       }, 180)
     }

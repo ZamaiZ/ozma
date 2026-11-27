@@ -2,6 +2,8 @@
   position: relative;
   display: grid;
   width: min(1120px, 100%);
+  min-width: 0;
+  overflow-x: clip;
   gap: 28px;
   margin-inline: auto;
   padding: 4px 0 56px;
@@ -75,24 +77,15 @@
   position: absolute;
   top: 50%;
   right: 5%;
+  display: grid;
   width: min(265px, 30vw);
-  transform: translateY(-50%);
+  aspect-ratio: 1;
+  place-items: center;
+  translate: 0 -50%;
   opacity: 0.76;
   pointer-events: none;
 }
 
-.heroMeta {
-  position: absolute;
-  right: clamp(25px, 5vw, 56px);
-  bottom: 30px;
-  z-index: 2;
-  display: flex;
-  gap: 17px;
-  color: var(--muted-foreground);
-  font-size: 0.69rem;
-}
-
-.heroMeta span,
 .sessionMetrics span,
 .elapsedPill,
 .summaryStat small {
@@ -100,8 +93,6 @@
   align-items: center;
   gap: 7px;
 }
-
-.heroMeta svg { color: var(--primary); }
 
 .resumeCard,
 .alarmCard,
@@ -182,9 +173,9 @@
   border-radius: 21px;
   background: linear-gradient(150deg, color-mix(in srgb, var(--card) 98%, transparent), color-mix(in srgb, var(--background) 92%, transparent));
   padding: 21px;
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  transition: translate 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
-.planCard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--primary) 42%, var(--border)); box-shadow: 0 18px 40px color-mix(in srgb, black 8%, transparent); }
+.planCard:hover { translate: 0 -3px; border-color: color-mix(in srgb, var(--primary) 42%, var(--border)); box-shadow: 0 18px 40px color-mix(in srgb, black 8%, transparent); }
 .planAccent { position: absolute; top: -50px; right: -40px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--primary) 18%, transparent), transparent 70%); }
 .planNumber { position: absolute; top: 20px; right: 20px; color: var(--muted-foreground); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; }
 .planIcon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--primary) 13%, var(--card)); color: var(--primary); }
@@ -216,6 +207,9 @@
 .alarmCopy h2 { margin: 5px 0 7px; font-size: 1rem; font-weight: 620; letter-spacing: -0.04em; }
 .alarmCopy > p { margin: 0; color: var(--muted-foreground); font-size: 0.72rem; line-height: 1.55; }
 .alarmCard > button { min-height: 40px; align-self: center; white-space: nowrap; }
+.alarmActions { display: grid; min-width: 180px; gap: 5px; align-self: center; }
+.alarmActions button { min-height: 40px; white-space: nowrap; }
+.pushError { margin-top: 9px !important; color: var(--destructive, #dc2626) !important; }
 .inlineMessage { margin-top: 9px !important; color: var(--primary) !important; }
 .sectionHeadingCompact > svg { color: var(--primary); }
 .historyList,.summaryExerciseList ul { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
@@ -364,14 +358,21 @@
   .bottomGrid { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 760px) and (min-width: 621px) {
+  .hero { min-height: 280px; padding: 30px; }
+  .heroCopy { max-width: 58%; }
+  .heroCopy h1 { font-size: clamp(2.25rem, 5.6vw, 3.2rem); }
+  .heroOrb { right: 3%; width: min(200px, 28vw); opacity: 0.68; }
+}
+
 @media (max-width: 620px) {
   .page { gap: 18px; padding: 0 0 calc(26px + env(safe-area-inset-bottom)); }
   .hero,.summaryHero { min-height: 310px; border-radius: 23px; padding: 24px 21px; }
-  .heroCopy { max-width: 82%; }
+  .hero { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 128px; grid-template-rows: auto auto; align-items: end; }
+  .heroCopy { max-width: none; grid-column: 1 / -1; }
   .heroCopy h1 { margin-top: 17px; font-size: clamp(2.4rem, 11vw, 3.3rem); }
   .heroCopy p { font-size: 0.82rem; }
-  .heroOrb { top: auto; right: -23px; bottom: 50px; width: 175px; transform: none; opacity: 0.55; }
-  .heroMeta { right: 20px; bottom: 18px; left: 20px; justify-content: space-between; gap: 8px; font-size: 0.6rem; }
+  .heroOrb { position: relative; top: auto; right: auto; bottom: auto; grid-column: 2; width: clamp(118px, 34vw, 148px); margin: -12px -12px -18px 0; translate: none; opacity: 0.78; }
   .resumeCard { align-items: flex-start; flex-wrap: wrap; gap: 11px; padding: 15px; }
   .resumeIcon { width: 39px; height: 39px; border-radius: 13px; }
   .resumeCopy { flex-basis: calc(100% - 54px); }
@@ -384,7 +385,8 @@
   .planCard h3 { margin-top: 16px; }
   .alarmCard { flex-wrap: wrap; padding: 17px; }
   .alarmCopy { flex-basis: calc(100% - 56px); }
-  .alarmCard > button { width: 100%; justify-content: center; }
+  .alarmActions { width: 100%; min-width: 0; }
+  .alarmActions button { width: 100%; justify-content: center; }
   .historyCard { padding: 17px; }
   .executionHeader { gap: 11px; border-radius: 18px; padding: 14px; }
   .executionTopline { align-items: flex-start; }
@@ -418,6 +420,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .planCard,.backLink { transition: none; }
-  .planCard:hover { transform: none; }
+  .planCard:hover { translate: none; }
   .skeleton,.restTimerRing { animation: none; }
 }

@@ -7,6 +7,10 @@
   font-size: 0.9rem;
   min-width: 0;
 }
+.stage {
+  width: 100%;
+  min-width: 0;
+}
 .workspace :global(.mg-header),
 .workspace :global(.mg-header) nav,
 .workspace :global(.mg-actions),

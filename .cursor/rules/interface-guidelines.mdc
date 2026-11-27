@@ -45,6 +45,8 @@ Ao criar ou alterar interfaces:
 
 - Consulte `components/ui/` e reutilize os componentes shadcn existentes antes de criar componentes próprios.
 - Use `RevealGroup` e `RevealItem` de `components/motion/reveal.tsx` para animações sequenciais e scroll reveal. Siga os valores compartilhados em `components/motion/tokens.ts`; não crie animações paralelas.
+- Organize a entrada em etapas semânticas: hero, grupos de conteúdo, painéis principais e listas longas. Use chaves estáveis nas listas e não reinicie reveals por busca, paginação, polling ou refetch; evite animar cada campo e controle individualmente.
+- Prefira opacidade e deslocamento curto com cadência discreta. Preserve foco imediato, movimento reduzido e leitura durante atualizações; elementos decorativos não devem cruzar texto, competir com ações ou ampliar a largura rolável.
 - Monte campos de entrada com `InputGroup` de `components/ui/input-group.tsx` e inclua um ícone contextual em `InputGroupAddon`.
 - Use ícones Font Awesome 6 de `react-icons/fa6`, salvo quando eu pedir explicitamente outra família. Reutilize `components/ui/icons.ts` quando houver um ícone adequado.
 
