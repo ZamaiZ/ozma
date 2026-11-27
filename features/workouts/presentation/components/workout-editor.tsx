@@ -8,6 +8,7 @@ import {
   FaArrowLeft,
   FaArrowUp,
   FaCheck,
+  FaCircleInfo,
   FaDumbbell,
   FaFireFlameCurved,
   FaGaugeHigh,
@@ -27,12 +28,18 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import {
-  Combobox,
-  ComboboxContent,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/components/ui/combobox"
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import {
   InputGroup,
   InputGroupAddon,
@@ -42,7 +49,7 @@ import type {
   WorkoutCatalog,
   WorkoutDetail,
   WorkoutExerciseSummary,
-  WorkoutPrescriptionBlock,
+  WorkoutPrescriptionSet,
 } from "../../application/contracts/workout"
 import { WorkoutError } from "../../application/errors"
 import { useWorkoutApi } from "../context/workout-api-context"
@@ -51,80 +58,74 @@ import { WorkoutMediaDialog } from "./workout-media-dialog"
 import { WorkoutOrbArtwork } from "./workout-orb-artwork"
 import styles from "../styles/workouts.module.css"
 
-type EditableBlock = Omit<
-  WorkoutPrescriptionBlock,
-  "setCount" | "repsMin" | "repsMax"
+type EditableSet = Omit<
+  WorkoutPrescriptionSet,
+  "repsMin" | "repsMax"
 > & {
   uiId: string
-  setCount: number | ""
   repsMin: number | ""
   repsMax: number | ""
 }
 
 type EditableExercise = {
   exercise: WorkoutExerciseSummary
-  blocks: EditableBlock[]
+  sets: EditableSet[]
 }
 
 const kindLabels = {
   warmup: "Aquecimento",
-  execution: "Execução",
+  recognition: "Reconhecimento",
   working: "Trabalho",
 } as const
 
 const kindOptions = [
   { value: "warmup", label: kindLabels.warmup, icon: FaFireFlameCurved },
-  { value: "execution", label: kindLabels.execution, icon: FaPersonRunning },
+  { value: "recognition", label: kindLabels.recognition, icon: FaPersonRunning },
   { value: "working", label: kindLabels.working, icon: FaDumbbell },
 ] satisfies Array<{
-  value: EditableBlock["kind"]
+  value: EditableSet["kind"]
   label: string
   icon: typeof FaDumbbell
 }>
 
 const rirOptions = [
-  { value: null, label: "Sem indicação", icon: FaMinus },
-  { value: 0, label: "0 · Falha", icon: FaFireFlameCurved },
-  { value: 1, label: "1 · Reserva", icon: FaGaugeHigh },
-  { value: 2, label: "2 · Reserva", icon: FaGaugeHigh },
+  { value: "none", label: "Sem indicação", icon: FaMinus },
+  { value: "0", label: "0 · Falha", icon: FaFireFlameCurved },
+  { value: "1", label: "1 · Reserva", icon: FaGaugeHigh },
+  { value: "2", label: "2 · Reserva", icon: FaGaugeHigh },
 ] satisfies Array<{
-  value: 0 | 1 | 2 | null
+  value: "none" | "0" | "1" | "2"
   label: string
   icon: typeof FaDumbbell
 }>
 
 function toEditable(detail: WorkoutDetail): EditableExercise[] {
-  return detail.exercises.map(({ exercise, blocks }) => ({
+  return detail.exercises.map(({ exercise, sets }) => ({
     exercise,
-    blocks: blocks.map((block) => ({ ...block, uiId: crypto.randomUUID() })),
+    sets: sets.map((set) => ({ ...set, uiId: crypto.randomUUID() })),
   }))
 }
 
-function newBlock(): EditableBlock {
+function newSet(): EditableSet {
   return {
     uiId: crypto.randomUUID(),
     kind: "working",
-    setCount: "",
     repsMin: "",
     repsMax: "",
     rirTarget: null,
   }
 }
 
-function validBlock(block: EditableBlock) {
+function validSet(set: EditableSet) {
   return (
-    typeof block.setCount === "number" &&
-    Number.isInteger(block.setCount) &&
-    block.setCount > 0 &&
-    block.setCount <= 100 &&
-    typeof block.repsMin === "number" &&
-    Number.isInteger(block.repsMin) &&
-    block.repsMin > 0 &&
-    block.repsMin <= 1000 &&
-    typeof block.repsMax === "number" &&
-    Number.isInteger(block.repsMax) &&
-    block.repsMax <= 1000 &&
-    block.repsMax >= block.repsMin
+    typeof set.repsMin === "number" &&
+    Number.isInteger(set.repsMin) &&
+    set.repsMin > 0 &&
+    set.repsMin <= 1000 &&
+    typeof set.repsMax === "number" &&
+    Number.isInteger(set.repsMax) &&
+    set.repsMax <= 1000 &&
+    set.repsMax >= set.repsMin
   )
 }
 
@@ -137,10 +138,10 @@ function numericValue(value: string) {
 function editorFingerprint(name: string, exercises: EditableExercise[]) {
   return JSON.stringify({
     name: name.trim(),
-    exercises: exercises.map(({ exercise, blocks }) => ({
+    exercises: exercises.map(({ exercise, sets }) => ({
       exerciseId: exercise.id,
-      blocks: blocks.map(({ kind, setCount, repsMin, repsMax, rirTarget }) => ({
-        kind, setCount, repsMin, repsMax, rirTarget,
+      sets: sets.map(({ kind, repsMin, repsMax, rirTarget }) => ({
+        kind, repsMin, repsMax, rirTarget,
       })),
     })),
   })
@@ -232,26 +233,12 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
   }, [hasUnsavedChanges, workoutApi, workoutId])
 
   const totals = useMemo(() => {
-    const setCount = exercises.reduce(
-      (sum, exercise) =>
-        sum +
-        exercise.blocks.reduce((subtotal, block) => {
-          return (
-            subtotal + (typeof block.setCount === "number" ? block.setCount : 0)
-          )
-        }, 0),
-      0
-    )
-    const blockCount = exercises.reduce(
-      (sum, exercise) => sum + exercise.blocks.length,
-      0
-    )
-    return { setCount, blockCount }
+    return { setCount: exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0) }
   }, [exercises])
 
   const staleCount = exercises.filter((item) => !item.exercise.isActive).length
-  const hasIncompleteBlocks = exercises.some(
-    (item) => item.blocks.some((block) => !validBlock(block))
+  const hasIncompleteSets = exercises.some(
+    (item) => item.sets.some((set) => !validSet(set))
   )
   const canSave = Boolean(
     !loading &&
@@ -260,7 +247,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
     name.trim().length > 0 &&
     exercises.length > 0 &&
     staleCount === 0 &&
-    !hasIncompleteBlocks
+    !hasIncompleteSets
   )
 
   function applyExerciseSelection(ids: string[]) {
@@ -294,7 +281,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
         ? [
             {
               exercise: { ...exercise, isActive: true },
-              blocks: currentById.get(id)?.blocks ?? [],
+              sets: currentById.get(id)?.sets ?? [],
             },
           ]
         : []
@@ -339,12 +326,11 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
         name: name.trim(),
         exercises: exercises.map((item) => ({
           exerciseId: item.exercise.id,
-          blocks: item.blocks.map((block) => ({
-            kind: block.kind,
-            setCount: Number(block.setCount),
-            repsMin: Number(block.repsMin),
-            repsMax: Number(block.repsMax),
-            rirTarget: block.rirTarget ?? null,
+          sets: item.sets.map((set) => ({
+            kind: set.kind,
+            repsMin: Number(set.repsMin),
+            repsMax: Number(set.repsMax),
+            rirTarget: set.rirTarget ?? null,
           })),
         })),
       })
@@ -537,28 +523,28 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
                                     )
                                   )
                                 }
-                                onAddBlock={() =>
+                                onAddSet={() =>
                                   updateExercise(index, (current) => ({
                                     ...current,
-                                    blocks: [...current.blocks, newBlock()],
+                                    sets: [...current.sets, newSet()],
                                   }))
                                 }
-                                onUpdateBlock={(blockIndex, patch) =>
+                                onUpdateSet={(setIndex, patch) =>
                                   updateExercise(index, (current) => ({
                                     ...current,
-                                    blocks: current.blocks.map(
-                                      (block, position) =>
-                                        position === blockIndex
-                                          ? { ...block, ...patch }
-                                          : block
+                                    sets: current.sets.map(
+                                      (set, position) =>
+                                        position === setIndex
+                                          ? { ...set, ...patch }
+                                          : set
                                     ),
                                   }))
                                 }
-                                onRemoveBlock={(blockIndex) =>
+                                onRemoveSet={(setIndex) =>
                                   updateExercise(index, (current) => ({
                                     ...current,
-                                    blocks: current.blocks.filter(
-                                      (_, position) => position !== blockIndex
+                                    sets: current.sets.filter(
+                                      (_, position) => position !== setIndex
                                     ),
                                   }))
                                 }
@@ -650,11 +636,11 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
                 ? "Há exercícios que precisam ser revistos."
                 : exercises.length === 0
                   ? "Adicione ao menos um exercício para continuar."
-                : hasIncompleteBlocks
-                  ? "Corrija os blocos incompletos ou remova-os para usar séries livres."
+                : hasIncompleteSets
+                  ? "Complete os dados das séries ou remova as séries incompletas."
                     : !name.trim()
                       ? "Dê um nome para o treino."
-                    : "Pronto para salvar. Exercícios sem blocos usam séries livres."}
+                    : "Pronto para salvar. Exercícios sem prescrição permitem séries livres."}
             </div>
             <Button
               type="submit"
@@ -681,26 +667,21 @@ function ExerciseCard({
   total,
   onMove,
   onRemove,
-  onAddBlock,
-  onUpdateBlock,
-  onRemoveBlock,
+  onAddSet,
+  onUpdateSet,
+  onRemoveSet,
 }: {
   item: EditableExercise
   index: number
   total: number
   onMove: (index: number, direction: -1 | 1) => void
   onRemove: () => void
-  onAddBlock: () => void
-  onUpdateBlock: (index: number, patch: Partial<EditableBlock>) => void
-  onRemoveBlock: (index: number) => void
+  onAddSet: () => void
+  onUpdateSet: (index: number, patch: Partial<EditableSet>) => void
+  onRemoveSet: (index: number) => void
 }) {
-  const { exercise, blocks } = item
-  const setTotal = blocks.reduce(
-    (sum, block) =>
-      sum + (typeof block.setCount === "number" ? block.setCount : 0),
-    0
-  )
-  const canAddBlock = blocks.length < 20
+  const { exercise, sets } = item
+  const canAddSet = sets.length < 2000
 
   return (
     <article
@@ -739,10 +720,8 @@ function ExerciseCard({
                   </span>
                 )}
                 <span className={styles.exerciseMeta}>
-                  {blocks.length} bloco{blocks.length === 1 ? "" : "s"}
-                  {blocks.length
-                    ? ` · ${setTotal} série${setTotal === 1 ? "" : "s"}`
-                    : " · sem blocos"}
+                  {sets.length} série{sets.length === 1 ? "" : "s"}
+                  {sets.length ? " prescrita" + (sets.length === 1 ? "" : "s") : " · sem prescrição"}
                 </span>
               </span>
             </AccordionTrigger>
@@ -785,9 +764,9 @@ function ExerciseCard({
             <div className={styles.blocksArea}>
               <div className={styles.blocksHeading}>
                 <div>
-                  <span className={styles.eyebrow}>Blocos do exercício</span>
+                  <span className={styles.eyebrow}>Séries prescritas</span>
                   <span className={styles.blocksCaption}>
-                    Configure etapa, séries, repetições e RIR.
+                    Configure o tipo, a faixa de repetições e o RIR de cada série.
                   </span>
                 </div>
                 <Button
@@ -795,36 +774,36 @@ function ExerciseCard({
                   variant="outline"
                   size="sm"
                   className={styles.addBlockButton}
-                  onClick={onAddBlock}
-                  disabled={!canAddBlock}
-                  aria-label={`Adicionar bloco a ${exercise.name}`}
+                  onClick={onAddSet}
+                  disabled={!canAddSet}
+                  aria-label={`Adicionar série prescrita a ${exercise.name}`}
                 >
-                  <FaPlus aria-hidden="true" /> Adicionar bloco
+                  <FaPlus aria-hidden="true" /> Adicionar série
                 </Button>
               </div>
               <RevealGroup mode="sequence" animatePresence>
-                {blocks.length ? (
+                {sets.length ? (
                   <RevealItem
-                    key="prescription-block-list"
+                    key="prescription-set-list"
                     className={styles.blockList}
                     animateExit
                     layout="position"
                   >
                     <RevealGroup mode="sequence" staggerMs={55} animatePresence>
-                      {blocks.map((block, blockIndex) => (
+                      {sets.map((set, setIndex) => (
                         <RevealItem
-                          key={block.uiId}
+                          key={set.uiId}
                           className={styles.revealItem}
                           animateExit
                           layout="position"
                         >
-                          <PrescriptionBlockEditor
-                            block={block}
-                            index={blockIndex}
+                          <PrescriptionSetEditor
+                            set={set}
+                            index={setIndex}
                             onChange={(patch) =>
-                              onUpdateBlock(blockIndex, patch)
+                              onUpdateSet(setIndex, patch)
                             }
-                            onRemove={() => onRemoveBlock(blockIndex)}
+                            onRemove={() => onRemoveSet(setIndex)}
                           />
                         </RevealItem>
                       ))}
@@ -832,16 +811,14 @@ function ExerciseCard({
                   </RevealItem>
                 ) : (
                   <RevealItem
-                    key="prescription-no-blocks"
+                    key="prescription-no-sets"
                     className={styles.noBlocks}
                     animateExit
                   >
-                    <span>
-                      <FaLayerGroup aria-hidden="true" />
-                    </span>
+                    <span><FaDumbbell aria-hidden="true" /></span>
                     <p>Séries livres</p>
                     <small>
-                      Registre séries, repetições e carga durante a execução.
+                      Sem prescrição. Registre as séries durante a execução.
                     </small>
                   </RevealItem>
                 )}
@@ -852,11 +829,11 @@ function ExerciseCard({
                   variant="outline"
                   size="sm"
                   className={styles.addBlockButton}
-                  onClick={onAddBlock}
-                  disabled={!canAddBlock}
-                  aria-label={`Adicionar bloco após a lista de ${exercise.name}`}
+                  onClick={onAddSet}
+                  disabled={!canAddSet}
+                  aria-label={`Adicionar série após a lista de ${exercise.name}`}
                 >
-                  <FaPlus aria-hidden="true" /> Adicionar bloco
+                  <FaPlus aria-hidden="true" /> Adicionar série
                 </Button>
               </div>
             </div>
@@ -867,31 +844,25 @@ function ExerciseCard({
   )
 }
 
-function PrescriptionBlockEditor({
-  block,
+function PrescriptionSetEditor({
+  set,
   index,
   onChange,
   onRemove,
 }: {
-  block: EditableBlock
+  set: EditableSet
   index: number
-  onChange: (patch: Partial<EditableBlock>) => void
+  onChange: (patch: Partial<EditableSet>) => void
   onRemove: () => void
 }) {
-  const setSummary =
-    typeof block.setCount !== "number"
-      ? "Séries —"
-      : block.setCount === 1
-        ? "1 série"
-        : `${block.setCount} séries`
   const repsSummary =
-    typeof block.repsMin !== "number" || typeof block.repsMax !== "number"
+    typeof set.repsMin !== "number" || typeof set.repsMax !== "number"
       ? "Reps —"
-      : block.repsMin === block.repsMax
-        ? `${block.repsMin} reps`
-        : `${block.repsMin}–${block.repsMax} reps`
+      : set.repsMin === set.repsMax
+        ? `${set.repsMin} reps`
+        : `${set.repsMin}–${set.repsMax} reps`
   const rirSummary =
-    block.rirTarget === null ? "RIR sem indicação" : `RIR ${block.rirTarget}`
+    set.rirTarget === null ? "RIR sem indicação" : `RIR ${set.rirTarget}`
 
   return (
     <Accordion
@@ -905,7 +876,7 @@ function PrescriptionBlockEditor({
             type="button"
             className={styles.removeBlock}
             onClick={onRemove}
-            aria-label={`Remover bloco ${index + 1}`}
+            aria-label={`Remover série ${index + 1}`}
           >
             <FaTrashCan aria-hidden="true" />
           </button>
@@ -915,9 +886,9 @@ function PrescriptionBlockEditor({
             indicator="rotate"
           >
             <span className={styles.blockSummary}>
-              <span className={styles.blockIndex}>Bloco {index + 1}</span>
+                <span className={styles.blockIndex}>Série {index + 1}</span>
               <span className={styles.blockSummaryDetails}>
-                {kindLabels[block.kind]} · {setSummary} · {repsSummary} ·{" "}
+                {kindLabels[set.kind]} · {repsSummary} ·{" "}
                 {rirSummary}
               </span>
             </span>
@@ -927,112 +898,79 @@ function PrescriptionBlockEditor({
           <div className={styles.blockEditorContent}>
             <div className={styles.blockFields}>
               <label className={`${styles.field} ${styles.kindField}`}>
-                <span>Etapa</span>
-                <Combobox<(typeof kindOptions)[number]>
-                  items={kindOptions}
-                  value={
-                    kindOptions.find((option) => option.value === block.kind) ??
-                    kindOptions[0]
-                  }
-                  itemToStringLabel={(option) => option.label}
-                  onValueChange={(option) => {
-                    if (option) onChange({ kind: option.value })
+                <span className={styles.fieldLabelWithTooltip}>
+                  Tipo de série
+                  <TooltipProvider delay={350}>
+                    <Tooltip>
+                      <TooltipTrigger render={<span tabIndex={0} aria-label="Sobre os tipos de série"><FaCircleInfo aria-hidden="true" /></span>} />
+                      <TooltipContent>Aquecimento prepara; reconhecimento calibra; trabalho reúne as séries principais.</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </span>
+                <Select
+                  value={set.kind}
+                  onValueChange={(value) => {
+                    if (typeof value === "string" && kindOptions.some((option) => option.value === value))
+                      onChange({ kind: value as EditableSet["kind"] })
                   }}
                 >
-                  <ComboboxInput
-                    placeholder="Selecionar etapa"
-                    triggerAriaLabel="Mostrar etapas"
-                    className={`${styles.comboboxControl} min-h-11`}
-                  >
-                    <InputGroupAddon align="inline-start">
-                      <FaLayerGroup aria-hidden="true" />
-                    </InputGroupAddon>
-                  </ComboboxInput>
-                  <ComboboxContent>
-                    <ComboboxList>
-                      {(option: (typeof kindOptions)[number]) => {
-                        const Icon = option.icon
-                        return (
-                          <ComboboxItem
-                            key={option.value}
-                            value={option}
-                            className="min-h-11"
-                          >
-                            <Icon aria-hidden="true" />
-                            <span>{option.label}</span>
-                          </ComboboxItem>
-                        )
-                      }}
-                    </ComboboxList>
-                  </ComboboxContent>
-                </Combobox>
+                  <SelectTrigger className={`${styles.selectControl} min-h-11 w-full`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {kindOptions.map((option) => {
+                      const Icon = option.icon
+                      return <SelectItem key={option.value} value={option.value} className="min-h-11"><Icon aria-hidden="true" /><span>{option.label}</span></SelectItem>
+                    })}
+                  </SelectContent>
+                </Select>
               </label>
               <NumberField
-                label="Séries"
-                value={block.setCount}
-                min={1}
-                max={100}
-                onChange={(value) => onChange({ setCount: numericValue(value) })}
-              />
-              <NumberField
                 label="Reps mín."
-                value={block.repsMin}
+                value={set.repsMin}
                 min={1}
                 max={1000}
                 onChange={(value) => onChange({ repsMin: numericValue(value) })}
               />
               <NumberField
                 label="Reps máx."
-                value={block.repsMax}
+                value={set.repsMax}
                 min={1}
                 max={1000}
                 onChange={(value) => onChange({ repsMax: numericValue(value) })}
               />
               <label className={`${styles.field} ${styles.rirField}`}>
-                <span>RIR</span>
-                <Combobox<(typeof rirOptions)[number]>
-                  items={rirOptions}
-                  value={
-                    rirOptions.find((option) => option.value === block.rirTarget) ??
-                    rirOptions[0]
-                  }
-                  itemToStringLabel={(option) => option.label}
-                  onValueChange={(option) => {
-                    if (option) onChange({ rirTarget: option.value })
+                <span className={styles.fieldLabelWithTooltip}>
+                  RIR
+                  <TooltipProvider delay={350}>
+                    <Tooltip>
+                      <TooltipTrigger render={<span tabIndex={0} aria-label="Sobre o RIR"><FaCircleInfo aria-hidden="true" /></span>} />
+                      <TooltipContent>Repetições em reserva: 0 indica falha; 1 ou 2 indica quantas repetições sobrariam.</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </span>
+                <Select
+                  value={set.rirTarget === null || set.rirTarget === undefined ? "none" : String(set.rirTarget)}
+                  onValueChange={(value) => {
+                    if (value === "none") onChange({ rirTarget: null })
+                    else if (value === "0" || value === "1" || value === "2") onChange({ rirTarget: Number(value) as 0 | 1 | 2 })
                   }}
                 >
-                  <ComboboxInput
-                    placeholder="Selecionar RIR"
-                    triggerAriaLabel="Mostrar opções de RIR"
-                    className={`${styles.comboboxControl} min-h-11`}
-                  >
-                    <InputGroupAddon align="inline-start">
-                      <FaGaugeHigh aria-hidden="true" />
-                    </InputGroupAddon>
-                  </ComboboxInput>
-                  <ComboboxContent>
-                    <ComboboxList>
-                      {(option: (typeof rirOptions)[number]) => {
-                        const Icon = option.icon
-                        return (
-                          <ComboboxItem
-                            key={option.label}
-                            value={option}
-                            className="min-h-11"
-                          >
-                            <Icon aria-hidden="true" />
-                            <span>{option.label}</span>
-                          </ComboboxItem>
-                        )
-                      }}
-                    </ComboboxList>
-                  </ComboboxContent>
-                </Combobox>
+                  <SelectTrigger className={`${styles.selectControl} min-h-11 w-full`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {rirOptions.map((option) => {
+                      const Icon = option.icon
+                      return <SelectItem key={option.value} value={option.value} className="min-h-11"><Icon aria-hidden="true" /><span>{option.label}</span></SelectItem>
+                    })}
+                  </SelectContent>
+                </Select>
               </label>
             </div>
-            {block.repsMin !== "" &&
-              block.repsMax !== "" &&
-              block.repsMax < block.repsMin && (
+            {set.repsMin !== "" &&
+              set.repsMax !== "" &&
+              set.repsMax < set.repsMin && (
                 <small className={styles.fieldError}>
                   O máximo precisa ser igual ou maior que o mínimo.
                 </small>

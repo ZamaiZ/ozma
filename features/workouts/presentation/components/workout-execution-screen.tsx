@@ -29,6 +29,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import type { WorkoutExecution, WorkoutExecutionSet } from "../../application/contracts/execution"
 import { WorkoutError } from "../../application/errors"
 import { dismissLockScreenSetAction, dismissSessionNotifications } from "../../infrastructure/http/push-client"
@@ -40,7 +47,7 @@ import { WorkoutMediaDialog } from "./workout-media-dialog"
 import { WorkoutExecutionSummary } from "./workout-execution-summary"
 import styles from "../styles/training.module.css"
 
-type SelectedBlock = "next" | "free" | number
+type SelectedSet = "next" | "free" | number
 type ActiveSetDraft = {
   setId: string
   repetitions: string
@@ -51,14 +58,14 @@ type ActiveSetDraft = {
 
 const kindLabel = {
   warmup: "Aquecimento",
-  execution: "Execução",
+  recognition: "Reconhecimento",
   working: "Trabalho",
   free: "Série livre",
 } as const
 
 function restDefault(kind: string) {
   if (kind === "warmup") return 90
-  if (kind === "execution") return 120
+  if (kind === "recognition") return 120
   if (kind === "working") return 150
   return 120
 }
@@ -108,7 +115,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState(Date.now())
   const [elapsed, setElapsed] = useState(0)
-  const [selectedBlock, setSelectedBlock] = useState<SelectedBlock>("next")
+  const [selectedSet, setSelectedSet] = useState<SelectedSet>("next")
   const [exercisePickerOpen, setExercisePickerOpen] = useState(false)
   const [repetitions, setRepetitions] = useState("")
   const [loadKg, setLoadKg] = useState("")
@@ -201,31 +208,41 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   const currentExecution = execution
   const exerciseProgress = currentExecution ? currentExecution.plan.exercises.map((exercise) => {
     const sets = currentExecution.sets.filter((set) => set.exerciseId === exercise.exerciseId)
-    const completedPrescribed = sets.filter((set) => set.completedAt && set.blockPosition !== null).length
-    const completedFree = sets.filter((set) => set.completedAt && set.blockPosition === null).length
-    const planned = exercise.blocks.reduce((sum, block) => sum + block.setCount, 0)
+    const completedPrescriptionPositions = new Set(sets
+      .filter((set) => set.completedAt && set.prescriptionSetPosition !== null)
+      .map((set) => set.prescriptionSetPosition))
+    const completedPrescribed = completedPrescriptionPositions.size
+    const completedFree = sets.filter((set) => set.completedAt && set.prescriptionSetPosition === null).length
+    const planned = exercise.sets.length
     const isCurrent = exercise.exerciseId === execution.currentExerciseId
     const isComplete = planned > 0 && completedPrescribed >= planned
-    const status = isCurrent ? "Atual" : isComplete ? "Concluído" : sets.some((set) => set.completedAt) ? "Parcial" : "Pendente"
+    const status = isCurrent
+      ? "Atual"
+      : planned === 0
+        ? completedFree > 0 ? "Concluído" : "Pendente"
+        : isComplete ? "Concluído" : sets.some((set) => set.completedAt) ? "Parcial" : "Pendente"
     const progress = planned > 0
       ? `${Math.min(completedPrescribed, planned)}/${planned} séries${completedFree ? ` · ${completedFree} livres` : ""}`
       : `${completedFree} ${completedFree === 1 ? "série livre" : "séries livres"}`
     return { ...exercise, status, progress, isCurrent }
   }) : []
 
-  const nextBlockPosition = currentExercise?.blocks.findIndex((block, index) => {
-    const done = execution?.sets.filter((set) => set.exerciseId === currentExercise.exerciseId && set.blockPosition === index + 1 && set.completedAt).length ?? 0
-    return done < block.setCount
+  const nextSetPosition = currentExercise?.sets.findIndex((_, index) => {
+    return !execution?.sets.some((set) =>
+      set.exerciseId === currentExercise.exerciseId
+      && set.prescriptionSetPosition === index + 1
+      && set.completedAt
+    )
   }) ?? -1
-  const selectedBlockPosition = selectedBlock === "next"
-    ? nextBlockPosition >= 0 ? nextBlockPosition + 1 : null
-    : selectedBlock === "free" ? null : selectedBlock
-  const selectedPrescription = selectedBlockPosition === null
+  const selectedSetPosition = selectedSet === "next"
+    ? nextSetPosition >= 0 ? nextSetPosition + 1 : null
+    : selectedSet === "free" ? null : selectedSet
+  const selectedPrescription = selectedSetPosition === null
     ? null
-    : currentExercise?.blocks[selectedBlockPosition - 1] ?? null
-  const isFreeSelected = selectedBlock === "free"
-    || !currentExercise?.blocks.length
-    || (selectedBlock === "next" && nextBlockPosition < 0)
+    : currentExercise?.sets[selectedSetPosition - 1] ?? null
+  const isFreeSelected = selectedSet === "free"
+    || !currentExercise?.sets.length
+    || (selectedSet === "next" && nextSetPosition < 0)
   const selectedKind = selectedPrescription?.kind ?? "free"
   const restEndsAt = execution?.restEndsAt ? new Date(execution.restEndsAt).getTime() : null
   const remainingRest = restEndsAt ? Math.max(0, Math.ceil((restEndsAt - now) / 1000)) : 0
@@ -250,7 +267,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       setId: activeSet.id,
       repetitions: String(activeSet.prescribedRepsMin ?? previous?.repetitions ?? 0),
       loadKg: previous?.loadKg === null || previous?.loadKg === undefined ? "" : String(previous.loadKg),
-      restDuration: formatRestSeconds(restDefault(activeSet.blockKind)),
+      restDuration: formatRestSeconds(restDefault(activeSet.kind)),
     }
     let active = true
     void readLocalCache<ActiveSetDraft>(ownerId, "set-drafts", sessionId)
@@ -314,7 +331,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
     }
     const changed = await applyCommand({ type: "select_exercise", exerciseId })
     if (changed) {
-      setSelectedBlock("next")
+      setSelectedSet("next")
       setExercisePickerOpen(false)
     }
   }
@@ -324,7 +341,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
     unlockWorkoutAlarmAudio()
     await applyCommand({
       type: "start_set",
-      blockPosition: selectedBlockPosition,
+      prescriptionSetPosition: selectedSetPosition,
     })
   }
 
@@ -354,6 +371,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       restSeconds,
     })
     if (saved) {
+      setSelectedSet("next")
       dismissLockScreenSetAction(activeSet.id)
       await removeLocalCache(ownerId, "set-drafts", sessionId).catch(() => undefined)
     }
@@ -454,30 +472,30 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
                 </RevealItem>
               )}
 
-              {currentExercise?.blocks.length ? (
+              {currentExercise?.sets.length ? (
                 <RevealItem key="prescription-panel" as="section" className={styles.prescriptionPanel}>
                   <Accordion className={styles.prescriptionAccordion}>
                     <AccordionItem value="prescription">
                       <AccordionTrigger headingLevel="h3" indicator="rotate" className={styles.prescriptionTrigger}>
-                        <span><span className={styles.sectionEyebrow}>PRESCRIÇÃO</span><small>{currentExercise.blocks.length} {currentExercise.blocks.length === 1 ? "bloco" : "blocos"}</small></span>
+                        <span><span className={styles.sectionEyebrow}>PRESCRIÇÃO</span><small>{currentExercise.sets.length} {currentExercise.sets.length === 1 ? "série" : "séries"}</small></span>
                       </AccordionTrigger>
                       <AccordionContent className={styles.prescriptionContent}>
                         <div className={styles.prescriptionList}>
-                          {currentExercise.blocks.map((block, index) => {
-                            const completedInBlock = execution.sets.filter((set) =>
+                          {currentExercise.sets.map((prescription, index) => {
+                            const completed = execution.sets.some((set) =>
                               set.exerciseId === currentExercise.exerciseId
-                              && set.blockPosition === index + 1
+                              && set.prescriptionSetPosition === index + 1
                               && set.completedAt
-                            ).length
+                            )
                             return (
-                              <div className={styles.prescriptionRow} key={`${block.kind}-${index}`}>
+                              <div className={styles.prescriptionRow} key={`${prescription.kind}-${index}`}>
                                 <span className={styles.prescriptionKind}>
-                                  {block.kind === "warmup" ? <FaFireFlameCurved aria-hidden="true" /> : block.kind === "execution" ? <FaPersonRunning aria-hidden="true" /> : <FaDumbbell aria-hidden="true" />}
-                                  {kindLabel[block.kind]}
+                                  {prescription.kind === "warmup" ? <FaFireFlameCurved aria-hidden="true" /> : prescription.kind === "recognition" ? <FaPersonRunning aria-hidden="true" /> : <FaDumbbell aria-hidden="true" />}
+                                  {index + 1}. {kindLabel[prescription.kind]}
                                 </span>
-                                <span><strong>{completedInBlock}/{block.setCount}</strong><small>séries</small></span>
-                                <span><strong>{block.repsMin}–{block.repsMax}</strong><small>reps</small></span>
-                                <span><strong>{block.rirTarget === null || block.rirTarget === undefined ? "—" : block.rirTarget}</strong><small>RIR</small></span>
+                                <span><strong>{completed ? "Concluída" : "Pendente"}</strong></span>
+                                <span><strong>{prescription.repsMin}–{prescription.repsMax}</strong><small>reps</small></span>
+                                <span><strong>{prescription.rirTarget === null || prescription.rirTarget === undefined ? "—" : prescription.rirTarget}</strong><small>RIR</small></span>
                               </div>
                             )
                           })}
@@ -489,7 +507,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
               ) : currentExercise && (
                 <RevealItem key="free-set-notice" as="section" className={styles.freeSetNotice}>
                   <span><FaDumbbell aria-hidden="true" /></span>
-                  <div><strong>Séries livres</strong><small>Sem blocos prescritos</small></div>
+                  <div><strong>Séries livres</strong><small>Sem séries prescritas</small></div>
                 </RevealItem>
               )}
 
@@ -499,21 +517,26 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
                   {activeSet && <span className={styles.activeDot}>ATIVA</span>}
                 </div>
 
-                {!activeSet && currentExercise?.blocks.length ? (
+                {!activeSet && currentExercise?.sets.length ? (
                   <div className={styles.blockSelection}>
-                    <label className={styles.blockSelectLabel} htmlFor="active-block">Bloco desta série</label>
-                    <select
-                      id="active-block"
-                      className={styles.blockSelect}
-                      value={selectedBlock === "next" ? "next" : selectedBlock === "free" ? "free" : String(selectedBlock)}
-                      onChange={(event) => setSelectedBlock(event.target.value === "next" ? "next" : event.target.value === "free" ? "free" : Number(event.target.value))}
+                    <label className={styles.blockSelectLabel} htmlFor="active-set">Tipo desta série</label>
+                    <Select
+                      value={selectedSet === "next" ? "next" : selectedSet === "free" ? "free" : String(selectedSet)}
+                      onValueChange={(value) => setSelectedSet(value === "next" ? "next" : value === "free" ? "free" : Number(value))}
                     >
-                      <option value="next">{nextBlockPosition >= 0 ? `Próximo bloco: ${kindLabel[currentExercise.blocks[nextBlockPosition].kind]}` : "Série livre"}</option>
-                      {currentExercise.blocks.map((block, index) => (
-                        <option key={`${block.kind}-${index}`} value={String(index + 1)}>{kindLabel[block.kind]}</option>
-                      ))}
-                      {nextBlockPosition >= 0 && <option value="free">Série livre</option>}
-                    </select>
+                      <SelectTrigger id="active-set" className={styles.blockSelect}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="next">{nextSetPosition >= 0 ? `Próxima: ${kindLabel[currentExercise.sets[nextSetPosition].kind]}` : "Série livre"}</SelectItem>
+                        {currentExercise.sets.map((prescription, index) => (
+                          <SelectItem key={`${prescription.kind}-${index}`} value={String(index + 1)}>
+                            {index + 1}. {kindLabel[prescription.kind]}{execution.sets.some((set) => set.exerciseId === currentExercise.exerciseId && set.prescriptionSetPosition === index + 1 && set.completedAt) ? " · concluída" : ""}
+                          </SelectItem>
+                        ))}
+                        {nextSetPosition >= 0 && <SelectItem value="free">Série livre</SelectItem>}
+                      </SelectContent>
+                    </Select>
                   </div>
                 ) : null}
 
@@ -667,7 +690,7 @@ function SetHistoryRow({ set }: { set: WorkoutExecutionSet }) {
   return (
     <RevealItem className={styles.setHistoryRow}>
       <span className={styles.setOrdinal}>{String(set.ordinal).padStart(2, "0")}</span>
-      <span className={styles.setHistoryName}><strong>{set.exerciseName}</strong><small>{kindLabel[set.blockKind]} · {set.blockPosition === null ? "livre" : `bloco ${set.blockPosition}`}</small></span>
+      <span className={styles.setHistoryName}><strong>{set.exerciseName}</strong><small>{kindLabel[set.kind]} · {set.prescriptionSetPosition === null ? "livre" : `série prescrita ${set.prescriptionSetPosition}`}</small></span>
       <span className={styles.setHistoryValue}>{set.completedAt ? `${set.repetitions} × ${set.loadKg === null ? "—" : `${set.loadKg} kg`}` : "Em andamento"}</span>
     </RevealItem>
   )

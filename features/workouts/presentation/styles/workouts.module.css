@@ -1272,6 +1272,28 @@
   font-size: 0.7rem;
 }
 
+.selectControl {
+  width: 100%;
+}
+
+.fieldLabelWithTooltip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fieldLabelWithTooltip [data-slot="tooltip-trigger"] {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground);
+  cursor: help;
+}
+
+.fieldLabelWithTooltip [data-slot="tooltip-trigger"] svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
 .numberInput {
   height: 37px;
   border-radius: 10px;

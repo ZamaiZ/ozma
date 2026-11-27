@@ -5,8 +5,8 @@ export type WorkoutExecutionSet = {
   exerciseId: string
   exerciseName: string
   exercisePosition: number
-  blockPosition: number | null
-  blockKind: "warmup" | "execution" | "working" | "free"
+  prescriptionSetPosition: number | null
+  kind: "warmup" | "recognition" | "working" | "free"
   ordinal: number
   prescribedRepsMin: number | null
   prescribedRepsMax: number | null
@@ -41,7 +41,8 @@ type Operation = { operationId: string; sessionId: string }
 export type WorkoutExecutionCommand =
   | (Operation & { type: "start"; planId: string; planRevision: number })
   | (Operation & { type: "select_exercise"; expectedRevision: number; exerciseId: string })
-  | (Operation & { type: "start_set"; expectedRevision: number; setId: string; blockPosition: number | null })
+  | (Operation & { type: "start_set"; expectedRevision: number; setId: string; prescriptionSetPosition: number | null; blockPosition?: never })
+  | (Operation & { type: "start_set"; expectedRevision: number; setId: string; blockPosition: number | null; prescriptionSetPosition?: never })
   | (Operation & { type: "complete_set"; expectedRevision: number; setId: string; repetitions: number; loadKg: number | null; restSeconds: number })
   | (Operation & { type: "edit_set"; expectedRevision: number; setId: string; repetitions: number; loadKg: number | null })
   | (Operation & { type: "acknowledge_rest"; expectedRevision: number; restEndsAt?: string })
@@ -49,7 +50,7 @@ export type WorkoutExecutionCommand =
 
 export type WorkoutExecutionDraftCommand =
   | { type: "select_exercise"; exerciseId: string }
-  | { type: "start_set"; blockPosition: number | null }
+  | { type: "start_set"; prescriptionSetPosition: number | null }
   | { type: "complete_set"; setId: string; repetitions: number; loadKg: number | null; restSeconds: number }
   | { type: "edit_set"; setId: string; repetitions: number; loadKg: number | null }
   | { type: "acknowledge_rest" }

@@ -8,13 +8,15 @@ import { Button } from "@/components/ui/button"
 import { catalogMimeTypes, mediaLimits } from "@/features/catalog/config/media"
 import type { CatalogUploadProgress } from "@/features/catalog/application/contracts/catalog-write"
 import type { PreviewMedia } from "./media-viewer"
+import { createCatalogThumbnail } from "./create-catalog-thumbnail"
 
 type Props = {
   id: string
   file: File | null
   current?: (PreviewMedia & { size: number }) | null
   disabled: boolean
-  onChange: (file: File | null) => void
+  onChange: (file: File | null, poster: File | null) => void
+  onThumbnailProcessing: (processing: boolean) => void
   error?: string
   progress?: CatalogUploadProgress | null
 }
@@ -24,6 +26,7 @@ export function FileUpload({
   file,
   current,
   onChange,
+  onThumbnailProcessing,
   disabled,
   error,
   progress,
@@ -33,6 +36,8 @@ export function FileUpload({
   const [localError, setError] = useState("")
   const [url, setUrl] = useState("")
   const [failedUrl, setFailedUrl] = useState("")
+  const [generatingThumbnail, setGeneratingThumbnail] = useState(false)
+  const selection = useRef(0)
   const reduced = useReducedMotion()
   useEffect(() => {
     if (!file) {
@@ -46,12 +51,7 @@ export function FileUpload({
   const preview = file
     ? { name: file.name, size: file.size, mimeType: file.type, url }
     : current
-  const processingLabel =
-    preview?.mimeType === "image/gif" || preview?.mimeType.startsWith("video/")
-      ? "Gerando prévia WebM"
-      : "Convertendo para WebM"
-
-  function choose(files: FileList | null) {
+  async function choose(files: FileList | null) {
     if (!files?.length || disabled) return
     const next = files[0]
     if (files.length !== 1)
@@ -66,8 +66,23 @@ export function FileUpload({
       return setError(
         "Escolha um arquivo com conteúdo, até 10 MiB para imagem ou 50 MiB para vídeo."
       )
+    const currentSelection = ++selection.current
     setError("")
-    onChange(next)
+    setGeneratingThumbnail(true)
+    onThumbnailProcessing(true)
+    try {
+      const poster = await createCatalogThumbnail(next)
+      if (currentSelection !== selection.current) return
+      onChange(next, poster)
+    } catch {
+      if (currentSelection === selection.current)
+        setError("Não foi possível gerar a miniatura deste arquivo. Tente outro vídeo ou GIF.")
+    } finally {
+      if (currentSelection === selection.current) {
+        setGeneratingThumbnail(false)
+        onThumbnailProcessing(false)
+      }
+    }
   }
 
   return (
@@ -111,7 +126,7 @@ export function FileUpload({
           type="file"
           hidden
           accept={catalogMimeTypes.join(",")}
-          disabled={disabled}
+          disabled={disabled || generatingThumbnail}
           onChange={(event) => {
             choose(event.target.files)
             event.target.value = ""
@@ -122,12 +137,12 @@ export function FileUpload({
           aria-describedby={error || localError ? id + "-error" : undefined}
           type="button"
           variant="outline"
-          disabled={disabled}
+          disabled={disabled || generatingThumbnail}
           className="min-h-11"
           onClick={() => input.current?.click()}
         >
           <FaFileArrowUp />
-          {preview ? "Substituir arquivo" : "Selecionar arquivo"}
+          {generatingThumbnail ? "Gerando miniatura…" : preview ? "Substituir arquivo" : "Selecionar arquivo"}
         </Button>
         <p className="mt-2 text-xs text-muted-foreground">
           Ou arraste uma imagem (até 10 MiB) ou vídeo (até 50 MiB).
@@ -188,7 +203,10 @@ export function FileUpload({
               disabled={disabled}
               onClick={() => {
                 setError("")
-                onChange(null)
+                selection.current += 1
+                setGeneratingThumbnail(false)
+                onThumbnailProcessing(false)
+                onChange(null, null)
               }}
             >
               <FaTrashCan />
@@ -198,45 +216,29 @@ export function FileUpload({
                 <m.div
                   role="progressbar"
                   aria-label={
-                    progress === "converting"
-                      ? `${processingLabel}: ${preview.name}`
-                      : `Enviando ${preview.name}`
+                    `Enviando ${preview.name}`
                   }
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={
-                    typeof progress === "number" ? progress : undefined
+                    progress
                   }
                   aria-valuetext={
-                    progress === "converting"
-                      ? processingLabel
-                      : `${progress}% enviado`
+                    `${progress}% enviado`
                   }
                   className="h-1.5 overflow-hidden rounded-full bg-muted"
                 >
                   <m.div
                     className="h-full rounded-full bg-primary"
-                    animate={
-                      progress === "converting"
-                        ? { width: ["25%", "72%", "25%"] }
-                        : { width: `${progress}%` }
-                    }
+                    animate={{ width: `${progress}%` }}
                     transition={{
-                      duration:
-                        progress === "converting"
-                          ? reduced
-                            ? 0
-                            : 1.1
-                          : reduced
-                            ? 0
-                            : 0.16,
-                      repeat: progress === "converting" && !reduced ? Infinity : 0,
+                      duration: reduced ? 0 : 0.16,
                       ease: [0.2, 0.8, 0.2, 1],
                     }}
                   />
                 </m.div>
                 <small className="text-muted-foreground tabular-nums">
-                  {progress === "converting" ? `${processingLabel}…` : `${progress}%`}
+                  {`${progress}%`}
                 </small>
               </div>
             )}

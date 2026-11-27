@@ -232,7 +232,7 @@ export function TrainingWorkspace() {
                         <span className={styles.planNumber}>{String(index + 1).padStart(2, "0")}</span>
                         <div className={styles.planIcon}><FaDumbbell aria-hidden="true" /></div>
                         <h3>{plan.name}</h3>
-                        <p>{plan.exerciseCount} exercício{plan.exerciseCount === 1 ? "" : "s"} · {plan.blockCount} bloco{plan.blockCount === 1 ? "" : "s"}</p>
+                        <p>{plan.exerciseCount} exercício{plan.exerciseCount === 1 ? "" : "s"} · {plan.setCount} série{plan.setCount === 1 ? "" : "s"}</p>
                         <Button className={styles.startButton} onClick={() => void start(plan)} disabled={Boolean(busyPlanId) || Boolean(activeSession)}>
                           {busyPlanId === plan.id ? "Abrindo…" : activeSession ? "Execução aberta" : "Iniciar treino"}
                           <FaArrowRight aria-hidden="true" />

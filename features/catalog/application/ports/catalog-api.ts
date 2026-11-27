@@ -37,7 +37,7 @@ export interface CatalogApi {
   createInlineGroup(name: string): Promise<CatalogGroup>
   saveCatalog(
     input: CatalogSaveInput,
-    files?: Record<string, File>,
+    files?: Record<string, { source: File; poster: File | null }>,
     onProgress?: (clientId: string, progress: CatalogUploadProgress) => void
   ): Promise<CatalogSaveResult>
 }

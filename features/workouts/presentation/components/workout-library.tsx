@@ -210,8 +210,8 @@ export function WorkoutLibrary() {
                             {workout.exerciseCount === 1 ? "" : "s"}
                           </span>
                           <span>
-                            <strong>{workout.blockCount}</strong> bloco
-                            {workout.blockCount === 1 ? "" : "s"}
+                            <strong>{workout.setCount}</strong> série
+                            {workout.setCount === 1 ? "" : "s"}
                           </span>
                         </div>
                         <span className={styles.cardOpen}>

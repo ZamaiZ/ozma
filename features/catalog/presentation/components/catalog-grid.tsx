@@ -41,18 +41,17 @@ export function MediaThumb({
   const reduced = useReducedMotion()
   const [hover, setHover] = useState(false)
   const [failed, setFailed] = useState("")
-  const webm = media?.mimeType === "video/webm"
-  const video =
-    webm ||
-    media?.mimeType.startsWith("video/") ||
-    Boolean(media?.thumbnailUrl)
+  const thumbnailMimeType = media?.thumbnailMimeType
+    ?? (media?.thumbnailUrl ? "video/webm" : media?.mimeType)
+  const previewIsVideo = thumbnailMimeType?.startsWith("video/") ?? false
   const playing = hover && !reduced && media?.kind !== "image"
   const source = media &&
-    (webm
-      ? media.thumbnailUrl || media.url
-      : playing && media.kind === "video"
-        ? media.url
-        : media.thumbnailUrl || (media.kind !== "video" ? media.url : null))
+    (playing && media.kind === "video"
+      ? media.url
+      : media.thumbnailUrl || (media.kind !== "video" || !media.mimeType.startsWith("video/") ? media.url : null))
+  const sourceIsVideo = source === media?.url
+    ? media?.mimeType.startsWith("video/") ?? false
+    : previewIsVideo
   const fallback = (
     <span>
       {media?.kind === "video" ? <FiFilm /> : <FiImage />}
@@ -73,7 +72,7 @@ export function MediaThumb({
       onFocus={() => setHover(true)}
       onBlur={() => setHover(false)}
     >
-      {source && failed !== source ? video ? (
+      {source && failed !== source ? sourceIsVideo ? (
         <video
           src={source}
           autoPlay={playing}

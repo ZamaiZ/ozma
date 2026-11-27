@@ -40,6 +40,7 @@ type Draft = {
   name: string
   group: GroupOption | null
   file: File | null
+  poster: File | null
   removeMedia: boolean
   open: boolean
 }
@@ -61,6 +62,7 @@ function draft(group: GroupOption | null, name = ""): Draft {
     name,
     group,
     file: null,
+    poster: null,
     removeMedia: false,
     open: true,
   }
@@ -93,6 +95,7 @@ export function CatalogForm({
   const [uploadProgress, setUploadProgress] = useState<
     Record<string, CatalogUploadProgress>
   >({})
+  const [pendingThumbnails, setPendingThumbnails] = useState<Set<string>>(() => new Set())
   const operation = useRef<string | null>(null)
   const saving = useRef(false)
   const reduced = useReducedMotion()
@@ -159,7 +162,7 @@ export function CatalogForm({
   }
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (saving.current || busy) return
+    if (saving.current || busy || pendingThumbnails.size > 0) return
     const problems: CatalogIssue[] = []
     const names = new Set<string>()
     let size = 0
@@ -187,7 +190,7 @@ export function CatalogForm({
           field: "muscleGroupId",
           message: "Selecione um grupo muscular.",
         })
-      size += item.file?.size ?? 0
+      size += (item.file?.size ?? 0) + (item.poster?.size ?? 0)
       if (size > mediaLimits.total)
         problems.push({
           clientId: item.clientId,
@@ -230,7 +233,7 @@ export function CatalogForm({
         },
         Object.fromEntries(
           items.flatMap((item) =>
-            item.file ? [[item.clientId, item.file]] : []
+            item.file ? [[item.clientId, { source: item.file, poster: item.poster }]] : []
           )
         ),
         (clientId, progress) => {
@@ -241,7 +244,8 @@ export function CatalogForm({
     } catch (reason) {
       if (reason instanceof CatalogError) {
         report(reason.issues)
-        if (reason.code === "expired") operation.current = null
+        if (reason.code === "expired" || reason.code === "conflict")
+          operation.current = null
       }
       setMessage(
         reason instanceof Error
@@ -307,6 +311,11 @@ export function CatalogForm({
                       disabled={busy}
                       onClick={() => {
                         clearErrors()
+                        setPendingThumbnails((current) => {
+                          const next = new Set(current)
+                          next.delete(item.clientId)
+                          return next
+                        })
                         setItems((list) =>
                           list.filter((row) => row.clientId !== item.clientId)
                         )
@@ -374,19 +383,28 @@ export function CatalogForm({
                           file={item.file}
                           current={item.removeMedia ? null : originalMedia}
                           disabled={busy}
+                          onThumbnailProcessing={(processing) => {
+                            setPendingThumbnails((current) => {
+                              const next = new Set(current)
+                              if (processing) next.add(item.clientId)
+                              else next.delete(item.clientId)
+                              return next
+                            })
+                          }}
                           error={fieldError("media")}
                           progress={
                             item.file
                               ? (uploadProgress[item.clientId] ?? null)
                               : null
                           }
-                          onChange={(file) => {
+                          onChange={(file, poster) => {
                             setUploadProgress((current) => ({
                               ...current,
                               [item.clientId]: 0,
                             }))
                             updateItem(item.clientId, {
                               file,
+                              poster,
                               removeMedia: file
                                 ? false
                                 : item.file
@@ -469,7 +487,10 @@ export function CatalogForm({
         >
           Cancelar
         </Button>
-        <Button type="submit" disabled={busy}>
+        {pendingThumbnails.size > 0 && (
+          <span className="sr-only" role="status">Gerando miniatura da mídia selecionada.</span>
+        )}
+        <Button type="submit" disabled={busy || pendingThumbnails.size > 0}>
           {saving.current ? "Salvando…" : "Salvar"}
         </Button>
       </m.footer>

@@ -76,17 +76,21 @@ export function WorkoutMediaDialog({
         }}
       >
         {media.hasThumbnail ? (
-          <video
-            src={
-              visibleMediaId === media.id
-                ? workoutApi.mediaUrl(media.id, true)
-                : undefined
-            }
-            muted
-            playsInline
-            preload="metadata"
-            aria-hidden="true"
-          />
+          media.thumbnailMimeType?.startsWith("video/") || (!media.thumbnailMimeType && (media.kind !== "image" || media.mimeType === "video/webm")) ? (
+            <video
+              src={visibleMediaId === media.id ? workoutApi.mediaUrl(media.id, true) : undefined}
+              muted
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+            />
+          ) : (
+            <img
+              src={visibleMediaId === media.id ? workoutApi.mediaUrl(media.id, true) : undefined}
+              alt=""
+              aria-hidden="true"
+            />
+          )
         ) : (
           <FaDumbbell aria-hidden="true" />
         )}
@@ -107,7 +111,7 @@ export function WorkoutMediaDialog({
             </RevealItem>
             <RevealItem>
               <div className={styles.mediaFrame}>
-                {media.mimeType === "image/gif" ? (
+                {media.mimeType.startsWith("image/") ? (
                   <img
                     src={workoutApi.mediaUrl(media.id)}
                     alt={`Mídia de ${title}`}

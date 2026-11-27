@@ -7,7 +7,7 @@ export const mediaLimits = {
 
 export const maxThumbnailBytes = 2 * 1024 ** 2
 export const uploadChunkBytes = 6 * 1024 ** 2
-export const catalogWebmMimeType = "video/webm" as const
+export const catalogThumbnailMimeType = "image/jpeg" as const
 
 export const catalogMimeTypes: readonly string[] = [
   "image/jpeg",

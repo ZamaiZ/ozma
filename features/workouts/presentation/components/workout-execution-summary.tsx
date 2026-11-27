@@ -67,15 +67,15 @@ function groupExecutionSets(execution: WorkoutExecution) {
     .sort((a, b) => a.position - b.position)
 }
 
-function blockLabel(set: WorkoutExecutionSet) {
-  const kind = set.blockKind === "warmup"
+function seriesLabel(set: WorkoutExecutionSet) {
+  const kind = set.kind === "warmup"
     ? "Aquecimento"
-    : set.blockKind === "execution"
-      ? "Execução"
-      : set.blockKind === "working"
+    : set.kind === "recognition"
+      ? "Reconhecimento"
+      : set.kind === "working"
         ? "Trabalho"
         : "Série livre"
-  return set.blockPosition === null ? kind : `${kind} · bloco ${set.blockPosition}`
+  return set.prescriptionSetPosition === null ? kind : `${kind} · série prescrita ${set.prescriptionSetPosition}`
 }
 
 export function WorkoutExecutionSummary({ execution, onBack, onUpdate, presentation = "page" }: {
@@ -199,7 +199,7 @@ export function WorkoutExecutionSummary({ execution, onBack, onUpdate, presentat
                           <span className={styles.summarySetNumber}>{String(index + 1).padStart(2, "0")}</span>
                           <span className={styles.summarySetDescription}>
                             <strong>Série {index + 1}</strong>
-                            <small>{blockLabel(set)}</small>
+                            <small>{seriesLabel(set)}</small>
                           </span>
                           <span className={styles.summarySetValue}>
                             <strong>{set.completedAt ? `${set.repetitions} reps` : "Não concluída"}</strong>

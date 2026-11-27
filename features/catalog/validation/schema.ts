@@ -55,6 +55,12 @@ export const catalogCommandSchema = z.discriminatedUnion("action", [
           size: z.number().int().positive().max(mediaLimits.video),
           mimeType: z.string().max(32),
           digest: z.string().regex(/^[a-f0-9]{64}$/),
+          poster: z.object({
+            name: z.string().min(1).max(255),
+            size: z.number().int().positive().max(2 * 1024 ** 2),
+            mimeType: z.literal("image/jpeg"),
+            digest: z.string().regex(/^[a-f0-9]{64}$/),
+          }).nullable().optional(),
         })
       )
       .max(mediaLimits.items),
@@ -70,6 +76,6 @@ export const catalogCommandSchema = z.discriminatedUnion("action", [
 export const catalogUploadSchema = z.object({
   operationId: z.uuid(),
   clientId: z.uuid(),
-  kind: z.literal("source"),
+  kind: z.enum(["source", "poster"]),
   stage: z.enum(["authorize", "verify"]),
 })

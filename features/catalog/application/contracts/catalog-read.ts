@@ -7,6 +7,7 @@ export type CatalogMedia = {
   id: string
   url: string
   thumbnailUrl: string | null
+  thumbnailMimeType: string | null
   kind: "image" | "gif" | "video"
   name: string
   size: number

@@ -1,15 +1,14 @@
 import { z } from "zod"
-import { workoutBlockKinds } from "../application/contracts/workout"
+import { workoutSetKinds } from "../application/contracts/workout"
 
-const prescriptionBlockSchema = z
+const prescriptionSetSchema = z
   .object({
-    kind: z.enum(workoutBlockKinds),
-    setCount: z.number().int().min(1).max(100),
+    kind: z.enum(workoutSetKinds),
     repsMin: z.number().int().min(1).max(1000),
     repsMax: z.number().int().min(1).max(1000),
     rirTarget: z.union([z.literal(0), z.literal(1), z.literal(2)]).nullable().optional(),
   })
-  .refine((block) => block.repsMax >= block.repsMin, {
+  .refine((set) => set.repsMax >= set.repsMin, {
     path: ["repsMax"],
     message: "O máximo precisa ser igual ou maior que o mínimo.",
   })
@@ -23,7 +22,7 @@ export const workoutDraftSchema = z
       .array(
         z.object({
           exerciseId: z.uuid(),
-          blocks: z.array(prescriptionBlockSchema).max(20),
+          sets: z.array(prescriptionSetSchema).max(2000),
         })
       )
       .min(1)

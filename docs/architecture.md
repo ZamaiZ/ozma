@@ -60,7 +60,7 @@ app adapters → composição → application ports/use cases ← infrastructure
 - A cerimônia WebAuthn roda no navegador, mas os desafios, a verificação e a gravação da sessão passam pelo adapter Supabase no servidor; a sessão continua em cookie `HttpOnly`.
 - Auth e catálogo não importam código uma da outra. A composição ocorre em `app/_composition/`.
 - Cada Route Handler e Server Action valida entradas e preserva a autorização na própria borda. A proteção visual do layout não substitui autorização.
-- A feature `workouts` é disponível a qualquer conta autenticada, sem exigir papel de administrador. A composição verifica claims; as tabelas aplicam RLS por `owner_id = auth.uid()` e a RPC `workout_save` valida e grava exercícios e blocos numa transação.
+- A feature `workouts` é disponível a qualquer conta autenticada, sem exigir papel de administrador. A composição verifica claims; as tabelas aplicam RLS por `owner_id = auth.uid()` e a RPC `workout_save` valida e grava exercícios e séries prescritas numa transação.
 - O seletor de treinos lê apenas grupos e exercícios ativos por uma RPC própria. Treinos existentes continuam exibindo exercícios desativados, mas o salvamento exige que sejam removidos ou substituídos. Mídia privada é assinada só depois que uma RPC confirma catálogo ativo ou referência no treino do próprio usuário.
 - A biblioteca e o editor de treinos são uma experiência de produto mobile-first, com CSS Modules próprios e liberdade para usar hierarquia visual, transparência e motion dentro dos tokens e da navegação global. Isso não altera o padrão linear das telas administrativas.
 - Tipos de aplicação/HTTP e estado de apresentação ficam separados; tipos inferidos continuam ligados aos schemas que os definem.

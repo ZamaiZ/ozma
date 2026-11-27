@@ -19,7 +19,7 @@ export type CatalogSaveResult = {
   items: { clientId: string; id: string }[]
 }
 
-export type CatalogUploadProgress = number | "converting"
+export type CatalogUploadProgress = number
 
 export type CatalogIssue = {
   clientId?: string

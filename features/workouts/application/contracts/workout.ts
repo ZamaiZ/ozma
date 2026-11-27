@@ -1,11 +1,12 @@
-export const workoutBlockKinds = ["warmup", "execution", "working"] as const
+export const workoutSetKinds = ["warmup", "recognition", "working"] as const
 
-export type WorkoutBlockKind = (typeof workoutBlockKinds)[number]
+export type WorkoutSetKind = (typeof workoutSetKinds)[number]
 
 export type WorkoutMedia = {
   id: string
   kind: "image" | "gif" | "video"
   mimeType: string
+  thumbnailMimeType: string | null
   hasThumbnail: boolean
 }
 
@@ -18,9 +19,8 @@ export type WorkoutExerciseSummary = {
   media: WorkoutMedia | null
 }
 
-export type WorkoutPrescriptionBlock = {
-  kind: WorkoutBlockKind
-  setCount: number
+export type WorkoutPrescriptionSet = {
+  kind: WorkoutSetKind
   repsMin: number
   repsMax: number
   rirTarget?: 0 | 1 | 2 | null
@@ -28,7 +28,7 @@ export type WorkoutPrescriptionBlock = {
 
 export type WorkoutExerciseDraft = {
   exerciseId: string
-  blocks: WorkoutPrescriptionBlock[]
+  sets: WorkoutPrescriptionSet[]
 }
 
 export type WorkoutDraft = {
@@ -45,14 +45,14 @@ export type WorkoutLibraryItem = {
   createdAt: string
   updatedAt: string
   exerciseCount: number
-  blockCount: number
+  setCount: number
 }
 
 export type WorkoutExerciseDetail = {
   exerciseId: string
   position: number
   exercise: WorkoutExerciseSummary
-  blocks: WorkoutPrescriptionBlock[]
+  sets: WorkoutPrescriptionSet[]
 }
 
 export type WorkoutDetail = {

@@ -17,6 +17,12 @@ import {
   removeQueuedExecutionCommand,
   writeLocalCache,
 } from "../offline/local-store"
+import {
+  legacyPrescriptionOrdinal,
+  legacyPrescriptionPosition,
+  normalizeWorkoutDetail,
+  normalizeWorkoutExecution,
+} from "./workout-compat"
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -91,22 +97,36 @@ function applyLocalCommand(
   if (command.type === "start_set") {
     const exercise = current.plan.exercises.find((item) => item.exerciseId === current.currentExerciseId)
     if (!exercise) throw new WorkoutError("Exercício não encontrado no plano.", "validation")
-    const block = command.blockPosition === null ? null : exercise.blocks[command.blockPosition - 1]
-    if (command.blockPosition !== null && !block)
-      throw new WorkoutError("Bloco não encontrado no plano.", "validation")
+    let prescriptionSetPosition: number | null
+    if (command.prescriptionSetPosition !== undefined) {
+      prescriptionSetPosition = command.prescriptionSetPosition
+    } else if (command.blockPosition === null || command.blockPosition === undefined) {
+      prescriptionSetPosition = null
+    } else {
+      prescriptionSetPosition = legacyPrescriptionPosition(
+        exercise,
+        command.blockPosition,
+        legacyPrescriptionOrdinal(exercise, command.blockPosition, current.sets)
+      )
+    }
+    const prescription = prescriptionSetPosition === null
+      ? null
+      : exercise.sets[prescriptionSetPosition - 1]
+    if (prescriptionSetPosition !== null && !prescription)
+      throw new WorkoutError("Série não encontrada no plano.", "validation")
     const ordinal = current.sets.filter((set) =>
-      set.exerciseId === exercise.exerciseId && set.blockPosition === command.blockPosition
+      set.exerciseId === exercise.exerciseId
     ).length + 1
     const set: WorkoutExecutionSet = {
       id: command.setId,
       exerciseId: exercise.exerciseId,
       exerciseName: exercise.exercise.name,
       exercisePosition: exercise.position,
-      blockPosition: command.blockPosition,
-      blockKind: block?.kind ?? "free",
+      prescriptionSetPosition,
+      kind: prescription?.kind ?? "free",
       ordinal,
-      prescribedRepsMin: block?.repsMin ?? null,
-      prescribedRepsMax: block?.repsMax ?? null,
+      prescribedRepsMin: prescription?.repsMin ?? null,
+      prescribedRepsMax: prescription?.repsMax ?? null,
       repetitions: null,
       loadKg: null,
       startedAt: now,
@@ -166,6 +186,7 @@ export function createWorkoutExecutionClient(ownerId: string): WorkoutExecutionA
   let syncInProgress: Promise<WorkoutExecutionSyncState> | null = null
 
   async function saveSession(session: WorkoutExecution) {
+    session = normalizeWorkoutExecution(session)
     try {
       await writeLocalCache(ownerId, "sessions", session.id, session)
       const sessions = await readLocalCache<WorkoutExecution[]>(ownerId, "sessions", "all") ?? []
@@ -180,7 +201,7 @@ export function createWorkoutExecutionClient(ownerId: string): WorkoutExecutionA
 
   async function cachedSessions() {
     try {
-      return await readLocalCache<WorkoutExecution[]>(ownerId, "sessions", "all") ?? []
+      return (await readLocalCache<unknown[]>(ownerId, "sessions", "all") ?? []).map(normalizeWorkoutExecution)
     } catch {
       return []
     }
@@ -196,11 +217,11 @@ export function createWorkoutExecutionClient(ownerId: string): WorkoutExecutionA
         for (const entry of queue) {
           if (entry.sequence === undefined) continue
           try {
-            const remote = await request<WorkoutExecution>("/api/workout-executions", {
+            const remote = normalizeWorkoutExecution(await request<unknown>("/api/workout-executions", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(entry.command),
-            })
+            }))
             await removeQueuedExecutionCommand(entry.sequence)
             const remaining = await listQueuedExecutionCommands(ownerId)
             if (!remaining.some((item) => item.sessionId === remote.id))
@@ -226,7 +247,7 @@ export function createWorkoutExecutionClient(ownerId: string): WorkoutExecutionA
       await sync()
       const local = await cachedSessions()
       try {
-        const remote = await request<WorkoutExecution[]>("/api/workout-executions")
+        const remote = (await request<unknown[]>("/api/workout-executions")).map(normalizeWorkoutExecution)
         const pending = await listQueuedExecutionCommands(ownerId).catch(() => [])
         const pendingIds = new Set(pending.map((item) => item.sessionId))
         const combined = [
@@ -249,14 +270,15 @@ export function createWorkoutExecutionClient(ownerId: string): WorkoutExecutionA
     async get(sessionId: string) {
       let cached: WorkoutExecution | null = null
       try {
-        cached = await readLocalCache<WorkoutExecution>(ownerId, "sessions", sessionId)
+        const value = await readLocalCache<unknown>(ownerId, "sessions", sessionId)
+        cached = value ? normalizeWorkoutExecution(value) : null
       } catch {
         cached = null
       }
       const pending = await listQueuedExecutionCommands(ownerId).catch(() => [])
       if (cached && pending.some((item) => item.sessionId === sessionId)) return cached
       try {
-        const remote = await request<WorkoutExecution>(`/api/workout-executions?sessionId=${encodeURIComponent(sessionId)}`)
+        const remote = normalizeWorkoutExecution(await request<unknown>(`/api/workout-executions?sessionId=${encodeURIComponent(sessionId)}`))
         await saveSession(remote)
         return remote
       } catch (error) {
@@ -274,16 +296,17 @@ export function createWorkoutExecutionClient(ownerId: string): WorkoutExecutionA
         planId: plan.id,
         planRevision: plan.revision,
       }
+      plan = normalizeWorkoutDetail(plan)
       const optimistic = localStart(sessionId, plan)
       await saveSession(optimistic)
       try {
         await enqueueExecutionCommand(ownerId, sessionId, operation)
       } catch (cause) {
-        const remote = await request<WorkoutExecution>("/api/workout-executions", {
+        const remote = normalizeWorkoutExecution(await request<unknown>("/api/workout-executions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(operation),
-        })
+        }))
         await saveSession(remote)
         return remote
       }
@@ -313,11 +336,11 @@ export function createWorkoutExecutionClient(ownerId: string): WorkoutExecutionA
       try {
         await enqueueExecutionCommand(ownerId, sessionId, operation)
       } catch {
-        const remote = await request<WorkoutExecution>("/api/workout-executions", {
+        const remote = normalizeWorkoutExecution(await request<unknown>("/api/workout-executions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(operation),
-        })
+        }))
         await saveSession(remote)
         return remote
       }

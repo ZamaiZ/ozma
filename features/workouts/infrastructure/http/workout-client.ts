@@ -9,6 +9,7 @@ import type {
 } from "../../application/contracts/workout"
 import type { WorkoutApi } from "../../application/ports/workout-api"
 import { readLocalCache, writeLocalCache } from "../offline/local-store"
+import { normalizeWorkoutDetail, normalizeWorkoutLibrary } from "./workout-compat"
 
 async function cachedValue<T>(ownerId: string, kind: string, id: string) {
   try {
@@ -46,23 +47,23 @@ export function createWorkoutClient(ownerId: string): WorkoutApi {
   return {
     async list() {
       try {
-        const items = await request<WorkoutLibraryItem[]>("/api/workouts")
+        const items = normalizeWorkoutLibrary(await request<unknown>("/api/workouts")) as WorkoutLibraryItem[]
         await cacheValue(ownerId, "plans", "library", items)
         return items
       } catch (error) {
-        const cached = await cachedValue<WorkoutLibraryItem[]>(ownerId, "plans", "library")
-        if (cached) return cached
+        const cached = await cachedValue<unknown>(ownerId, "plans", "library")
+        if (cached) return normalizeWorkoutLibrary(cached) as WorkoutLibraryItem[]
         throw error
       }
     },
     async get(id: string) {
       try {
-        const detail = await request<WorkoutDetail>(`/api/workouts/${encodeURIComponent(id)}`)
+        const detail = normalizeWorkoutDetail(await request<unknown>(`/api/workouts/${encodeURIComponent(id)}`))
         await cacheValue(ownerId, "plans", id, detail)
         return detail
       } catch (error) {
-        const cached = await cachedValue<WorkoutDetail>(ownerId, "plans", id)
-        if (cached) return cached
+        const cached = await cachedValue<unknown>(ownerId, "plans", id)
+        if (cached) return normalizeWorkoutDetail(cached)
         throw error
       }
     },
@@ -75,8 +76,8 @@ export function createWorkoutClient(ownerId: string): WorkoutApi {
       })
       try {
         const [detail, items] = await Promise.all([
-          request<WorkoutDetail>(`/api/workouts/${saved.id}`),
-          request<WorkoutLibraryItem[]>("/api/workouts"),
+          request<unknown>(`/api/workouts/${saved.id}`).then(normalizeWorkoutDetail),
+          request<unknown>("/api/workouts").then((value) => normalizeWorkoutLibrary(value) as WorkoutLibraryItem[]),
         ])
         await Promise.all([
           cacheValue(ownerId, "plans", saved.id, detail),
@@ -91,7 +92,8 @@ export function createWorkoutClient(ownerId: string): WorkoutApi {
       const result = await request<{ deleted: true }>(`/api/workouts/${encodeURIComponent(id)}`, {
         method: "DELETE",
       })
-      await cacheValue(ownerId, "plans", "library", (await cachedValue<WorkoutLibraryItem[]>(ownerId, "plans", "library") ?? []).filter((item) => item.id !== id))
+      const cached = await cachedValue<unknown>(ownerId, "plans", "library")
+      await cacheValue(ownerId, "plans", "library", normalizeWorkoutLibrary(cached).filter((item) => item.id !== id))
       return result
     },
     mediaUrl: (id: string, poster = false) => {

@@ -9,6 +9,8 @@ import type {
 } from "@/features/catalog/application/contracts/catalog-write"
 import {
   catalogMimeTypes,
+  catalogThumbnailMimeType,
+  maxThumbnailBytes,
   mediaLimits,
   uploadChunkBytes,
 } from "@/features/catalog/config/media"
@@ -17,7 +19,7 @@ import { command, request } from "./catalog-request"
 
 export async function saveCatalog(
   input: CatalogSaveInput,
-  files: Record<string, File> = {},
+  files: Record<string, { source: File; poster: File | null }> = {},
   onProgress?: (clientId: string, progress: CatalogUploadProgress) => void
 ) {
   const uploads: {
@@ -26,6 +28,7 @@ export async function saveCatalog(
     size: number
     mimeType: string
     digest: string
+    poster: { name: string; size: number; mimeType: string; digest: string } | null
   }[] = []
   let total = 0
   if (!input.items.length || input.items.length > mediaLimits.items)
@@ -33,7 +36,10 @@ export async function saveCatalog(
   for (const item of input.items.filter(
     (entry) => entry.mediaIntent === "replace"
   )) {
-    const file = files[item.clientId]
+    const selected = files[item.clientId]
+    const file = selected?.source
+    const poster = selected?.poster ?? null
+    const needsPoster = Boolean(file && (file.type === "image/gif" || file.type.startsWith("video/")))
     if (
       !file ||
       !file.size ||
@@ -49,18 +55,35 @@ export async function saveCatalog(
         },
       ])
     }
-    total += file.size
+    if (needsPoster !== Boolean(poster)
+      || (poster && (poster.type !== catalogThumbnailMimeType || !poster.size || poster.size > maxThumbnailBytes))) {
+      throw new CatalogError("A miniatura não corresponde à mídia selecionada.", "validation", [
+        {
+          clientId: item.clientId,
+          field: "media",
+          message: "Selecione novamente o GIF ou vídeo para gerar sua miniatura.",
+        },
+      ])
+    }
+    total += file.size + (poster?.size ?? 0)
     if (total > mediaLimits.total)
       throw new CatalogError("O lote excede 250 MiB.", "validation")
-    const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer())
+    const digest = async (value: File) => {
+      const hash = await crypto.subtle.digest("SHA-256", await value.arrayBuffer())
+      return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("")
+    }
     uploads.push({
       clientId: item.clientId,
       name: file.name,
       size: file.size,
       mimeType: file.type,
-      digest: Array.from(new Uint8Array(hash), (b) =>
-        b.toString(16).padStart(2, "0")
-      ).join(""),
+      digest: await digest(file),
+      poster: poster ? {
+        name: poster.name,
+        size: poster.size,
+        mimeType: poster.type,
+        digest: await digest(poster),
+      } : null,
     })
   }
   const prepared = await command<{ result: CatalogSaveResult | null }>(
@@ -74,14 +97,19 @@ export async function saveCatalog(
     while (!stopped) {
       const entry = queue.shift()
       if (!entry) return
-      const file = files[entry.clientId]
-      const track = (progress: number | "converting") =>
-        onProgress?.(
-          entry.clientId,
-          typeof progress === "number" ? Math.round(progress * 100) : progress
-        )
-      const sendSource = async (file: File) => {
-        const kind = "source" as const
+      const selected = files[entry.clientId]
+      if (!selected) {
+        stopped = true
+        throw new CatalogError("Arquivo não encontrado para o envio.", "validation")
+      }
+      const transferFiles = [
+        { kind: "source" as const, file: selected.source, digest: entry.digest },
+        ...(selected.poster && entry.poster ? [{ kind: "poster" as const, file: selected.poster, digest: entry.poster.digest }] : []),
+      ]
+      const totalBytes = transferFiles.reduce((sum, item) => sum + item.file.size, 0)
+      let uploadedBefore = 0
+      const track = (progress: number) => onProgress?.(entry.clientId, Math.round(progress * 100))
+      const sendFile = async (kind: "source" | "poster", file: File, fileDigest: string) => {
         const descriptor = {
           operationId: input.operationId,
           clientId: entry.clientId,
@@ -128,10 +156,10 @@ export async function saveCatalog(
                 entry.clientId,
                 kind,
                 file.size,
-                entry.digest,
+                fileDigest,
               ].join(":"),
             onProgress: (uploaded, total) =>
-              track(total ? (uploaded / total) * 0.85 : 0),
+              track(totalBytes ? ((uploadedBefore + (total ? uploaded / total : 0) * file.size) / totalBytes) * 0.85 : 0),
           })
           const previous = await upload.findPreviousUploads()
           if (previous.length) upload.resumeFromPreviousUpload(previous[0])
@@ -161,7 +189,6 @@ export async function saveCatalog(
               "upload"
             )
         }
-        track("converting")
         await request("/api/catalog/upload", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -169,7 +196,11 @@ export async function saveCatalog(
         })
       }
       try {
-        await sendSource(file)
+        for (const transfer of transferFiles) {
+          await sendFile(transfer.kind, transfer.file, transfer.digest)
+          uploadedBefore += transfer.file.size
+          track(totalBytes ? (uploadedBefore / totalBytes) * 0.85 : 0)
+        }
         track(1)
       } catch (error) {
         stopped = true
