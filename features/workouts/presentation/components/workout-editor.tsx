@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -134,16 +134,30 @@ function numericValue(value: string) {
   return Number.isFinite(numberValue) ? numberValue : ("" as const)
 }
 
+function editorFingerprint(name: string, exercises: EditableExercise[]) {
+  return JSON.stringify({
+    name: name.trim(),
+    exercises: exercises.map(({ exercise, blocks }) => ({
+      exerciseId: exercise.id,
+      blocks: blocks.map(({ kind, setCount, repsMin, repsMax, rirTarget }) => ({
+        kind, setCount, repsMin, repsMax, rirTarget,
+      })),
+    })),
+  })
+}
+
 export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
   const router = useRouter()
   const workoutApi = useWorkoutApi()
   const [catalog, setCatalog] = useState<WorkoutCatalog | null>(null)
   const [name, setName] = useState("")
+  const [revision, setRevision] = useState<number | null>(null)
   const [exercises, setExercises] = useState<EditableExercise[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const savedFingerprint = useRef("")
 
   useEffect(() => {
     let active = true
@@ -158,8 +172,11 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
         if (!active) return
         setCatalog(exerciseCatalog)
         if (detail) {
+          const editable = toEditable(detail)
           setName(detail.name)
-          setExercises(toEditable(detail))
+          setRevision(detail.revision)
+          setExercises(editable)
+          savedFingerprint.current = editorFingerprint(detail.name, editable)
         }
       } catch (cause) {
         if (active)
@@ -177,6 +194,42 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
       active = false
     }
   }, [workoutApi, workoutId])
+
+  const currentFingerprint = useMemo(
+    () => editorFingerprint(name, exercises),
+    [exercises, name]
+  )
+  const hasUnsavedChanges = Boolean(workoutId && savedFingerprint.current && currentFingerprint !== savedFingerprint.current)
+
+  useEffect(() => {
+    if (!workoutId) return
+    const currentWorkoutId = workoutId
+    let active = true
+    async function onChanged(event: Event) {
+      const entity = (event as CustomEvent<{ entity?: string | null }>).detail?.entity
+      if (entity && entity !== "workouts") return
+      if (hasUnsavedChanges) {
+        setError("Este plano mudou em outra tela. Seu rascunho está preservado; revise antes de salvar.")
+        return
+      }
+      try {
+        const current = await workoutApi.get(currentWorkoutId)
+        if (!active) return
+        const editable = toEditable(current)
+        setName(current.name)
+        setRevision(current.revision)
+        setExercises(editable)
+        savedFingerprint.current = editorFingerprint(current.name, editable)
+      } catch {
+        if (active) setError("Não foi possível atualizar o plano nesta tela.")
+      }
+    }
+    window.addEventListener("ozma:workout-changed", onChanged)
+    return () => {
+      active = false
+      window.removeEventListener("ozma:workout-changed", onChanged)
+    }
+  }, [hasUnsavedChanges, workoutApi, workoutId])
 
   const totals = useMemo(() => {
     const setCount = exercises.reduce(
@@ -198,9 +251,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
 
   const staleCount = exercises.filter((item) => !item.exercise.isActive).length
   const hasIncompleteBlocks = exercises.some(
-    (item) =>
-      item.blocks.length === 0 ||
-      item.blocks.some((block) => !validBlock(block))
+    (item) => item.blocks.some((block) => !validBlock(block))
   )
   const canSave = Boolean(
     !loading &&
@@ -284,6 +335,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
     try {
       const saved = await workoutApi.save({
         ...(workoutId ? { id: workoutId } : {}),
+        ...(workoutId && revision !== null ? { revision } : {}),
         name: name.trim(),
         exercises: exercises.map((item) => ({
           exerciseId: item.exercise.id,
@@ -296,11 +348,21 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
           })),
         })),
       })
+      setRevision((current) => workoutId ? (current ?? 0) + 1 : 1)
+      savedFingerprint.current = editorFingerprint(name, exercises)
       setNotice("Treino salvo.")
       router.replace(`/workouts/${saved.id}`)
       router.refresh()
     } catch (cause) {
       if (
+        cause instanceof WorkoutError &&
+        cause.code === "conflict" &&
+        workoutId
+      ) {
+        setError(
+          "Este plano foi alterado em outra tela. Recarregue para revisar a versão mais recente antes de salvar."
+        )
+      } else if (
         cause instanceof WorkoutError &&
         cause.code === "inactive" &&
         workoutId
@@ -308,6 +370,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
         try {
           const current = await workoutApi.get(workoutId)
           setName(current.name)
+          setRevision(current.revision)
           setExercises(toEditable(current))
         } catch {
           setError(
@@ -350,7 +413,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
           <FaDumbbell aria-hidden="true" />
           <h1>Não foi possível abrir o editor</h1>
           <p>{error ?? "A biblioteca de exercícios está indisponível."}</p>
-          <Button render={<Link href="/workouts" />}>Voltar aos treinos</Button>
+          <Button render={<Link href="/workouts" />}>Voltar aos planos</Button>
         </RevealItem>
       </main>
     )
@@ -364,12 +427,12 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
           <RevealItem>
             <Link href="/workouts" className={styles.backLink}>
               <FaArrowLeft aria-hidden="true" />
-              Meus treinos
+              Meus planos
             </Link>
           </RevealItem>
           <RevealItem className={styles.editorTitleRow}>
             <div>
-              <h1>{workoutId ? "Editar treino" : "Novo treino"}</h1>
+              <h1>{workoutId ? "Editar plano" : "Novo plano"}</h1>
               <p>Selecione exercícios e defina séries, repetições e RIR.</p>
             </div>
             <div className={styles.workoutMark} aria-hidden="true">
@@ -587,11 +650,11 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
                 ? "Há exercícios que precisam ser revistos."
                 : exercises.length === 0
                   ? "Adicione ao menos um exercício para continuar."
-                  : hasIncompleteBlocks
-                    ? "Preencha pelo menos um bloco completo em cada exercício."
+                : hasIncompleteBlocks
+                  ? "Corrija os blocos incompletos ou remova-os para usar séries livres."
                     : !name.trim()
                       ? "Dê um nome para o treino."
-                      : "Pronto para salvar."}
+                    : "Pronto para salvar. Exercícios sem blocos usam séries livres."}
             </div>
             <Button
               type="submit"
@@ -776,10 +839,9 @@ function ExerciseCard({
                     <span>
                       <FaLayerGroup aria-hidden="true" />
                     </span>
-                    <p>Nenhum bloco adicionado.</p>
+                    <p>Séries livres</p>
                     <small>
-                      Adicione um bloco para configurar séries, repetições e
-                      RIR.
+                      Registre séries, repetições e carga durante a execução.
                     </small>
                   </RevealItem>
                 )}

@@ -61,6 +61,7 @@ export async function workoutResponse(action: () => Promise<unknown>) {
       validation: 400,
       inactive: 409,
       in_use: 409,
+      conflict: 409,
       not_found: 404,
     }
     return Response.json(

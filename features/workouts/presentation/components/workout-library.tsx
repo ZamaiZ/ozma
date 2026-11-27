@@ -37,24 +37,29 @@ export function WorkoutLibrary() {
 
   useEffect(() => {
     let active = true
-    workoutApi
-      .list()
-      .then((items) => {
-        if (active) setWorkouts(items)
-      })
-      .catch((cause: unknown) => {
+    async function refresh() {
+      try {
+        const items = await workoutApi.list()
+        if (active) {
+          setWorkouts(items)
+          setError(null)
+        }
+      } catch (cause) {
         if (active)
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : "Não foi possível carregar os treinos."
-          )
-      })
-      .finally(() => {
+          setError(cause instanceof Error ? cause.message : "Não foi possível carregar os planos.")
+      } finally {
         if (active) setLoading(false)
-      })
+      }
+    }
+    function onChanged(event: Event) {
+      const entity = (event as CustomEvent<{ entity?: string | null }>).detail?.entity
+      if (!entity || entity === "workouts") void refresh()
+    }
+    void refresh()
+    window.addEventListener("ozma:workout-changed", onChanged)
     return () => {
       active = false
+      window.removeEventListener("ozma:workout-changed", onChanged)
     }
   }, [workoutApi])
 
@@ -85,8 +90,8 @@ export function WorkoutLibrary() {
       <header className={styles.libraryHero}>
         <RevealGroup mode="sequence" staggerMs={75} maxSlots={3}>
           <RevealItem className={styles.heroCopy}>
-            <h1>Treinos</h1>
-            <p>Crie, edite e organize suas rotinas de treino.</p>
+            <h1>Planos de treino</h1>
+            <p>Monte, edite e organize as suas rotinas.</p>
           </RevealItem>
           <RevealItem className={styles.heroOrb} ariaHidden>
             <WorkoutOrbArtwork />
@@ -97,7 +102,7 @@ export function WorkoutLibrary() {
                 <FaPlus aria-hidden="true" />
               </span>
               <span>
-                <strong>Criar treino</strong>
+                <strong>Criar plano</strong>
                 <small>Adicione exercícios</small>
               </span>
               <FaArrowRight
@@ -105,6 +110,11 @@ export function WorkoutLibrary() {
                 aria-hidden="true"
               />
             </Link>
+          </RevealItem>
+          <RevealItem>
+            <Button render={<Link href="/training" />} variant="outline">
+              <FaDumbbell aria-hidden="true" /> Treinar
+            </Button>
           </RevealItem>
         </RevealGroup>
       </header>
@@ -120,7 +130,7 @@ export function WorkoutLibrary() {
           animatePresence
         >
           <RevealItem key="library-heading" className={styles.libraryHeading}>
-            <h2 id="library-heading">Meus treinos</h2>
+            <h2 id="library-heading">Meus planos</h2>
             {!loading && workouts.length > 0 && (
               <span className={styles.libraryCount}>
                 {workouts.length} salvo{workouts.length === 1 ? "" : "s"}
@@ -205,7 +215,7 @@ export function WorkoutLibrary() {
                           </span>
                         </div>
                         <span className={styles.cardOpen}>
-                          Abrir treino <FaArrowRight aria-hidden="true" />
+                          Editar plano <FaArrowRight aria-hidden="true" />
                         </span>
                       </Link>
                     </article>
@@ -226,12 +236,12 @@ export function WorkoutLibrary() {
                 <i />
                 <i />
               </div>
-              <h3>Nenhum treino salvo</h3>
+              <h3>Nenhum plano salvo</h3>
               <p>
                 Crie um treino e adicione exercícios, séries e repetições.
               </p>
               <Button render={<Link href="/workouts/new" />}>
-                <FaPlus aria-hidden="true" /> Criar primeiro treino
+                <FaPlus aria-hidden="true" /> Criar primeiro plano
               </Button>
             </RevealItem>
           )}
@@ -246,7 +256,7 @@ export function WorkoutLibrary() {
           <RevealGroup mode="sequence" staggerMs={55} maxSlots={2}>
             <RevealItem>
               <AlertDialogHeader>
-                <AlertDialogTitle>Excluir este treino?</AlertDialogTitle>
+                <AlertDialogTitle>Excluir este plano?</AlertDialogTitle>
                 <AlertDialogDescription>
                   “{deleting?.name}” será removido da sua biblioteca. Essa ação
                   não pode ser desfeita.

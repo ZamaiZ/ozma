@@ -8,6 +8,23 @@ import type {
   WorkoutLibraryItem,
 } from "../../application/contracts/workout"
 import type { WorkoutApi } from "../../application/ports/workout-api"
+import { readLocalCache, writeLocalCache } from "../offline/local-store"
+
+async function cachedValue<T>(ownerId: string, kind: string, id: string) {
+  try {
+    return await readLocalCache<T>(ownerId, kind, id)
+  } catch {
+    return null
+  }
+}
+
+async function cacheValue(ownerId: string, kind: string, id: string, value: unknown) {
+  try {
+    await writeLocalCache(ownerId, kind, id, value)
+  } catch {
+    // IndexedDB can be unavailable in restricted browser modes; online use remains available.
+  }
+}
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -25,24 +42,62 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T
 }
 
-export const workoutClient: WorkoutApi = {
-  list: () => request<WorkoutLibraryItem[]>("/api/workouts"),
-  get: (id: string) =>
-    request<WorkoutDetail>(`/api/workouts/${encodeURIComponent(id)}`),
-  catalog: () => request<WorkoutCatalog>("/api/workouts/catalog"),
-  save: (draft: WorkoutDraft) =>
-    request<{ id: string }>(draft.id ? `/api/workouts/${draft.id}` : "/api/workouts", {
-      method: draft.id ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(draft),
-    }),
-  delete: (id: string) =>
-    request<{ deleted: true }>(`/api/workouts/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    }),
-  mediaUrl: (id: string, poster = false) => {
-    const query = new URLSearchParams({ id })
-    if (poster) query.set("poster", "1")
-    return `/api/workouts/catalog/media?${query}`
-  },
+export function createWorkoutClient(ownerId: string): WorkoutApi {
+  return {
+    async list() {
+      try {
+        const items = await request<WorkoutLibraryItem[]>("/api/workouts")
+        await cacheValue(ownerId, "plans", "library", items)
+        return items
+      } catch (error) {
+        const cached = await cachedValue<WorkoutLibraryItem[]>(ownerId, "plans", "library")
+        if (cached) return cached
+        throw error
+      }
+    },
+    async get(id: string) {
+      try {
+        const detail = await request<WorkoutDetail>(`/api/workouts/${encodeURIComponent(id)}`)
+        await cacheValue(ownerId, "plans", id, detail)
+        return detail
+      } catch (error) {
+        const cached = await cachedValue<WorkoutDetail>(ownerId, "plans", id)
+        if (cached) return cached
+        throw error
+      }
+    },
+    catalog: () => request<WorkoutCatalog>("/api/workouts/catalog"),
+    save: async (draft: WorkoutDraft) => {
+      const saved = await request<{ id: string }>(draft.id ? `/api/workouts/${draft.id}` : "/api/workouts", {
+        method: draft.id ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      })
+      try {
+        const [detail, items] = await Promise.all([
+          request<WorkoutDetail>(`/api/workouts/${saved.id}`),
+          request<WorkoutLibraryItem[]>("/api/workouts"),
+        ])
+        await Promise.all([
+          cacheValue(ownerId, "plans", saved.id, detail),
+          cacheValue(ownerId, "plans", "library", items),
+        ])
+      } catch {
+        // The save already succeeded; a cache refresh must not turn it into a failure.
+      }
+      return saved
+    },
+    delete: async (id: string) => {
+      const result = await request<{ deleted: true }>(`/api/workouts/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      })
+      await cacheValue(ownerId, "plans", "library", (await cachedValue<WorkoutLibraryItem[]>(ownerId, "plans", "library") ?? []).filter((item) => item.id !== id))
+      return result
+    },
+    mediaUrl: (id: string, poster = false) => {
+      const query = new URLSearchParams({ id })
+      if (poster) query.set("poster", "1")
+      return `/api/workouts/catalog/media?${query}`
+    },
+  }
 }

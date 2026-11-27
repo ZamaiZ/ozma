@@ -28,6 +28,7 @@ features/
     infrastructure/supabase/ leitura e gravação via sessão autenticada
     presentation/            biblioteca, editor contínuo, seletor e CSS Modules
       context/               porta de API injetada pela composição app
+      execution-format.ts    formatação compartilhada de tempos do executor
     validation/              validação de payloads de treino
   home/presentation/         tela preservada e seus estilos
 
@@ -74,6 +75,10 @@ app adapters → composição → application ports/use cases ← infrastructure
 - `app/_composition/catalog-client.tsx` monta a porta de API de browser e injeta o serviço no workspace.
 - `app/_composition/workout-client.tsx` injeta a porta HTTP de treinos no contexto de apresentação; os componentes não importam diretamente o adapter de rede.
 - O adapter realtime vive em `features/catalog/infrastructure/realtime/` e só é montado pela composição do layout admin.
+- A biblioteca de planos e o executor compartilham a composição `WorkoutClientComposition` em `app/_composition/`. O executor usa um adapter HTTP, uma porta de API e um repositório Supabase próprios; páginas não acessam banco ou rede diretamente.
+- O banco é a fonte de verdade das sessões de execução e de cada série registrada. Revisões otimizadas e uma tabela de operações idempotentes protegem atualizações simultâneas; os tópicos privados `workouts:<owner-id>` apenas invalidam dados para refetch.
+- `features/workouts/infrastructure/offline/` mantém cópias locais por conta, os valores do conjunto ativo e uma fila ordenada no IndexedDB. A fila conserva comandos não sincronizados e suas chaves estáveis; o Service Worker usa o mesmo banco para ações tomadas numa notificação e só sincroniza dados da conta autenticada.
+- `public/sw.js` recebe push e conclui ações autenticadas pela rota de execução. A função `supabase/functions/workout-push-dispatch/` envia avisos da fila do banco; sua chave VAPID e seu agendamento Cron ficam fora do código e seguem `docs/workout-push-setup.md`.
 
 ## CSS
 

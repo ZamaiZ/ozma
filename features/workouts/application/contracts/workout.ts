@@ -33,12 +33,14 @@ export type WorkoutExerciseDraft = {
 
 export type WorkoutDraft = {
   id?: string
+  revision?: number
   name: string
   exercises: WorkoutExerciseDraft[]
 }
 
 export type WorkoutLibraryItem = {
   id: string
+  revision: number
   name: string
   createdAt: string
   updatedAt: string
@@ -55,6 +57,7 @@ export type WorkoutExerciseDetail = {
 
 export type WorkoutDetail = {
   id: string
+  revision: number
   name: string
   createdAt: string
   updatedAt: string

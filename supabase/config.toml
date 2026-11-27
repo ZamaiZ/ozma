@@ -67,5 +67,8 @@ rp_display_name = "Ozma"
 rp_id = "localhost"
 rp_origins = ["http://localhost:3000"]
 
+[functions.workout-push-dispatch]
+verify_jwt = false
+
 [analytics]
 enabled = false

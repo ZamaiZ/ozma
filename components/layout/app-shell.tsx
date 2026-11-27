@@ -116,7 +116,8 @@ function ShellContent({
   const [accountOpen, setAccountOpen] = useState(false)
   const primaryItems = [
     { href: "/", label: "Início", icon: <LuHouse aria-hidden="true" /> },
-    { href: "/workouts", label: "Treinos", icon: <FaDumbbell aria-hidden="true" /> },
+    { href: "/training", label: "Treinar", icon: <FaDumbbell aria-hidden="true" /> },
+    { href: "/workouts", label: "Planos", icon: <LuDumbbell aria-hidden="true" /> },
   ]
   const adminItems = admin
     ? [{ href: "/admin/exercises", label: "Exercícios", icon: <LuDumbbell aria-hidden="true" /> }]

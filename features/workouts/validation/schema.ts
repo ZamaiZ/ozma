@@ -17,18 +17,27 @@ const prescriptionBlockSchema = z
 export const workoutDraftSchema = z
   .object({
     id: z.uuid().optional(),
+    revision: z.number().int().positive().optional(),
     name: z.string().trim().min(1).max(80),
     exercises: z
       .array(
         z.object({
           exerciseId: z.uuid(),
-          blocks: z.array(prescriptionBlockSchema).min(1).max(20),
+          blocks: z.array(prescriptionBlockSchema).max(20),
         })
       )
       .min(1)
       .max(100),
   })
   .superRefine((draft, context) => {
+    if (draft.id && !Number.isInteger(draft.revision)) {
+      context.addIssue({
+        code: "custom",
+        path: ["revision"],
+        message: "Atualize o plano antes de salvar as alterações.",
+      })
+    }
+
     const seen = new Set<string>()
     draft.exercises.forEach((exercise, index) => {
       if (seen.has(exercise.exerciseId)) {
