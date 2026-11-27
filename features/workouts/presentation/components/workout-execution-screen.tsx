@@ -2,10 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import { FaArrowLeft, FaCheck, FaChevronDown, FaClock, FaDumbbell, FaFireFlameCurved, FaPersonRunning, FaPlay, FaRepeat, FaStopwatch } from "react-icons/fa6"
+import { FaArrowLeft, FaArrowRight, FaCheck, FaClock, FaDumbbell, FaFireFlameCurved, FaPersonRunning, FaPlay, FaRepeat, FaStopwatch } from "react-icons/fa6"
 import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -16,6 +22,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
 import type { WorkoutExecution, WorkoutExecutionSet } from "../../application/contracts/execution"
 import { WorkoutError } from "../../application/errors"
 import { dismissLockScreenSetAction, dismissSessionNotifications } from "../../infrastructure/http/push-client"
@@ -93,10 +106,10 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   const [execution, setExecution] = useState<WorkoutExecution | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [syncMessage, setSyncMessage] = useState<string | null>(null)
   const [now, setNow] = useState(Date.now())
   const [elapsed, setElapsed] = useState(0)
   const [selectedBlock, setSelectedBlock] = useState<SelectedBlock>("next")
+  const [exercisePickerOpen, setExercisePickerOpen] = useState(false)
   const [repetitions, setRepetitions] = useState("")
   const [loadKg, setLoadKg] = useState("")
   const [restDuration, setRestDuration] = useState("02:00")
@@ -115,21 +128,15 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
 
   useEffect(() => {
     let active = true
-    void api.sync().then((state) => {
-      if (!active) return
-      if (state.error && state.pendingCount)
-        setSyncMessage(`${state.error} ${state.pendingCount} ação(ões) local(is) continuam guardadas.`)
-    })
+    void api.sync()
     void refresh().catch((cause: unknown) => {
       if (active) setError(cause instanceof Error ? cause.message : "Não foi possível abrir a execução.")
     }).finally(() => {
       if (active) setLoading(false)
     })
     const onChanged = () => { void refresh().catch(() => undefined) }
-    const onOnline = async () => {
-      const state = await api.sync()
-      if (state.error) setSyncMessage(`${state.error} Os dados deste dispositivo foram preservados.`)
-      else setSyncMessage(state.pendingCount ? `${state.pendingCount} ação(ões) aguardam sincronização.` : null)
+    const onOnline = () => {
+      void api.sync()
       void refresh().catch(() => undefined)
     }
     const onVisibility = () => {
@@ -191,6 +198,20 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   const completedSets = execution?.sets.filter((set) => set.completedAt) ?? []
   const totalRepetitions = completedSets.reduce((sum, set) => sum + (set.repetitions ?? 0), 0)
   const volumeKg = completedSets.reduce((sum, set) => sum + (set.loadKg === null ? 0 : set.loadKg * (set.repetitions ?? 0)), 0)
+  const currentExecution = execution
+  const exerciseProgress = currentExecution ? currentExecution.plan.exercises.map((exercise) => {
+    const sets = currentExecution.sets.filter((set) => set.exerciseId === exercise.exerciseId)
+    const completedPrescribed = sets.filter((set) => set.completedAt && set.blockPosition !== null).length
+    const completedFree = sets.filter((set) => set.completedAt && set.blockPosition === null).length
+    const planned = exercise.blocks.reduce((sum, block) => sum + block.setCount, 0)
+    const isCurrent = exercise.exerciseId === execution.currentExerciseId
+    const isComplete = planned > 0 && completedPrescribed >= planned
+    const status = isCurrent ? "Atual" : isComplete ? "Concluído" : sets.some((set) => set.completedAt) ? "Parcial" : "Pendente"
+    const progress = planned > 0
+      ? `${Math.min(completedPrescribed, planned)}/${planned} séries${completedFree ? ` · ${completedFree} livres` : ""}`
+      : `${completedFree} ${completedFree === 1 ? "série livre" : "séries livres"}`
+    return { ...exercise, status, progress, isCurrent }
+  }) : []
 
   const nextBlockPosition = currentExercise?.blocks.findIndex((block, index) => {
     const done = execution?.sets.filter((set) => set.exerciseId === currentExercise.exerciseId && set.blockPosition === index + 1 && set.completedAt).length ?? 0
@@ -273,9 +294,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
     try {
       const updated = await api.command(sessionId, command)
       setExecution(updated)
-      const sync = await api.sync()
-      if (sync.error) setSyncMessage(`${sync.error} A ação ficou salva neste dispositivo.`)
-      else if (!sync.pendingCount) setSyncMessage(null)
+      await api.sync()
       return true
     } catch (cause) {
       setError(cause instanceof WorkoutError && cause.code === "conflict"
@@ -284,6 +303,19 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       return false
     } finally {
       commandPending.current = false
+    }
+  }
+
+  async function chooseExercise(exerciseId: string) {
+    if (activeSet) return
+    if (exerciseId === execution?.currentExerciseId) {
+      setExercisePickerOpen(false)
+      return
+    }
+    const changed = await applyCommand({ type: "select_exercise", exerciseId })
+    if (changed) {
+      setSelectedBlock("next")
+      setExercisePickerOpen(false)
     }
   }
 
@@ -368,14 +400,23 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
             <div><span className={styles.sectionEyebrow}>EM ANDAMENTO</span><h1>{execution.plan.name}</h1></div>
             <div className={styles.elapsedPill}><FaClock aria-hidden="true" /><span>{formatClock(elapsed)}</span></div>
           </div>
-          <div className={styles.sessionMetrics}>
-            <span><strong>{completedSets.length}</strong> séries</span>
-            <span><strong>{totalRepetitions}</strong> reps</span>
-            <span><strong>{volumeKg.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</strong> kg·rep</span>
-          </div>
+          <Accordion className={styles.sessionDetailsAccordion}>
+            <AccordionItem value="session-details" className={styles.sessionDetailsItem}>
+              <AccordionTrigger headingLevel="h3" indicator="rotate" className={styles.sessionDetailsTrigger}>
+                <span><FaDumbbell aria-hidden="true" /> Resumo da sessão</span>
+                <small>{completedSets.length} séries concluídas</small>
+              </AccordionTrigger>
+              <AccordionContent className={styles.sessionDetailsContent}>
+                <div className={styles.sessionMetrics}>
+                <span><strong>{completedSets.length}</strong> séries concluídas</span>
+                  <span><strong>{totalRepetitions}</strong> reps</span>
+                  <span><strong>{volumeKg.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</strong> kg·rep</span>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </RevealItem>
 
-        {syncMessage && <RevealItem key="execution-sync" delayMs={0} revealImmediately className={styles.syncBanner} role="status">{syncMessage}</RevealItem>}
         {error && <RevealItem key="execution-error" delayMs={0} revealImmediately className={styles.errorBanner} role="alert">{error}</RevealItem>}
 
         <RevealItem key="execution-tabs" className={styles.executionTabsWrap}>
@@ -400,54 +441,50 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
                     </div>
                     <h2 id="exercise-now-heading">{currentExercise.exercise.name}</h2>
                     <p>{currentExercise.exercise.muscleGroupName}</p>
-                    <label className={styles.blockSelectLabel} htmlFor="active-exercise">Alterar exercício</label>
-                    <div className={styles.exerciseSelectWrap}>
-                      <FaDumbbell aria-hidden="true" />
-                      <select
-                        id="active-exercise"
-                        value={execution.currentExerciseId}
-                        onChange={(event) => {
-                          setSelectedBlock("next")
-                          void applyCommand({ type: "select_exercise", exerciseId: event.target.value })
-                        }}
-                        disabled={Boolean(activeSet)}
-                      >
-                        {execution.plan.exercises.map((exercise, index) => (
-                          <option key={exercise.exerciseId} value={exercise.exerciseId}>{String(index + 1).padStart(2, "0")} · {exercise.exercise.name}</option>
-                        ))}
-                      </select>
-                      <FaChevronDown aria-hidden="true" />
-                    </div>
+                    <Button
+                      variant="link"
+                      className={styles.exerciseChangeLink}
+                      onClick={() => setExercisePickerOpen(true)}
+                      disabled={Boolean(activeSet)}
+                      aria-haspopup="dialog"
+                    >
+                      Alterar exercício <FaArrowRight aria-hidden="true" />
+                    </Button>
                   </div>
                 </RevealItem>
               )}
 
               {currentExercise?.blocks.length ? (
-                <RevealItem key="prescription-panel" as="section" className={styles.prescriptionPanel} ariaLabelledBy="prescription-heading">
-                  <div className={styles.sectionHeadingCompact}>
-                    <div><span className={styles.sectionEyebrow}>DETALHES</span><h2 id="prescription-heading">Prescrição</h2></div>
-                    <span>{currentExercise.blocks.length} {currentExercise.blocks.length === 1 ? "bloco" : "blocos"}</span>
-                  </div>
-                  <div className={styles.prescriptionList}>
-                    {currentExercise.blocks.map((block, index) => {
-                      const completedInBlock = execution.sets.filter((set) =>
-                        set.exerciseId === currentExercise.exerciseId
-                        && set.blockPosition === index + 1
-                        && set.completedAt
-                      ).length
-                      return (
-                        <div className={styles.prescriptionRow} key={`${block.kind}-${index}`}>
-                          <span className={styles.prescriptionKind}>
-                            {block.kind === "warmup" ? <FaFireFlameCurved aria-hidden="true" /> : block.kind === "execution" ? <FaPersonRunning aria-hidden="true" /> : <FaDumbbell aria-hidden="true" />}
-                            {kindLabel[block.kind]}
-                          </span>
-                          <span><strong>{completedInBlock}/{block.setCount}</strong><small>séries</small></span>
-                          <span><strong>{block.repsMin}–{block.repsMax}</strong><small>reps</small></span>
-                          <span><strong>{block.rirTarget === null || block.rirTarget === undefined ? "—" : block.rirTarget}</strong><small>RIR</small></span>
+                <RevealItem key="prescription-panel" as="section" className={styles.prescriptionPanel}>
+                  <Accordion className={styles.prescriptionAccordion}>
+                    <AccordionItem value="prescription">
+                      <AccordionTrigger headingLevel="h3" indicator="rotate" className={styles.prescriptionTrigger}>
+                        <span><span className={styles.sectionEyebrow}>PRESCRIÇÃO</span><small>{currentExercise.blocks.length} {currentExercise.blocks.length === 1 ? "bloco" : "blocos"}</small></span>
+                      </AccordionTrigger>
+                      <AccordionContent className={styles.prescriptionContent}>
+                        <div className={styles.prescriptionList}>
+                          {currentExercise.blocks.map((block, index) => {
+                            const completedInBlock = execution.sets.filter((set) =>
+                              set.exerciseId === currentExercise.exerciseId
+                              && set.blockPosition === index + 1
+                              && set.completedAt
+                            ).length
+                            return (
+                              <div className={styles.prescriptionRow} key={`${block.kind}-${index}`}>
+                                <span className={styles.prescriptionKind}>
+                                  {block.kind === "warmup" ? <FaFireFlameCurved aria-hidden="true" /> : block.kind === "execution" ? <FaPersonRunning aria-hidden="true" /> : <FaDumbbell aria-hidden="true" />}
+                                  {kindLabel[block.kind]}
+                                </span>
+                                <span><strong>{completedInBlock}/{block.setCount}</strong><small>séries</small></span>
+                                <span><strong>{block.repsMin}–{block.repsMax}</strong><small>reps</small></span>
+                                <span><strong>{block.rirTarget === null || block.rirTarget === undefined ? "—" : block.rirTarget}</strong><small>RIR</small></span>
+                              </div>
+                            )
+                          })}
                         </div>
-                      )
-                    })}
-                  </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
                 </RevealItem>
               ) : currentExercise && (
                 <RevealItem key="free-set-notice" as="section" className={styles.freeSetNotice}>
@@ -575,6 +612,40 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
           </Button>
         </RevealItem>
       </RevealGroup>
+
+      <Sheet open={exercisePickerOpen} onOpenChange={setExercisePickerOpen}>
+        <SheetContent side="right" mobileSide="bottom" className={styles.exercisePickerSheet}>
+          <SheetHeader className={styles.exercisePickerHeader}>
+            <SheetTitle>Exercícios do treino</SheetTitle>
+            <SheetDescription>{execution.plan.name} · progresso por exercício</SheetDescription>
+          </SheetHeader>
+          <div className={styles.exercisePickerSummary}>
+            <span><FaClock aria-hidden="true" /><strong>{formatClock(elapsed)}</strong><small>tempo decorrido</small></span>
+            <span><FaCheck aria-hidden="true" /><strong>{completedSets.length}</strong><small>séries concluídas</small></span>
+          </div>
+          <div className={styles.exercisePickerList} aria-label="Exercícios disponíveis">
+            {exerciseProgress.map((exercise, index) => (
+              <button
+                key={exercise.exerciseId}
+                type="button"
+                className={`${styles.exercisePickerOption} ${exercise.isCurrent ? styles.exercisePickerOptionCurrent : ""}`}
+                onClick={() => void chooseExercise(exercise.exerciseId)}
+                disabled={Boolean(activeSet)}
+                aria-current={exercise.isCurrent ? "step" : undefined}
+              >
+                <span className={styles.exercisePickerOrdinal}>{String(index + 1).padStart(2, "0")}</span>
+                <span className={styles.exercisePickerCopy}>
+                  <strong>{exercise.exercise.name}</strong>
+                  <small>{exercise.progress}</small>
+                </span>
+                <span className={`${styles.exercisePickerStatus} ${exercise.isCurrent ? styles.exercisePickerStatusCurrent : ""}`}>
+                  {exercise.isCurrent && <FaCheck aria-hidden="true" />}{exercise.status}
+                </span>
+              </button>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <AlertDialog open={finishOpen} onOpenChange={(open) => !finishPending && setFinishOpen(open)}>
         <AlertDialogContent>

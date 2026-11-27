@@ -42,7 +42,7 @@ export default function NotFound() {
             <p className={styles.eyebrow}>CAMINHO NÃO ENCONTRADO</p>
             <h1>Esta página não existe.</h1>
             <p className={styles.description}>
-              O endereço pode ter mudado. Seu espaço continua por aqui.
+              Confira o endereço ou volte ao início.
             </p>
             <div className={styles.actions}>
               <Link href="/" className={buttonVariants({ size: "lg" })}>

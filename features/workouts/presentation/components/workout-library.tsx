@@ -88,13 +88,13 @@ export function WorkoutLibrary() {
     <main className={styles.page}>
       <div className={styles.ambientGlow} aria-hidden="true" />
       <header className={styles.libraryHero}>
-        <RevealGroup mode="sequence" staggerMs={75} maxSlots={3}>
+        <RevealGroup mode="sequence" staggerMs={55} maxSlots={4}>
+          <RevealItem className={styles.heroOrb} ariaHidden>
+            <WorkoutOrbArtwork />
+          </RevealItem>
           <RevealItem className={styles.heroCopy}>
             <h1>Planos de treino</h1>
             <p>Monte, edite e organize as suas rotinas.</p>
-          </RevealItem>
-          <RevealItem className={styles.heroOrb} ariaHidden>
-            <WorkoutOrbArtwork />
           </RevealItem>
           <RevealItem className={styles.heroCreateReveal}>
             <Link href="/workouts/new" className={styles.heroCreate}>
@@ -111,8 +111,8 @@ export function WorkoutLibrary() {
               />
             </Link>
           </RevealItem>
-          <RevealItem>
-            <Button render={<Link href="/training" />} variant="outline">
+          <RevealItem className={styles.heroTrainReveal}>
+            <Button className={styles.heroTrainButton} render={<Link href="/training" />} variant="outline">
               <FaDumbbell aria-hidden="true" /> Treinar
             </Button>
           </RevealItem>

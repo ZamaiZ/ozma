@@ -2396,3 +2396,58 @@
     transform: none;
   }
 }
+
+/* Compact library hero: artwork leads the copy without covering it. */
+.libraryHero {
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(205px, 0.42fr);
+  grid-template-rows: 58px auto;
+  grid-template-areas: "orb create" "copy train";
+  align-items: center;
+  gap: 0 26px;
+  padding: 18px clamp(20px, 4vw, 40px);
+}
+.heroOrb {
+  position: relative;
+  top: auto;
+  right: auto;
+  grid-area: orb;
+  width: 62px;
+  min-width: 0;
+  justify-self: start;
+  opacity: 0.72;
+}
+.heroCopy { grid-area: copy; align-self: start; max-width: 690px; padding: 0; }
+.heroCopy h1 { margin: 0 0 7px; font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.05; }
+.heroCopy p { margin: 0; font-size: 0.88rem; line-height: 1.45; }
+.heroCreateReveal { position: static; grid-area: create; justify-self: stretch; align-self: end; }
+.heroCreate { width: 100%; min-height: 56px; }
+.heroTrainReveal { grid-area: train; align-self: end; }
+.heroTrainButton { width: 100%; min-height: 44px; }
+
+@media (max-width: 720px) {
+  .libraryHero {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: "orb" "copy" "create" "train";
+    align-content: start;
+    gap: 8px;
+    border-radius: 20px;
+    padding: 16px 18px;
+  }
+  .heroOrb { width: 50px; opacity: 0.74; }
+  .heroCopy { padding: 0; }
+  .heroCopy h1 { margin: 0 0 5px; font-size: clamp(1.8rem, 8vw, 2.45rem); }
+  .heroCopy p { max-width: 100%; font-size: 0.78rem; }
+  .heroCreateReveal { position: static; margin-top: 3px; }
+  .heroCreate { min-height: 52px; padding: 8px 11px; }
+  .heroTrainReveal { width: 100%; }
+  .heroTrainButton { min-height: 42px; }
+}
+
+@media (max-width: 380px) {
+  .libraryHero { padding-inline: 15px; }
+  .heroOrb { width: 44px; }
+  .heroCreateReveal { right: auto; bottom: auto; left: auto; }
+}

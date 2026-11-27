@@ -6,11 +6,19 @@ import Link from "next/link"
 import { FaCarSide, FaCheck, FaClock, FaDumbbell, FaPenToSquare, FaPlane, FaRepeat, FaXmark } from "react-icons/fa6"
 import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
-import type { WorkoutExecution } from "../../application/contracts/execution"
+import type { WorkoutExecution, WorkoutExecutionSet } from "../../application/contracts/execution"
+import type { WorkoutMedia } from "../../application/contracts/workout"
 import { WorkoutError } from "../../application/errors"
 import { useWorkoutExecutionApi } from "../context/execution-api-context"
 import { formatExecutionDuration } from "../execution-format"
+import { WorkoutMediaDialog } from "./workout-media-dialog"
 import styles from "../styles/training.module.css"
 
 const carLoadKg = 1700
@@ -22,10 +30,59 @@ function elapsedSeconds(startedAt: string, endedAt: string | null) {
   return Math.max(0, Math.floor((end - new Date(startedAt).getTime()) / 1000))
 }
 
-export function WorkoutExecutionSummary({ execution, onBack, onUpdate }: {
+function groupExecutionSets(execution: WorkoutExecution) {
+  const planExercises = new Map(execution.plan.exercises.map((exercise) => [exercise.exerciseId, exercise]))
+  const groups = new Map<string, {
+    id: string
+    name: string
+    position: number
+    media: WorkoutMedia | null
+    sets: WorkoutExecutionSet[]
+  }>()
+
+  for (const set of execution.sets) {
+    const exercise = planExercises.get(set.exerciseId)
+    const group = groups.get(set.exerciseId)
+    if (group) {
+      group.sets.push(set)
+      continue
+    }
+    groups.set(set.exerciseId, {
+      id: set.exerciseId,
+      name: exercise?.exercise.name ?? set.exerciseName,
+      position: exercise?.position ?? set.exercisePosition,
+      media: exercise?.exercise.media ?? null,
+      sets: [set],
+    })
+  }
+
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      sets: [...group.sets].sort((a, b) =>
+        new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime()
+        || a.ordinal - b.ordinal
+      ),
+    }))
+    .sort((a, b) => a.position - b.position)
+}
+
+function blockLabel(set: WorkoutExecutionSet) {
+  const kind = set.blockKind === "warmup"
+    ? "Aquecimento"
+    : set.blockKind === "execution"
+      ? "Execução"
+      : set.blockKind === "working"
+        ? "Trabalho"
+        : "Série livre"
+  return set.blockPosition === null ? kind : `${kind} · bloco ${set.blockPosition}`
+}
+
+export function WorkoutExecutionSummary({ execution, onBack, onUpdate, presentation = "page" }: {
   execution: WorkoutExecution
   onBack?: () => void
   onUpdate: (execution: WorkoutExecution) => void
+  presentation?: "page" | "sheet"
 }) {
   const executionApi = useWorkoutExecutionApi()
   const [editingSetId, setEditingSetId] = useState<string | null>(null)
@@ -44,6 +101,7 @@ export function WorkoutExecutionSummary({ execution, onBack, onUpdate }: {
     return sum + Math.max(0, Math.floor((new Date(set.completedAt).getTime() - new Date(set.startedAt).getTime()) / 1000))
   }, 0)
   const sessionSeconds = elapsedSeconds(execution.startedAt, execution.endedAt)
+  const exerciseGroups = groupExecutionSets(execution)
   const equivalent = volumeKg >= blueWhaleLoadKg
     ? { kind: "whale", label: `${(volumeKg / blueWhaleLoadKg).toFixed(1)} baleias-azuis`, note: "massa aproximada de uma baleia-azul adulta" }
     : volumeKg >= a320LoadKg
@@ -75,11 +133,8 @@ export function WorkoutExecutionSummary({ execution, onBack, onUpdate }: {
         loadKg: load,
       })
       onUpdate(updated)
-      const sync = await executionApi.sync()
-      setEditMessage(sync.error && sync.pendingCount
-        ? `${sync.error} A correção está guardada neste dispositivo.`
-        : "Correção salva.")
-      if (!sync.pendingCount) setEditingSetId(null)
+      await executionApi.sync()
+      setEditingSetId(null)
     } catch (cause) {
       setEditMessage(cause instanceof WorkoutError && cause.code === "conflict"
         ? "Outra tela atualizou esta execução. A correção local foi preservada."
@@ -89,31 +144,32 @@ export function WorkoutExecutionSummary({ execution, onBack, onUpdate }: {
     }
   }
 
+  const SummaryRoot = presentation === "sheet" ? "section" : "main"
+
   return (
-    <main className={styles.page}>
-      <div className={styles.ambientGlow} aria-hidden="true" />
+    <SummaryRoot className={`${styles.page} ${presentation === "sheet" ? styles.summarySheet : ""}`}>
+      {presentation === "page" && <div className={styles.ambientGlow} aria-hidden="true" />}
       <section className={styles.summaryHero}>
-        <RevealGroup mode="sequence" staggerMs={80} maxSlots={4}>
+        <RevealGroup mode="sequence" staggerMs={70} maxSlots={3}>
           <RevealItem className={styles.summaryEyebrow}>TREINO FINALIZADO</RevealItem>
-          <RevealItem><h1>{execution.plan.name}</h1></RevealItem>
-          <RevealItem><p>Um registro real do que você fez, sem estimar cargas que não informou.</p></RevealItem>
+          {presentation === "page" && <RevealItem><h1>{execution.plan.name}</h1></RevealItem>}
           <RevealItem className={styles.volumeFeature}>
             <span className={styles.volumeIcon}><FaDumbbell aria-hidden="true" /></span>
-            <span><small>VOLUME REGISTRADO</small><strong>{volumeKg.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kg</strong></span>
+            <span><small>VOLUME REGISTRADO</small><strong>{volumeKg.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kg·rep</strong></span>
           </RevealItem>
           {volumeKg > 0 && (
             <RevealItem className={styles.equivalence}>
               <span className={styles.equivalenceIcon}>
                 {equivalent.kind === "whale" ? <WhaleIcon aria-hidden="true" /> : equivalent.kind === "plane" ? <FaPlane aria-hidden="true" /> : <FaCarSide aria-hidden="true" />}
               </span>
-              <span><small>ISSO EQUIVALE A APROXIMADAMENTE</small><strong>{equivalent.label}</strong><em>{equivalent.note}</em></span>
+              <span><small>EQUIVALÊNCIA APROXIMADA</small><strong>{equivalent.label}</strong><em>{equivalent.note}</em></span>
             </RevealItem>
           )}
         </RevealGroup>
       </section>
 
       <section className={styles.summaryStats} aria-label="Resumo da sessão">
-        <RevealGroup mode="viewport" staggerMs={60} maxSlots={4}>
+        <RevealGroup mode="viewport" staggerMs={45} maxSlots={4}>
           <RevealItem className={styles.summaryStat}><span>SESSÃO</span><strong>{formatExecutionDuration(sessionSeconds)}</strong><small><FaClock aria-hidden="true" /> tempo total</small></RevealItem>
           <RevealItem className={styles.summaryStat}><span>EXECUÇÃO</span><strong>{formatExecutionDuration(workSeconds)}</strong><small>tempo entre séries</small></RevealItem>
           <RevealItem className={styles.summaryStat}><span>DESCANSO</span><strong>{formatExecutionDuration(restSeconds)}</strong><small>tempo cronometrado</small></RevealItem>
@@ -121,57 +177,78 @@ export function WorkoutExecutionSummary({ execution, onBack, onUpdate }: {
         </RevealGroup>
       </section>
 
-      <RevealItem as="section" className={styles.summaryExerciseList} ariaLabelledBy="summary-sets-heading">
+      <section className={styles.summaryExerciseList} aria-labelledby="summary-sets-heading">
         <div className={styles.sectionHeading}>
-          <div><span className={styles.sectionEyebrow}>CADERNO DE TREINO</span><h2 id="summary-sets-heading">Séries registradas</h2></div>
+          <div><span className={styles.sectionEyebrow}>CADERNO DE TREINO</span><h2 id="summary-sets-heading">Exercícios e séries</h2></div>
         </div>
-        {execution.sets.length ? (
-          <ul>
-            <RevealGroup mode="viewport" staggerMs={35} maxSlots={5}>
-            {execution.sets.map((set) => (
-              <RevealItem as="li" key={set.id}>
-                <div className={styles.summarySetRow}>
-                  <span><strong>{set.exerciseName}</strong><small>{set.blockKind === "free" ? "Série livre" : `Série ${set.ordinal} · ${set.blockKind === "warmup" ? "aquecimento" : set.blockKind === "execution" ? "execução" : "trabalho"}`}</small></span>
-                  <span><strong>{set.completedAt ? `${set.repetitions} reps` : "Não concluída"}</strong><small>{set.loadKg === null ? "Carga não informada" : `${set.loadKg} kg`}</small></span>
-                  {set.completedAt && (
-                    <Button variant="ghost" size="icon-sm" aria-label={`Corrigir série ${set.ordinal} de ${set.exerciseName}`} onClick={() => beginEdit(set.id, set.repetitions, set.loadKg)}>
-                      <FaPenToSquare aria-hidden="true" />
-                    </Button>
-                  )}
+        {exerciseGroups.length ? (
+          <Accordion multiple defaultValue={[]} className={styles.summaryExerciseAccordion}>
+            {exerciseGroups.map((group) => (
+              <AccordionItem key={group.id} value={group.id} className={styles.summaryExerciseItem}>
+                <div className={styles.summaryExerciseTriggerRow}>
+                  <WorkoutMediaDialog media={group.media} title={group.name} className={styles.summaryExerciseMedia} />
+                  <AccordionTrigger headingLevel="h3" indicator="rotate" className={styles.summaryExerciseTrigger}>
+                    <span className={styles.summaryExerciseTitle}><strong>{group.name}</strong><small>{group.sets.length} {group.sets.length === 1 ? "série registrada" : "séries registradas"}</small></span>
+                  </AccordionTrigger>
                 </div>
-                {editingSetId === set.id && (
-                  <div className={styles.summarySetEditor}>
-                    <label htmlFor={`edit-reps-${set.id}`}>Repetições</label>
-                    <InputGroup>
-                      <InputGroupAddon aria-hidden="true"><FaRepeat /></InputGroupAddon>
-                      <InputGroupInput id={`edit-reps-${set.id}`} type="number" min={0} max={1000} step={1} value={editRepetitions} onChange={(event) => setEditRepetitions(event.target.value)} />
-                    </InputGroup>
-                    <label htmlFor={`edit-load-${set.id}`}>Carga externa · kg</label>
-                    <InputGroup>
-                      <InputGroupAddon aria-hidden="true"><FaDumbbell aria-hidden="true" /></InputGroupAddon>
-                      <InputGroupInput id={`edit-load-${set.id}`} type="number" min={0} max={10000} step="0.5" placeholder="Sem carga" value={editLoadKg} onChange={(event) => setEditLoadKg(event.target.value)} />
-                    </InputGroup>
-                    <div className={styles.summaryEditActions}>
-                      <Button onClick={() => void saveEdit()} disabled={savingEdit}><FaCheck aria-hidden="true" /> {savingEdit ? "Salvando…" : "Salvar correção"}</Button>
-                      <Button variant="ghost" onClick={() => setEditingSetId(null)} disabled={savingEdit}><FaXmark aria-hidden="true" /> Cancelar</Button>
-                    </div>
-                    {editMessage && <p className={styles.inlineMessage} role="status">{editMessage}</p>}
+                <AccordionContent className={styles.summaryExerciseContent}>
+                  <div className={styles.summarySetList}>
+                    {group.sets.map((set, index) => (
+                      <div className={styles.summarySetItem} key={set.id}>
+                        <div className={styles.summarySetRow}>
+                          <span className={styles.summarySetNumber}>{String(index + 1).padStart(2, "0")}</span>
+                          <span className={styles.summarySetDescription}>
+                            <strong>Série {index + 1}</strong>
+                            <small>{blockLabel(set)}</small>
+                          </span>
+                          <span className={styles.summarySetValue}>
+                            <strong>{set.completedAt ? `${set.repetitions} reps` : "Não concluída"}</strong>
+                            <small>{set.loadKg === null ? "Carga não informada" : `${set.loadKg} kg`}</small>
+                          </span>
+                          {set.completedAt && (
+                            <Button variant="ghost" size="icon-sm" aria-label={`Corrigir série ${index + 1} de ${group.name}`} onClick={() => beginEdit(set.id, set.repetitions, set.loadKg)}>
+                              <FaPenToSquare aria-hidden="true" />
+                            </Button>
+                          )}
+                        </div>
+                        {editingSetId === set.id && (
+                          <div className={styles.summarySetEditor}>
+                            <label htmlFor={`edit-reps-${set.id}`}>Repetições</label>
+                            <InputGroup>
+                              <InputGroupAddon aria-hidden="true"><FaRepeat /></InputGroupAddon>
+                              <InputGroupInput id={`edit-reps-${set.id}`} type="number" min={0} max={1000} step={1} value={editRepetitions} onChange={(event) => setEditRepetitions(event.target.value)} />
+                            </InputGroup>
+                            <label htmlFor={`edit-load-${set.id}`}>Carga externa · kg</label>
+                            <InputGroup>
+                              <InputGroupAddon aria-hidden="true"><FaDumbbell aria-hidden="true" /></InputGroupAddon>
+                              <InputGroupInput id={`edit-load-${set.id}`} type="number" min={0} max={10000} step="0.5" placeholder="Sem carga" value={editLoadKg} onChange={(event) => setEditLoadKg(event.target.value)} />
+                            </InputGroup>
+                            <div className={styles.summaryEditActions}>
+                              <Button onClick={() => void saveEdit()} disabled={savingEdit}><FaCheck aria-hidden="true" /> {savingEdit ? "Salvando…" : "Salvar correção"}</Button>
+                              <Button variant="ghost" onClick={() => setEditingSetId(null)} disabled={savingEdit}><FaXmark aria-hidden="true" /> Cancelar</Button>
+                            </div>
+                            {editMessage && <p className={styles.inlineMessage} role="alert">{editMessage}</p>}
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                )}
-              </RevealItem>
+                </AccordionContent>
+              </AccordionItem>
             ))}
-            </RevealGroup>
-          </ul>
+          </Accordion>
         ) : (
           <p className={styles.historyEmpty}>Nenhuma série foi registrada nesta sessão.</p>
         )}
-      </RevealItem>
+      </section>
 
-      <RevealItem className={styles.summaryActions}>
-        {onBack ? <Button onClick={onBack}>Voltar para treinar</Button> : <Button render={<Link href="/training" />}>Voltar para treinar</Button>}
-        <Button variant="outline" render={<Link href="/workouts" />}>Ver planos</Button>
-      </RevealItem>
-    </main>
+      {presentation === "page" && (
+        <RevealItem className={styles.summaryActions}>
+          {onBack ? <Button onClick={onBack}>Voltar para treinar</Button> : <Button render={<Link href="/training" />}>Voltar para treinar</Button>}
+          <Button variant="outline" render={<Link href="/workouts" />}>Ver planos</Button>
+        </RevealItem>
+      )}
+    </SummaryRoot>
   )
 }
 
