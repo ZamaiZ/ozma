@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { FaArrowRight, FaBell, FaClock, FaDumbbell, FaPlay, FaVolumeHigh } from "react-icons/fa6"
+import { FaArrowRight, FaClock, FaDumbbell, FaPlay } from "react-icons/fa6"
 import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
 import type { WorkoutExecution } from "../../application/contracts/execution"
@@ -10,16 +10,7 @@ import type { WorkoutLibraryItem } from "../../application/contracts/workout"
 import { WorkoutError } from "../../application/errors"
 import { useWorkoutExecutionApi } from "../context/execution-api-context"
 import { useWorkoutApi } from "../context/workout-api-context"
-import {
-  enableWorkoutPush,
-  prepareWorkoutPush,
-  removeStaleWorkoutPush,
-  showLocalWorkoutNotificationTest,
-  WorkoutPushSetupError,
-  type PreparedWorkoutPush,
-  type WorkoutPushSetupStage,
-} from "../../infrastructure/http/push-client"
-import { testWorkoutAlarmAudio, unlockWorkoutAlarmAudio } from "../workout-alarm-audio"
+import { unlockWorkoutAlarmAudio } from "../workout-alarm-audio"
 import { WorkoutOrbArtwork } from "./workout-orb-artwork"
 import { WorkoutExecutionScreen } from "./workout-execution-screen"
 import styles from "../styles/training.module.css"
@@ -30,25 +21,6 @@ function formatDate(value: string) {
   }).format(new Date(value))
 }
 
-const pushStageLabel: Record<WorkoutPushSetupStage, string> = {
-  support: "Suporte do navegador",
-  "secure-context": "Conexão segura",
-  permission: "Permissão de notificações",
-  "public-key": "Chave pública do servidor",
-  "service-worker": "Service Worker",
-  subscription: "Inscrição do dispositivo",
-  server: "Gravação no servidor",
-  "local-test": "Teste local",
-}
-
-function pushFailureMessage(cause: unknown) {
-  return cause instanceof WorkoutPushSetupError
-    ? `${pushStageLabel[cause.stage]}: ${cause.message}`
-    : cause instanceof Error
-      ? cause.message
-      : "Não foi possível preparar os alarmes neste dispositivo."
-}
-
 export function TrainingWorkspace() {
   const workoutApi = useWorkoutApi()
   const executionApi = useWorkoutExecutionApi()
@@ -57,37 +29,9 @@ export function TrainingWorkspace() {
   const [loading, setLoading] = useState(true)
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [pushMessage, setPushMessage] = useState<string | null>(null)
-  const [pushError, setPushError] = useState<string | null>(null)
-  const [pushPreparation, setPushPreparation] = useState<PreparedWorkoutPush | null>(null)
-  const [pushPreparing, setPushPreparing] = useState(true)
-  const [pushRegistered, setPushRegistered] = useState(false)
-  const [pushBusy, setPushBusy] = useState(false)
-  const [pushTestBusy, setPushTestBusy] = useState(false)
-  const [pushSoundBusy, setPushSoundBusy] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const startPending = useRef(false)
-
-  useEffect(() => {
-    let active = true
-    void prepareWorkoutPush().then((prepared) => {
-      if (active) {
-        setPushPreparation(prepared)
-        setPushError(prepared.permission === "denied"
-          ? pushFailureMessage(new WorkoutPushSetupError(
-              "permission",
-              "As notificações estão bloqueadas. Libere-as nas configurações do navegador ou do aparelho e recarregue o app."
-            ))
-          : null)
-      }
-    }).catch((cause: unknown) => {
-      if (active) setPushError(pushFailureMessage(cause))
-    }).finally(() => {
-      if (active) setPushPreparing(false)
-    })
-    return () => { active = false }
-  }, [])
 
   const refresh = useCallback(async () => {
     const syncState = await executionApi.sync()
@@ -158,87 +102,6 @@ export function TrainingWorkspace() {
   if (selectedSessionId)
     return <WorkoutExecutionScreen sessionId={selectedSessionId} onBack={() => setSelectedSessionId(null)} />
 
-  async function enableAlarms() {
-    setPushBusy(true)
-    setPushMessage(null)
-    setPushError(null)
-    try {
-      if (!pushPreparation) {
-        setPushPreparing(true)
-        const prepared = await prepareWorkoutPush()
-        setPushPreparation(prepared)
-        if (prepared.permission === "denied") {
-          setPushError(pushFailureMessage(new WorkoutPushSetupError(
-            "permission",
-            "As notificações estão bloqueadas. Libere-as nas configurações do navegador ou do aparelho e recarregue o app."
-          )))
-        } else {
-          setPushMessage("Configuração pronta. Toque novamente para ativar as notificações.")
-        }
-        return
-      }
-      if (pushPreparation.needsRenewal) {
-        await removeStaleWorkoutPush(pushPreparation)
-        const prepared = await prepareWorkoutPush()
-        setPushPreparation(prepared)
-        setPushRegistered(false)
-        setPushMessage("A inscrição antiga foi removida. Toque novamente para criar uma inscrição atualizada.")
-        return
-      }
-      if (pushPreparation.permission === "denied" || Notification.permission === "denied")
-        throw new WorkoutPushSetupError(
-          "permission",
-          "As notificações estão bloqueadas. Libere-as nas permissões do navegador ou do aparelho e tente novamente."
-        )
-
-      const enablingPush = enableWorkoutPush(pushPreparation)
-      unlockWorkoutAlarmAudio()
-      await enablingPush
-      setPushRegistered(true)
-      setPushMessage("Inscrição salva na sua conta. O teste abaixo verifica a notificação local neste dispositivo.")
-    } catch (cause) {
-      if (cause instanceof WorkoutPushSetupError
-        && cause.stage === "permission"
-        && typeof Notification !== "undefined"
-        && Notification.permission === "denied"
-        && pushPreparation)
-        setPushPreparation({ ...pushPreparation, permission: "denied" })
-      setPushError(pushFailureMessage(cause))
-    } finally {
-      setPushBusy(false)
-      setPushPreparing(false)
-    }
-  }
-
-  async function testLocalAlarm() {
-    if (!pushPreparation) return
-    setPushTestBusy(true)
-    setPushMessage(null)
-    setPushError(null)
-    try {
-      await showLocalWorkoutNotificationTest(pushPreparation)
-      setPushMessage("Notificação local exibida. O som depende das configurações deste aparelho.")
-    } catch (cause) {
-      setPushError(pushFailureMessage(cause))
-    } finally {
-      setPushTestBusy(false)
-    }
-  }
-
-  async function testAlarmSound() {
-    setPushSoundBusy(true)
-    setPushMessage(null)
-    setPushError(null)
-    try {
-      const played = await testWorkoutAlarmAudio()
-      setPushMessage(played
-        ? "Som de teste tocado neste dispositivo. Com a tela suspensa, o som segue as configurações do sistema."
-        : "O navegador bloqueou o áudio. Toque novamente com o aparelho desbloqueado e confira o volume de mídia.")
-    } finally {
-      setPushSoundBusy(false)
-    }
-  }
-
   return (
     <main className={styles.page}>
       <div className={styles.ambientGlow} aria-hidden="true" />
@@ -246,8 +109,8 @@ export function TrainingWorkspace() {
         <RevealGroup mode="sequence" staggerMs={75} maxSlots={3}>
           <RevealItem className={styles.heroCopy}>
             <span className={styles.kicker}><FaDumbbell aria-hidden="true" /> EXECUÇÃO</span>
-            <h1>Treinar, no seu ritmo.</h1>
-            <p>O plano orienta a sequência. Você registra o que realmente fez, série por série.</p>
+            <h1>Treinar</h1>
+            <p>Registre os exercícios e as séries realizados.</p>
           </RevealItem>
           <RevealItem className={styles.heroOrb} ariaHidden>
             <WorkoutOrbArtwork variant="training" />
@@ -310,8 +173,8 @@ export function TrainingWorkspace() {
           ) : (
             <RevealItem key="plans-empty" className={styles.emptyCard}>
               <div className={styles.emptyIcon}><FaDumbbell aria-hidden="true" /></div>
-              <h3>Crie um plano para começar</h3>
-              <p>As execuções sempre partem de um plano salvo. Exercícios sem blocos podem ser registrados como séries livres.</p>
+              <h3>Nenhum plano disponível</h3>
+              <p>Crie um plano para iniciar uma execução.</p>
               <Button render={<Link href="/workouts/new" />}>Montar primeiro plano</Button>
             </RevealItem>
           )}
@@ -320,36 +183,6 @@ export function TrainingWorkspace() {
 
       <section className={styles.bottomGrid}>
         <RevealGroup mode="viewport" staggerMs={60} maxSlots={2}>
-        <RevealItem className={styles.alarmCard}>
-          <div className={styles.alarmIcon}><FaBell aria-hidden="true" /></div>
-          <div className={styles.alarmCopy}>
-            <span className={styles.sectionEyebrow}>TELA BLOQUEADA</span>
-            <h2>Receba o alarme do descanso</h2>
-            <p>Com a tela suspensa, o servidor agenda o aviso pelo horário salvo. Volume, foco e som da notificação seguem as configurações do aparelho.</p>
-            {pushMessage && <p className={styles.inlineMessage} role="status">{pushMessage}</p>}
-            {pushError && <p className={styles.pushError} role="alert">{pushError}</p>}
-          </div>
-          <div className={styles.alarmActions}>
-            <Button
-              variant="outline"
-              onClick={() => void enableAlarms()}
-              disabled={pushBusy || pushPreparing || pushPreparation?.permission === "denied"}
-            >
-              {pushBusy ? "Ativando…" : pushPreparing ? "Preparando…" : pushPreparation?.permission === "denied" ? "Permissão bloqueada" : pushError && !pushPreparation ? "Tentar novamente" : pushPreparation?.needsRenewal ? "Renovar inscrição" : pushRegistered ? "Alarmes ativados" : pushPreparation?.localSubscription ? "Sincronizar inscrição" : "Ativar alarmes"}
-            </Button>
-            <Button variant="ghost" onClick={() => void testAlarmSound()} disabled={pushSoundBusy}>
-              <FaVolumeHigh aria-hidden="true" />
-              {pushSoundBusy ? "Testando som…" : "Testar som neste aparelho"}
-            </Button>
-            {pushPreparation && pushPreparation.permission === "granted" && (
-              <Button variant="ghost" onClick={() => void testLocalAlarm()} disabled={pushTestBusy || pushPreparing}>
-                <FaBell aria-hidden="true" />
-                {pushTestBusy ? "Enviando…" : "Testar notificação local"}
-              </Button>
-            )}
-          </div>
-        </RevealItem>
-
         <RevealItem className={styles.historyCard}>
           <div className={styles.sectionHeadingCompact}>
             <div>

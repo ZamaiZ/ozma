@@ -11,7 +11,7 @@ import { getAuthService } from "@/app/_composition/auth"
 
 export const metadata: Metadata = {
   title: "Criar conta | Ozma",
-  description: "Crie seu espaço pessoal na Ozma.",
+  description: "Crie uma conta para acessar a Ozma.",
 }
 
 export default async function RegisterPage() {
@@ -21,9 +21,9 @@ export default async function RegisterPage() {
   return (
     <AuthShell>
       <AuthIntro
-        eyebrow="COMECE PELO SEU RITMO"
-        title="Um espaço que começa com você."
-        description="Crie sua conta e prepare o terreno para a sua próxima etapa."
+        eyebrow="CRIAR CONTA"
+        title="Crie sua conta"
+        description="Cadastre-se para acessar seus treinos."
       />
       <RegisterForm />
       <p className="auth-switch">

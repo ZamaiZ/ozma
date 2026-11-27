@@ -95,9 +95,7 @@
 }
 
 .resumeCard,
-.alarmCard,
 .historyCard,
-.exerciseChooser,
 .prescriptionPanel,
 .setPanel,
 .setHistory,
@@ -122,12 +120,10 @@
 }
 
 .resumeIcon,
-.alarmIcon,
 .planIcon,
 .emptyIcon,
 .volumeIcon,
-.equivalenceIcon,
-.startSetNumber {
+.equivalenceIcon {
   display: grid;
   flex: 0 0 auto;
   width: 46px;
@@ -199,17 +195,8 @@
 .emptyCard p,.stateCard p { max-width: 470px; margin: 0 0 16px; color: var(--muted-foreground); font-size: 0.78rem; line-height: 1.6; }
 .emptyCard button,.stateCard button { min-height: 43px; }
 
-.bottomGrid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 14px; }
-.alarmCard,.historyCard { padding: 22px; }
-.alarmCard { display: flex; align-items: flex-start; gap: 14px; }
-.alarmIcon { width: 40px; height: 40px; border-radius: 13px; }
-.alarmCopy { min-width: 0; flex: 1; }
-.alarmCopy h2 { margin: 5px 0 7px; font-size: 1rem; font-weight: 620; letter-spacing: -0.04em; }
-.alarmCopy > p { margin: 0; color: var(--muted-foreground); font-size: 0.72rem; line-height: 1.55; }
-.alarmCard > button { min-height: 40px; align-self: center; white-space: nowrap; }
-.alarmActions { display: grid; min-width: 180px; gap: 5px; align-self: center; }
-.alarmActions button { min-height: 40px; white-space: nowrap; }
-.pushError { margin-top: 9px !important; color: var(--destructive, #dc2626) !important; }
+.bottomGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.historyCard { padding: 22px; }
 .inlineMessage { margin-top: 9px !important; color: var(--primary) !important; }
 .sectionHeadingCompact > svg { color: var(--primary); }
 .historyList,.summaryExerciseList ul { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
@@ -226,7 +213,7 @@
 .syncBanner { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); background: color-mix(in srgb, var(--primary) 7%, var(--card)); }
 .skeleton { min-height: 238px; border: 1px solid var(--border); border-radius: 21px; background: linear-gradient(110deg, color-mix(in srgb, var(--card) 90%, transparent) 35%, color-mix(in srgb, var(--primary) 8%, var(--card)) 50%, color-mix(in srgb, var(--card) 90%, transparent) 65%); background-size: 220% 100%; animation: shimmer 1.8s ease-in-out infinite; }
 
-.executionPage { width: min(850px, 100%); gap: 16px; }
+.executionPage { width: min(850px, 100%); gap: 16px; padding-bottom: 90px; }
 .executionHeader { display: grid; gap: 13px; border: 1px solid var(--border); border-radius: 22px; background: color-mix(in srgb, var(--card) 94%, transparent); padding: 18px 20px; }
 .backLink { display: inline-flex; width: fit-content; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: 0.73rem; text-decoration: none; transition: color 150ms ease; }
 .backLink:hover { color: var(--primary); }
@@ -238,59 +225,64 @@
 .sessionMetrics { display: flex; gap: clamp(12px, 5vw, 30px); border-top: 1px solid var(--border); padding-top: 12px; color: var(--muted-foreground); font-size: 0.7rem; }
 .sessionMetrics strong { color: var(--foreground); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
 
-.exerciseChooser,.prescriptionPanel,.setPanel,.setHistory { padding: 18px; }
-.exerciseChooser { display: grid; gap: 10px; }
+.prescriptionPanel,.setPanel,.setHistory { padding: 18px; }
+.executionTabsWrap { min-width: 0; }
+.executionTabs[data-slot="tabs"] { gap: 13px; }
+.executionTabsList[data-slot="tabs-list"] { display: grid; width: 100%; height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 15px; background: color-mix(in srgb, var(--card) 92%, transparent); padding: 4px; }
+.executionTabsList > button { min-height: 46px; gap: 8px; font-size: 0.75rem; }
+.executionTabsList > button > svg { width: 14px; color: var(--primary); }
+.tabCount { display: inline-grid; min-width: 22px; height: 22px; place-items: center; border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); padding: 0 6px; font-size: 0.65rem; font-variant-numeric: tabular-nums; }
+.executionTabContent[data-slot="tabs-content"]:not([data-ending-style]) { display: grid; min-width: 0; gap: 14px; }
+.exerciseCurrent { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-items: center; gap: 17px; border: 1px solid var(--border); border-radius: 22px; background: color-mix(in srgb, var(--card) 94%, transparent); box-shadow: 0 13px 40px color-mix(in srgb, black 5%, transparent), inset 0 1px 0 color-mix(in srgb, white 30%, transparent); padding: 18px; }
+.executionMedia { width: 118px !important; height: 118px !important; border-radius: 18px !important; }
+.exerciseCurrentCopy { display: grid; min-width: 0; gap: 7px; }
+.exerciseCurrentCopy h2 { overflow: hidden; margin: 0; font-size: clamp(1.08rem, 3vw, 1.5rem); font-weight: 650; letter-spacing: -0.045em; text-overflow: ellipsis; }
+.exerciseCurrentCopy > p { margin: -3px 0 2px; color: var(--muted-foreground); font-size: 0.72rem; }
 .exerciseChooserHeading { display: flex; justify-content: space-between; color: var(--muted-foreground); font-size: 0.68rem; }
 .exerciseSelectWrap { display: grid; grid-template-columns: 23px minmax(0, 1fr) 16px; align-items: center; gap: 10px; }
 .exerciseSelectWrap > svg:first-child { color: var(--primary); }
 .exerciseSelectWrap > svg:last-child { width: 11px; color: var(--muted-foreground); pointer-events: none; }
 .exerciseSelectWrap select,.blockSelect { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 12px; appearance: none; background: var(--background); color: var(--foreground); padding: 0 12px; font: inherit; font-size: 0.84rem; }
-.exerciseChooser p { margin: 0; color: var(--muted-foreground); font-size: 0.67rem; }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .sectionHeadingCompact { align-items: center; }
 .sectionHeadingCompact h2 { font-size: 1.03rem; }
 .sectionHeadingCompact > span { color: var(--muted-foreground); font-size: 0.65rem; }
-.prescriptionPanel { display: grid; gap: 11px; }
+.prescriptionPanel { display: grid; gap: 12px; }
 .blockSelectLabel,.fieldLabel { color: var(--muted-foreground); font-size: 0.68rem; font-weight: 600; }
 .blockSelect { min-height: 42px; }
-.prescriptionChip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.prescriptionChip > span { display: inline-flex; min-height: 28px; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--background) 70%, var(--card)); color: var(--muted-foreground); padding: 0 9px; font-size: 0.64rem; }
-.prescriptionChip > span:first-child { color: var(--foreground); font-weight: 620; }
-.prescriptionChip svg { width: 10px; }
-.kindWarmup svg { color: #d99035; }
-.kindExecution svg { color: #4996d5; }
-.kindWorking svg { color: var(--primary); }
+.prescriptionList { display: grid; gap: 8px; }
+.prescriptionRow { display: grid; grid-template-columns: minmax(120px, 1.4fr) repeat(3, minmax(58px, 0.6fr)); align-items: center; gap: 8px; border-top: 1px solid var(--border); padding: 11px 0 3px; }
+.prescriptionKind { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 650; }
+.prescriptionKind svg { width: 13px; color: var(--primary); }
+.prescriptionRow > span:not(:first-child) { display: grid; gap: 2px; text-align: center; }
+.prescriptionRow strong { font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.prescriptionRow small { color: var(--muted-foreground); font-size: 0.59rem; }
+.blockSelection { display: grid; gap: 6px; }
+.selectedBlockLabel { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; color: var(--muted-foreground); font-size: 0.7rem; }
+.selectedBlockLabel strong { border-radius: 999px; background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--foreground); padding: 5px 8px; font-size: 0.67rem; font-variant-numeric: tabular-nums; }
 .freeSetNotice { display: flex; align-items: center; gap: 12px; border: 1px dashed color-mix(in srgb, var(--primary) 40%, var(--border)); border-radius: 17px; background: color-mix(in srgb, var(--primary) 5%, var(--card)); padding: 14px; }
 .freeSetNotice > span { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
 .freeSetNotice div { display: grid; gap: 3px; }
 .freeSetNotice strong { font-size: 0.78rem; }
 .freeSetNotice small { color: var(--muted-foreground); font-size: 0.66rem; }
 
-.setPanel { display: grid; gap: 15px; border-color: color-mix(in srgb, var(--primary) 25%, var(--border)); }
+.setPanel { display: grid; gap: 15px; border-color: color-mix(in srgb, var(--primary) 25%, var(--border)); box-shadow: 0 16px 42px color-mix(in srgb, var(--primary) 7%, transparent), inset 0 1px 0 color-mix(in srgb, white 30%, transparent); }
 .activeDot { border-radius: 999px; background: color-mix(in srgb, var(--primary) 13%, var(--card)); color: var(--primary) !important; padding: 5px 8px; font-size: 0.57rem !important; font-weight: 750; letter-spacing: 0.09em; }
-.setFields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+.setFields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.setField { display: grid; align-content: start; gap: 6px; }
 .setFields :global([data-slot="input-group"]) { min-height: 43px; border-radius: 12px; }
 .setFields :global([data-slot="input-group-addon"]) { color: var(--primary); }
 .setFields :global(input) { font-size: 0.84rem; font-variant-numeric: tabular-nums; }
 .activeSetActions { display: flex; flex-wrap: wrap; gap: 9px; }
 .activeSetActions button { min-height: 46px; flex: 1 1 180px; border-radius: 13px; }
 .activeSetActions button svg { width: 13px; }
-.smallNote { margin: -4px 0 0; color: var(--muted-foreground); font-size: 0.64rem; line-height: 1.5; }
-.startSetIntro { display: flex; align-items: center; gap: 12px; border-radius: 15px; background: color-mix(in srgb, var(--background) 75%, var(--card)); padding: 13px; }
-.startSetNumber { width: 38px; height: 38px; border-radius: 12px; }
-.startSetNumber svg { width: 12px; }
-.startSetIntro div:last-child { display: grid; gap: 4px; }
-.startSetIntro strong { font-size: 0.8rem; }
-.startSetIntro span { color: var(--muted-foreground); font-size: 0.66rem; }
 .beginSetButton { min-height: 54px; border-radius: 15px; font-size: 0.88rem; }
 .beginSetButton svg { width: 13px; }
-.restShort { color: var(--muted-foreground); text-align: center; font-size: 0.65rem; }
 .restTimer { display: grid; justify-items: center; gap: 7px; text-align: center; padding: 6px 0 2px; }
 .restTimerRing { display: grid; width: 54px; height: 54px; place-items: center; border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border)); border-radius: 50%; background: color-mix(in srgb, var(--primary) 9%, var(--card)); color: var(--primary); animation: timerPulse 1.8s ease-in-out infinite; }
 .restTimerRing svg { width: 21px; }
 .timerCaption { margin-top: 2px; color: var(--primary); font-size: 0.6rem; font-weight: 750; letter-spacing: 0.15em; }
 .restTimer > strong { font-size: clamp(2.8rem, 12vw, 4rem); font-variant-numeric: tabular-nums; font-weight: 650; letter-spacing: -0.07em; line-height: 1; }
-.restTimer p { margin: 0 0 5px; color: var(--muted-foreground); font-size: 0.68rem; }
 .restTimer button { min-height: 42px; }
 
 .setHistory { display: grid; gap: 5px; }
@@ -303,11 +295,8 @@
 .setHistoryName small,.setHistoryValue small { color: var(--muted-foreground); font-size: 0.6rem; }
 .setHistoryValue { justify-items: end; color: var(--primary); font-size: 0.7rem; font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
 .setHistoryValue small { font-weight: 400; }
-.finishWrap { display: grid; justify-items: center; gap: 7px; padding-top: 3px; }
-.finishWrap small { color: var(--muted-foreground); font-size: 0.62rem; }
-.finishButton { position: relative; min-height: 45px; overflow: hidden; border-radius: 13px; }
-.finishButton > span:last-child { position: relative; z-index: 1; }
-.holdProgress { position: absolute; inset: 0 auto 0 0; width: 100%; transform-origin: left center; background: color-mix(in srgb, var(--primary) 17%, transparent); pointer-events: none; }
+.finishDock { position: sticky; z-index: 20; bottom: 14px; display: flex; justify-content: flex-end; border: 1px solid color-mix(in srgb, var(--border) 85%, transparent); border-radius: 17px; background: color-mix(in srgb, var(--background) 82%, transparent); padding: 8px; box-shadow: 0 12px 36px color-mix(in srgb, var(--foreground) 12%, transparent); backdrop-filter: blur(18px); }
+.finishButton { min-width: 190px; min-height: 48px; border-radius: 12px; font-weight: 650; }
 
 .summaryHero { display: grid; align-content: start; gap: 13px; }
 .summaryHero h1 { margin: 0; font-size: clamp(2.25rem, 6vw, 4rem); }
@@ -355,7 +344,10 @@
 
 @media (max-width: 850px) {
   .planGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .bottomGrid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 767px) {
+  .finishDock { bottom: calc(102px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 760px) and (min-width: 621px) {
@@ -383,10 +375,6 @@
   .planGrid { grid-template-columns: 1fr; gap: 10px; }
   .planCard { min-height: 214px; padding: 17px; }
   .planCard h3 { margin-top: 16px; }
-  .alarmCard { flex-wrap: wrap; padding: 17px; }
-  .alarmCopy { flex-basis: calc(100% - 56px); }
-  .alarmActions { width: 100%; min-width: 0; }
-  .alarmActions button { width: 100%; justify-content: center; }
   .historyCard { padding: 17px; }
   .executionHeader { gap: 11px; border-radius: 18px; padding: 14px; }
   .executionTopline { align-items: flex-start; }
@@ -394,18 +382,30 @@
   .elapsedPill { min-height: 37px; gap: 6px; border-radius: 12px; padding-inline: 9px; font-size: 0.77rem; }
   .sessionMetrics { justify-content: space-between; gap: 6px; font-size: 0.61rem; }
   .sessionMetrics strong { font-size: 0.74rem; }
-  .exerciseChooser,.prescriptionPanel,.setPanel,.setHistory { border-radius: 18px; padding: 15px; }
-  .exerciseSelectWrap select { font-size: 0.75rem; }
+  .prescriptionPanel,.setPanel,.setHistory { border-radius: 18px; padding: 15px; }
+  .exerciseCurrent { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; border-radius: 18px; padding: 13px; }
+  .executionMedia { width: 88px !important; height: 88px !important; border-radius: 15px !important; }
+  .exerciseCurrentCopy { gap: 5px; }
+  .exerciseCurrentCopy h2 { font-size: 1rem; }
+  .exerciseSelectWrap { grid-template-columns: minmax(0, 1fr) 14px; gap: 7px; }
+  .exerciseSelectWrap > svg:first-child { display: none; }
+  .exerciseSelectWrap select { min-height: 40px; font-size: 0.72rem; }
+  .prescriptionRow { grid-template-columns: minmax(0, 1fr) repeat(3, minmax(42px, 0.45fr)); gap: 5px; }
+  .prescriptionKind { gap: 5px; font-size: 0.68rem; }
+  .prescriptionRow strong { font-size: 0.68rem; }
+  .prescriptionRow small { font-size: 0.54rem; }
   .sectionHeadingCompact { align-items: flex-start; flex-direction: column; gap: 7px; }
   .prescriptionPanel .sectionHeadingCompact { flex-direction: row; align-items: center; }
   .sectionHeadingCompact > span { text-align: right; }
-  .setFields { grid-template-columns: 1fr; gap: 5px; }
-  .setFields :global([data-slot="input-group"]) { margin-bottom: 6px; }
+  .setFields { grid-template-columns: 1fr; gap: 9px; }
+  .executionTabsList > button { min-height: 44px; gap: 6px; padding-inline: 5px; font-size: 0.68rem; }
+  .executionTabsList > button > svg { width: 12px; }
   .activeSetActions { display: grid; }
   .activeSetActions button { width: 100%; }
   .setHistoryRow { grid-template-columns: 30px minmax(0,1fr) auto; gap: 8px; }
   .setHistoryName strong { max-width: 54vw; }
   .setHistoryValue { font-size: 0.64rem; }
+  .finishDock { justify-content: stretch; }
   .finishButton { width: 100%; }
   .summaryHero { min-height: 350px; }
   .summaryStats { grid-template-columns: repeat(2,minmax(0,1fr)); }

@@ -17,7 +17,7 @@ export default function ForgotPasswordPage() {
     <AuthShell>
       <AuthIntro
         eyebrow="RECUPERAÇÃO DE CONTA"
-        title="Vamos ajudar você a voltar."
+        title="Recuperar senha"
         description="Informe o e-mail da sua conta para receber um link de redefinição."
       />
       <ForgotPasswordForm />

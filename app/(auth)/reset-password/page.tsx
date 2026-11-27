@@ -20,8 +20,8 @@ export default async function ResetPasswordPage() {
   return (
     <AuthShell>
       <AuthIntro
-        eyebrow="QUASE LÁ"
-        title="Escolha uma nova senha."
+        eyebrow="REDEFINIR SENHA"
+        title="Nova senha"
         description="Use uma senha segura que você ainda não utiliza em outro lugar."
       />
       <ResetPasswordForm />

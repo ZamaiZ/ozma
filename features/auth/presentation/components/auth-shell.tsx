@@ -72,7 +72,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
         <footer className="auth-stage__footer">
           <span>© {new Date().getFullYear()} Ozma</span>
-          <span>Um espaço só seu.</span>
         </footer>
       </section>
     </main>

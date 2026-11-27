@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import { FaArrowLeft, FaBell, FaCheck, FaChevronDown, FaClock, FaDumbbell, FaFireFlameCurved, FaPersonRunning, FaPlay, FaRepeat, FaStopwatch } from "react-icons/fa6"
+import { FaArrowLeft, FaCheck, FaChevronDown, FaClock, FaDumbbell, FaFireFlameCurved, FaPersonRunning, FaPlay, FaRepeat, FaStopwatch } from "react-icons/fa6"
 import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -17,12 +18,12 @@ import {
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import type { WorkoutExecution, WorkoutExecutionSet } from "../../application/contracts/execution"
 import { WorkoutError } from "../../application/errors"
-import { dismissLockScreenSetAction, dismissSessionNotifications, showLockScreenSetAction } from "../../infrastructure/http/push-client"
-import { createStableWorkoutOperationId } from "../../infrastructure/http/execution-client"
+import { dismissLockScreenSetAction, dismissSessionNotifications } from "../../infrastructure/http/push-client"
 import { readLocalCache, removeLocalCache, writeLocalCache } from "../../infrastructure/offline/local-store"
 import { useWorkoutExecutionApi } from "../context/execution-api-context"
 import { useWorkoutOwner } from "../context/workout-owner-context"
 import { closeWorkoutAlarmAudio, playWorkoutAlarmAudio, unlockWorkoutAlarmAudio } from "../workout-alarm-audio"
+import { WorkoutMediaDialog } from "./workout-media-dialog"
 import { WorkoutExecutionSummary } from "./workout-execution-summary"
 import styles from "../styles/training.module.css"
 
@@ -31,7 +32,8 @@ type ActiveSetDraft = {
   setId: string
   repetitions: string
   loadKg: string
-  restMinutes: string
+  restDuration: string
+  restMinutes?: string
 }
 
 const kindLabel = {
@@ -53,6 +55,24 @@ function formatClock(seconds: number) {
   const minutes = Math.floor(safeSeconds / 60)
   const remaining = safeSeconds % 60
   return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`
+}
+
+function formatRestSeconds(seconds: number) {
+  return formatClock(Math.max(0, Math.floor(seconds)))
+}
+
+function formatRestInput(value: string) {
+  const digits = value.replace(/\D/g, "").slice(-4).padStart(4, "0")
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`
+}
+
+function parseRestInput(value: string) {
+  const match = /^(\d{2}):(\d{2})$/.exec(value)
+  if (!match) return null
+  const minutes = Number(match[1])
+  const seconds = Number(match[2])
+  if (minutes > 60 || seconds > 59 || (minutes === 60 && seconds > 0)) return null
+  return minutes * 60 + seconds
 }
 
 function inputNumber(value: string) {
@@ -79,14 +99,10 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   const [selectedBlock, setSelectedBlock] = useState<SelectedBlock>("next")
   const [repetitions, setRepetitions] = useState("")
   const [loadKg, setLoadKg] = useState("")
-  const [restMinutes, setRestMinutes] = useState("2")
+  const [restDuration, setRestDuration] = useState("02:00")
   const [setDraftReady, setSetDraftReady] = useState(false)
-  const [lockScreenMessage, setLockScreenMessage] = useState<string | null>(null)
   const [finishOpen, setFinishOpen] = useState(false)
   const [finishPending, setFinishPending] = useState(false)
-  const [holdProgress, setHoldProgress] = useState(0)
-  const holdStartedAt = useRef<number | null>(null)
-  const holdTimer = useRef<number | null>(null)
   const alarmedDeadline = useRef<string | null>(null)
   const commandPending = useRef(false)
 
@@ -123,9 +139,8 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       }
     }
     const onWorkerResult = (event: Event) => {
-      const detail = (event as CustomEvent<{ sessionId?: string; ok?: boolean; message?: string }>).detail
+      const detail = (event as CustomEvent<{ sessionId?: string }>).detail
       if (detail?.sessionId !== sessionId) return
-      setLockScreenMessage(detail.message ?? (detail.ok ? "A ação da tela bloqueada foi salva." : "A ação está aguardando sincronização."))
       void refresh().catch(() => undefined)
     }
     window.addEventListener("ozma:workout-changed", onChanged)
@@ -161,7 +176,6 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   }, [execution?.startedAt, execution?.restEndsAt, execution?.status, execution])
 
   useEffect(() => () => {
-    if (holdTimer.current !== null) window.clearInterval(holdTimer.current)
     closeWorkoutAlarmAudio()
   }, [])
 
@@ -188,12 +202,15 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   const selectedPrescription = selectedBlockPosition === null
     ? null
     : currentExercise?.blocks[selectedBlockPosition - 1] ?? null
+  const isFreeSelected = selectedBlock === "free"
+    || !currentExercise?.blocks.length
+    || (selectedBlock === "next" && nextBlockPosition < 0)
   const selectedKind = selectedPrescription?.kind ?? "free"
   const restEndsAt = execution?.restEndsAt ? new Date(execution.restEndsAt).getTime() : null
   const remainingRest = restEndsAt ? Math.max(0, Math.ceil((restEndsAt - now) / 1000)) : 0
 
   useEffect(() => {
-    setRestMinutes(String(restDefault(selectedKind) / 60))
+    setRestDuration(formatRestSeconds(restDefault(selectedKind)))
   }, [selectedKind, currentExercise?.exerciseId])
 
   const hydratedSetId = useRef<string | null>(null)
@@ -212,7 +229,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       setId: activeSet.id,
       repetitions: String(activeSet.prescribedRepsMin ?? previous?.repetitions ?? 0),
       loadKg: previous?.loadKg === null || previous?.loadKg === undefined ? "" : String(previous.loadKg),
-      restMinutes: String(restDefault(activeSet.blockKind) / 60),
+      restDuration: formatRestSeconds(restDefault(activeSet.blockKind)),
     }
     let active = true
     void readLocalCache<ActiveSetDraft>(ownerId, "set-drafts", sessionId)
@@ -220,10 +237,15 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       .then((savedDraft) => {
         if (!active || hydratingSetId.current !== activeSet.id) return
         const draft = savedDraft?.setId === activeSet.id ? savedDraft : defaultDraft
+        const legacyRestSeconds = Number(draft.restMinutes) * 60
+        const restoredRestDuration = typeof draft.restDuration === "string"
+          ? draft.restDuration
+          : typeof draft.restMinutes === "string" && Number.isFinite(legacyRestSeconds)
+            ? formatRestSeconds(legacyRestSeconds)
+            : defaultDraft.restDuration
         setRepetitions(draft.repetitions)
         setLoadKg(draft.loadKg)
-        setRestMinutes(draft.restMinutes)
-        setLockScreenMessage(null)
+        setRestDuration(restoredRestDuration)
         hydratedSetId.current = activeSet.id
         hydratingSetId.current = null
         setSetDraftReady(true)
@@ -240,9 +262,9 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       setId: activeSet.id,
       repetitions,
       loadKg,
-      restMinutes,
+      restDuration,
     } satisfies ActiveSetDraft).catch(() => undefined)
-  }, [activeSet?.id, loadKg, ownerId, repetitions, restMinutes, sessionId])
+  }, [activeSet?.id, loadKg, ownerId, repetitions, restDuration, sessionId])
 
   async function applyCommand(command: Parameters<typeof api.command>[1]) {
     if (!execution || commandPending.current) return false
@@ -287,9 +309,9 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       setError("Informe a carga entre 0 e 10.000 kg ou deixe o campo vazio.")
       return
     }
-    const restValue = inputNumber(restMinutes)
-    if (restValue === null || restValue < 0 || restValue > 60) {
-      setError("Informe o descanso entre 0 e 60 minutos.")
+    const restSeconds = parseRestInput(restDuration)
+    if (restSeconds === null) {
+      setError("Informe o descanso em MM:SS, com segundos entre 00 e 59 e máximo de 60:00.")
       return
     }
     const saved = await applyCommand({
@@ -297,7 +319,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       setId: activeSet.id,
       repetitions: repsValue,
       loadKg: loadValue,
-      restSeconds: Math.round(restValue * 60),
+      restSeconds,
     })
     if (saved) {
       dismissLockScreenSetAction(activeSet.id)
@@ -318,69 +340,6 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
     }
   }
 
-  async function prepareLockScreenAction() {
-    if (!execution || !activeSet) return
-    const repsValue = inputNumber(repetitions)
-    const loadValue = inputNumber(loadKg)
-    const restValue = inputNumber(restMinutes)
-    if (repsValue === null || !Number.isInteger(repsValue) || restValue === null || repsValue < 0 || restValue < 0) {
-      setLockScreenMessage("Preencha repetições e descanso antes de preparar o botão.")
-      return
-    }
-    try {
-      await showLockScreenSetAction({
-        ownerId,
-        sessionId,
-        expectedRevision: execution.revision,
-        operationId: await createStableWorkoutOperationId(
-          `${ownerId}:${sessionId}:${execution.revision}:${JSON.stringify({
-            type: "complete_set",
-            setId: activeSet.id,
-            repetitions: repsValue,
-            loadKg: loadValue,
-            restSeconds: Math.round(restValue * 60),
-          })}`
-        ),
-        setId: activeSet.id,
-        repetitions: repsValue,
-        loadKg: loadValue,
-        restSeconds: Math.round(restValue * 60),
-        setLabel: `${activeSet.exerciseName} · série ${activeSet.ordinal}`,
-      })
-      setLockScreenMessage("Botão preparado. Na tela bloqueada, toque em “Terminar série” para registrar esses valores.")
-    } catch (cause) {
-      setLockScreenMessage(cause instanceof Error ? cause.message : "Não foi possível preparar a ação.")
-    }
-  }
-
-  function startHold() {
-    holdStartedAt.current = Date.now()
-    if (holdTimer.current !== null) window.clearInterval(holdTimer.current)
-    holdTimer.current = window.setInterval(() => {
-      const started = holdStartedAt.current
-      if (started === null) return
-      const progress = Math.min(1, (Date.now() - started) / 900)
-      setHoldProgress(progress)
-      if (progress >= 1) {
-        clearHold()
-        setFinishOpen(true)
-      }
-    }, 24)
-  }
-
-  function clearHold() {
-    holdStartedAt.current = null
-    if (holdTimer.current !== null) window.clearInterval(holdTimer.current)
-    holdTimer.current = null
-    setHoldProgress(0)
-  }
-
-  function endHold() {
-    const started = holdStartedAt.current
-    clearHold()
-    if (started !== null && Date.now() - started >= 900) setFinishOpen(true)
-  }
-
   if (loading) return <main className={styles.page}><div className={styles.loadingCard} role="status">Abrindo seu treino…</div></main>
   if (!execution) return (
     <main className={styles.page}>
@@ -399,178 +358,229 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
     <main className={`${styles.page} ${styles.executionPage}`}>
       <div className={styles.ambientGlow} aria-hidden="true" />
       <RevealGroup mode="viewport" staggerMs={55} maxSlots={3}>
-      <RevealItem key="execution-header" as="header" className={styles.executionHeader}>
-        {onBack ? (
-          <button type="button" className={styles.backLink} onClick={onBack}><FaArrowLeft aria-hidden="true" /> Treinos</button>
-        ) : (
-          <Link href="/training" className={styles.backLink}><FaArrowLeft aria-hidden="true" /> Treinos</Link>
-        )}
-        <div className={styles.executionTopline}>
-          <div><span className={styles.sectionEyebrow}>EM EXECUÇÃO</span><h1>{execution.plan.name}</h1></div>
-          <div className={styles.elapsedPill}><FaClock aria-hidden="true" /><span>{formatClock(elapsed)}</span></div>
-        </div>
-        <div className={styles.sessionMetrics}>
-          <span><strong>{completedSets.length}</strong> séries</span>
-          <span><strong>{totalRepetitions}</strong> reps</span>
-          <span><strong>{volumeKg.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</strong> kg·rep</span>
-        </div>
-      </RevealItem>
-
-      {syncMessage && <RevealItem key="execution-sync" delayMs={0} revealImmediately className={styles.syncBanner} role="status">{syncMessage}</RevealItem>}
-      {error && <RevealItem key="execution-error" delayMs={0} revealImmediately className={styles.errorBanner} role="alert">{error}</RevealItem>}
-
-      <RevealItem key="exercise-chooser" as="section" className={styles.exerciseChooser} ariaLabelledBy="exercise-now-heading">
-        <div className={styles.exerciseChooserHeading}>
-          <span className={styles.sectionEyebrow}>AGORA</span>
-          <span>{currentExercise ? `${currentExercise.position} de ${execution.plan.exercises.length}` : ""}</span>
-        </div>
-        <label id="exercise-now-heading" className={styles.visuallyHidden} htmlFor="active-exercise">Exercício atual</label>
-        <div className={styles.exerciseSelectWrap}>
-          <FaDumbbell aria-hidden="true" />
-          <select
-            id="active-exercise"
-            value={execution.currentExerciseId}
-            onChange={(event) => void applyCommand({ type: "select_exercise", exerciseId: event.target.value })}
-            disabled={Boolean(activeSet)}
-          >
-            {execution.plan.exercises.map((exercise, index) => (
-              <option key={exercise.exerciseId} value={exercise.exerciseId}>{String(index + 1).padStart(2, "0")} · {exercise.exercise.name}</option>
-            ))}
-          </select>
-          <FaChevronDown aria-hidden="true" />
-        </div>
-        {currentExercise && <p>{currentExercise.exercise.muscleGroupName} · {currentExercise.blocks.length ? `${currentExercise.blocks.length} bloco${currentExercise.blocks.length === 1 ? "" : "s"}` : "séries livres"}</p>}
-      </RevealItem>
-
-      {currentExercise?.blocks.length ? (
-        <RevealItem key="prescription-panel" as="section" className={styles.prescriptionPanel} ariaLabelledBy="prescription-heading">
-          <div className={styles.sectionHeadingCompact}>
-            <div><span className={styles.sectionEyebrow}>PRESCRIÇÃO</span><h2 id="prescription-heading">Próxima série</h2></div>
-            <span>{nextBlockPosition >= 0 ? "Sequência sugerida" : "Séries prescritas completas"}</span>
-          </div>
-          <label className={styles.blockSelectLabel} htmlFor="active-block">Bloco para registrar</label>
-          <select
-            id="active-block"
-            className={styles.blockSelect}
-            value={selectedBlock === "next" ? "next" : selectedBlock === "free" ? "free" : String(selectedBlock)}
-            onChange={(event) => setSelectedBlock(event.target.value === "next" ? "next" : event.target.value === "free" ? "free" : Number(event.target.value))}
-            disabled={Boolean(activeSet)}
-          >
-            <option value="next">{nextBlockPosition >= 0 ? `Próximo: ${kindLabel[currentExercise.blocks[nextBlockPosition].kind]}` : "Séries prescritas completas · livre sugerida"}</option>
-            {currentExercise.blocks.map((block, index) => {
-              const count = execution.sets.filter((set) => set.exerciseId === currentExercise.exerciseId && set.blockPosition === index + 1 && set.completedAt).length
-              return <option key={`${block.kind}-${index}`} value={String(index + 1)}>{kindLabel[block.kind]} · {count}/{block.setCount} séries · {block.repsMin}–{block.repsMax} reps</option>
-            })}
-            <option value="free">Série livre</option>
-          </select>
-          {selectedPrescription && (
-            <div className={styles.prescriptionChip}>
-              <span className={selectedPrescription.kind === "warmup" ? styles.kindWarmup : selectedPrescription.kind === "execution" ? styles.kindExecution : styles.kindWorking}>
-                {selectedPrescription.kind === "warmup" ? <FaFireFlameCurved aria-hidden="true" /> : selectedPrescription.kind === "execution" ? <FaPersonRunning aria-hidden="true" /> : <FaDumbbell aria-hidden="true" />}
-                {kindLabel[selectedPrescription.kind]}
-              </span>
-              <span>{selectedPrescription.setCount} séries previstas</span>
-              <span>{selectedPrescription.repsMin}–{selectedPrescription.repsMax} reps</span>
-              {selectedPrescription.rirTarget !== null && selectedPrescription.rirTarget !== undefined && <span>RIR {selectedPrescription.rirTarget}</span>}
-            </div>
+        <RevealItem key="execution-header" as="header" className={styles.executionHeader}>
+          {onBack ? (
+            <button type="button" className={styles.backLink} onClick={onBack}><FaArrowLeft aria-hidden="true" /> Treinos</button>
+          ) : (
+            <Link href="/training" className={styles.backLink}><FaArrowLeft aria-hidden="true" /> Treinos</Link>
           )}
-        </RevealItem>
-      ) : currentExercise && (
-        <RevealItem key="free-set-notice" as="section" className={styles.freeSetNotice}>
-          <span><FaDumbbell aria-hidden="true" /></span>
-          <div><strong>Séries livres</strong><small>Defina repetições, carga e descanso ao registrar cada série.</small></div>
-        </RevealItem>
-      )}
-
-      <RevealItem key="set-panel" as="section" className={styles.setPanel} ariaLabelledBy="set-heading">
-        <div className={styles.sectionHeadingCompact}>
-          <div><span className={styles.sectionEyebrow}>{activeSet ? "SÉRIE EM ANDAMENTO" : "REGISTRO RÁPIDO"}</span><h2 id="set-heading">{activeSet ? `Série ${activeSet.ordinal}` : "Registrar série"}</h2></div>
-          {activeSet && <span className={styles.activeDot}>ATIVA</span>}
-        </div>
-
-        {remainingRest > 0 && !activeSet ? (
-          <div className={styles.restTimer}>
-            <div className={styles.restTimerRing} aria-hidden="true"><FaStopwatch /></div>
-            <span className={styles.timerCaption}>DESCANSO</span>
-            <strong aria-live="polite">{formatClock(remainingRest)}</strong>
-            <p>O alarme usa o horário salvo e pode tocar com a tela bloqueada.</p>
-            <Button variant="outline" onClick={() => void applyCommand({ type: "acknowledge_rest" })}>Encerrar descanso</Button>
+          <div className={styles.executionTopline}>
+            <div><span className={styles.sectionEyebrow}>EM ANDAMENTO</span><h1>{execution.plan.name}</h1></div>
+            <div className={styles.elapsedPill}><FaClock aria-hidden="true" /><span>{formatClock(elapsed)}</span></div>
           </div>
-        ) : activeSet ? (
-          <>
-            <div className={styles.setFields}>
-              <label className={styles.fieldLabel} htmlFor="actual-reps">Repetições</label>
-              <InputGroup>
-                <InputGroupAddon aria-hidden="true"><FaRepeat /></InputGroupAddon>
-              <InputGroupInput id="actual-reps" type="number" min={0} max={1000} step={1} inputMode="numeric" value={repetitions} onChange={(event) => setRepetitions(event.target.value)} disabled={!setDraftReady} />
-              </InputGroup>
-              <label className={styles.fieldLabel} htmlFor="actual-load">Carga externa · kg</label>
-              <InputGroup>
-                <InputGroupAddon aria-hidden="true"><FaDumbbell /></InputGroupAddon>
-                <InputGroupInput id="actual-load" type="number" min={0} max={10000} step="0.5" inputMode="decimal" placeholder="Sem carga" value={loadKg} onChange={(event) => setLoadKg(event.target.value)} disabled={!setDraftReady} />
-              </InputGroup>
-              <label className={styles.fieldLabel} htmlFor="rest-duration">Descanso · minutos</label>
-              <InputGroup>
-                <InputGroupAddon aria-hidden="true"><FaStopwatch /></InputGroupAddon>
-                <InputGroupInput id="rest-duration" type="number" min={0} max={60} step="0.5" inputMode="decimal" value={restMinutes} onChange={(event) => setRestMinutes(event.target.value)} disabled={!setDraftReady} />
-              </InputGroup>
-            </div>
-            <div className={styles.activeSetActions}>
-              <Button onClick={() => void completeSet()} disabled={!setDraftReady}><FaCheck aria-hidden="true" /> Concluir série</Button>
-              <Button variant="outline" onClick={() => void prepareLockScreenAction()} disabled={!setDraftReady}><FaBell aria-hidden="true" /> Preparar botão de bloqueio</Button>
-            </div>
-            {lockScreenMessage && <p className={styles.inlineMessage} role="status">{lockScreenMessage}</p>}
-            <p className={styles.smallNote}>A ação da tela bloqueada usa os valores preparados acima. A carga não informada não entra no volume.</p>
-          </>
-        ) : (
-          <>
-            <div className={styles.startSetIntro}>
-              <div className={styles.startSetNumber}><FaPlay aria-hidden="true" /></div>
-              <div><strong>{selectedPrescription ? `${kindLabel[selectedPrescription.kind]} · ${selectedPrescription.repsMin}–${selectedPrescription.repsMax} repetições` : "Série livre"}</strong><span>{selectedPrescription ? `${selectedPrescription.setCount} série(s) previstas neste bloco` : "Sem prescrição fixa; registre o que fizer"}</span></div>
-            </div>
-            <Button className={styles.beginSetButton} onClick={() => void beginSet()} disabled={!currentExercise || Boolean(activeSet) || remainingRest > 0}>
-              <FaPlay aria-hidden="true" /> Iniciar série
-            </Button>
-            {remainingRest > 0 && <span className={styles.restShort}>Disponível em {formatClock(remainingRest)}</span>}
-          </>
-        )}
-      </RevealItem>
+          <div className={styles.sessionMetrics}>
+            <span><strong>{completedSets.length}</strong> séries</span>
+            <span><strong>{totalRepetitions}</strong> reps</span>
+            <span><strong>{volumeKg.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</strong> kg·rep</span>
+          </div>
+        </RevealItem>
 
-      <RevealItem key="set-history" as="section" className={styles.setHistory} ariaLabelledBy="set-history-heading">
-        <div className={styles.sectionHeadingCompact}>
-          <div><span className={styles.sectionEyebrow}>ESTA SESSÃO</span><h2 id="set-history-heading">Séries concluídas</h2></div>
-          <strong>{completedSets.length}</strong>
-        </div>
-        {execution.sets.length ? (
-          <RevealGroup mode="viewport" staggerMs={35} animatePresence>
-            {execution.sets.slice(-8).reverse().map((set) => <SetHistoryRow key={set.id} set={set} />)}
-          </RevealGroup>
-        ) : <p className={styles.historyEmpty}>As séries registradas vão aparecer aqui.</p>}
-      </RevealItem>
+        {syncMessage && <RevealItem key="execution-sync" delayMs={0} revealImmediately className={styles.syncBanner} role="status">{syncMessage}</RevealItem>}
+        {error && <RevealItem key="execution-error" delayMs={0} revealImmediately className={styles.errorBanner} role="alert">{error}</RevealItem>}
 
-      <RevealItem key="finish-action" className={styles.finishWrap}>
-        <Button
-          variant="outline"
-          className={styles.finishButton}
-          onPointerDown={startHold}
-          onPointerUp={endHold}
-          onPointerCancel={clearHold}
-          onPointerLeave={clearHold}
-          onClick={(event) => { if (event.detail === 0) setFinishOpen(true) }}
-          aria-label="Segure para iniciar o encerramento do treino"
-        >
-          <span className={styles.holdProgress} style={{ transform: `scaleX(${holdProgress})` }} />
-          <span>Segure para finalizar o treino</span>
-        </Button>
-        <small>0,9 s · você poderá revisar antes de encerrar</small>
-      </RevealItem>
+        <RevealItem key="execution-tabs" className={styles.executionTabsWrap}>
+          <Tabs defaultValue="current" className={styles.executionTabs}>
+            <TabsList aria-label="Etapas do treino" className={styles.executionTabsList}>
+              <TabsTrigger value="current"><FaDumbbell aria-hidden="true" /><span>Em andamento</span>{activeSet && <span className={styles.tabCount}>1</span>}</TabsTrigger>
+              <TabsTrigger value="completed"><FaCheck aria-hidden="true" /><span>Concluídas</span><span className={styles.tabCount}>{completedSets.length}</span></TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="current" className={styles.executionTabContent}>
+              {currentExercise && (
+                <RevealItem key="exercise-current" as="section" className={styles.exerciseCurrent} ariaLabelledBy="exercise-now-heading">
+                  <WorkoutMediaDialog
+                    media={currentExercise.exercise.media}
+                    title={currentExercise.exercise.name}
+                    className={styles.executionMedia}
+                  />
+                  <div className={styles.exerciseCurrentCopy}>
+                    <div className={styles.exerciseChooserHeading}>
+                      <span className={styles.sectionEyebrow}>EXERCÍCIO ATUAL</span>
+                      <span>{currentExercise.position} de {execution.plan.exercises.length}</span>
+                    </div>
+                    <h2 id="exercise-now-heading">{currentExercise.exercise.name}</h2>
+                    <p>{currentExercise.exercise.muscleGroupName}</p>
+                    <label className={styles.blockSelectLabel} htmlFor="active-exercise">Alterar exercício</label>
+                    <div className={styles.exerciseSelectWrap}>
+                      <FaDumbbell aria-hidden="true" />
+                      <select
+                        id="active-exercise"
+                        value={execution.currentExerciseId}
+                        onChange={(event) => {
+                          setSelectedBlock("next")
+                          void applyCommand({ type: "select_exercise", exerciseId: event.target.value })
+                        }}
+                        disabled={Boolean(activeSet)}
+                      >
+                        {execution.plan.exercises.map((exercise, index) => (
+                          <option key={exercise.exerciseId} value={exercise.exerciseId}>{String(index + 1).padStart(2, "0")} · {exercise.exercise.name}</option>
+                        ))}
+                      </select>
+                      <FaChevronDown aria-hidden="true" />
+                    </div>
+                  </div>
+                </RevealItem>
+              )}
+
+              {currentExercise?.blocks.length ? (
+                <RevealItem key="prescription-panel" as="section" className={styles.prescriptionPanel} ariaLabelledBy="prescription-heading">
+                  <div className={styles.sectionHeadingCompact}>
+                    <div><span className={styles.sectionEyebrow}>DETALHES</span><h2 id="prescription-heading">Prescrição</h2></div>
+                    <span>{currentExercise.blocks.length} {currentExercise.blocks.length === 1 ? "bloco" : "blocos"}</span>
+                  </div>
+                  <div className={styles.prescriptionList}>
+                    {currentExercise.blocks.map((block, index) => {
+                      const completedInBlock = execution.sets.filter((set) =>
+                        set.exerciseId === currentExercise.exerciseId
+                        && set.blockPosition === index + 1
+                        && set.completedAt
+                      ).length
+                      return (
+                        <div className={styles.prescriptionRow} key={`${block.kind}-${index}`}>
+                          <span className={styles.prescriptionKind}>
+                            {block.kind === "warmup" ? <FaFireFlameCurved aria-hidden="true" /> : block.kind === "execution" ? <FaPersonRunning aria-hidden="true" /> : <FaDumbbell aria-hidden="true" />}
+                            {kindLabel[block.kind]}
+                          </span>
+                          <span><strong>{completedInBlock}/{block.setCount}</strong><small>séries</small></span>
+                          <span><strong>{block.repsMin}–{block.repsMax}</strong><small>reps</small></span>
+                          <span><strong>{block.rirTarget === null || block.rirTarget === undefined ? "—" : block.rirTarget}</strong><small>RIR</small></span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </RevealItem>
+              ) : currentExercise && (
+                <RevealItem key="free-set-notice" as="section" className={styles.freeSetNotice}>
+                  <span><FaDumbbell aria-hidden="true" /></span>
+                  <div><strong>Séries livres</strong><small>Sem blocos prescritos</small></div>
+                </RevealItem>
+              )}
+
+              <RevealItem key="set-panel" as="section" className={styles.setPanel} ariaLabelledBy="set-heading">
+                <div className={styles.sectionHeadingCompact}>
+                  <div><span className={styles.sectionEyebrow}>{activeSet ? "SÉRIE EM ANDAMENTO" : "REGISTRO"}</span><h2 id="set-heading">{activeSet ? `Série ${activeSet.ordinal}` : "Registrar série"}</h2></div>
+                  {activeSet && <span className={styles.activeDot}>ATIVA</span>}
+                </div>
+
+                {!activeSet && currentExercise?.blocks.length ? (
+                  <div className={styles.blockSelection}>
+                    <label className={styles.blockSelectLabel} htmlFor="active-block">Bloco desta série</label>
+                    <select
+                      id="active-block"
+                      className={styles.blockSelect}
+                      value={selectedBlock === "next" ? "next" : selectedBlock === "free" ? "free" : String(selectedBlock)}
+                      onChange={(event) => setSelectedBlock(event.target.value === "next" ? "next" : event.target.value === "free" ? "free" : Number(event.target.value))}
+                    >
+                      <option value="next">{nextBlockPosition >= 0 ? `Próximo bloco: ${kindLabel[currentExercise.blocks[nextBlockPosition].kind]}` : "Série livre"}</option>
+                      {currentExercise.blocks.map((block, index) => (
+                        <option key={`${block.kind}-${index}`} value={String(index + 1)}>{kindLabel[block.kind]}</option>
+                      ))}
+                      {nextBlockPosition >= 0 && <option value="free">Série livre</option>}
+                    </select>
+                  </div>
+                ) : null}
+
+                {remainingRest > 0 && !activeSet ? (
+                  <div className={styles.restTimer}>
+                    <div className={styles.restTimerRing} aria-hidden="true"><FaStopwatch /></div>
+                    <span className={styles.timerCaption}>DESCANSO</span>
+                    <strong aria-live="polite">{formatClock(remainingRest)}</strong>
+                    <Button variant="outline" onClick={() => void applyCommand({ type: "acknowledge_rest" })}>Encerrar descanso</Button>
+                  </div>
+                ) : activeSet ? (
+                  <>
+                    <div className={styles.setFields}>
+                      <div className={styles.setField}>
+                        <label className={styles.fieldLabel} htmlFor="actual-reps">Repetições</label>
+                        <InputGroup>
+                          <InputGroupAddon aria-hidden="true"><FaRepeat /></InputGroupAddon>
+                          <InputGroupInput id="actual-reps" type="number" min={0} max={1000} step={1} inputMode="numeric" value={repetitions} onChange={(event) => setRepetitions(event.target.value)} disabled={!setDraftReady} />
+                        </InputGroup>
+                      </div>
+                      <div className={styles.setField}>
+                        <label className={styles.fieldLabel} htmlFor="actual-load">Carga externa · kg</label>
+                        <InputGroup>
+                          <InputGroupAddon aria-hidden="true"><FaDumbbell /></InputGroupAddon>
+                          <InputGroupInput id="actual-load" type="number" min={0} max={10000} step="0.5" inputMode="decimal" placeholder="Sem carga" value={loadKg} onChange={(event) => setLoadKg(event.target.value)} disabled={!setDraftReady} />
+                        </InputGroup>
+                      </div>
+                      <div className={styles.setField}>
+                        <label className={styles.fieldLabel} htmlFor="rest-duration">Descanso · MM:SS</label>
+                        <InputGroup>
+                          <InputGroupAddon aria-hidden="true"><FaStopwatch /></InputGroupAddon>
+                          <InputGroupInput
+                            id="rest-duration"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            placeholder="MM:SS"
+                            value={restDuration}
+                            onFocus={(event) => event.currentTarget.select()}
+                            onChange={(event) => {
+                              const input = event.currentTarget
+                              const nextValue = formatRestInput(input.value)
+                              setRestDuration(nextValue)
+                              requestAnimationFrame(() => input.setSelectionRange(nextValue.length, nextValue.length))
+                            }}
+                            disabled={!setDraftReady}
+                          />
+                        </InputGroup>
+                      </div>
+                    </div>
+                    <div className={styles.activeSetActions}>
+                      <Button onClick={() => void completeSet()} disabled={!setDraftReady}><FaCheck aria-hidden="true" /> Concluir série</Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {selectedPrescription && (
+                      <div className={styles.selectedBlockLabel}>
+                        <span>{kindLabel[selectedPrescription.kind]}</span>
+                        <strong>{selectedPrescription.repsMin}–{selectedPrescription.repsMax} reps</strong>
+                        {selectedPrescription.rirTarget !== null && selectedPrescription.rirTarget !== undefined && <strong>RIR {selectedPrescription.rirTarget}</strong>}
+                      </div>
+                    )}
+                    <Button className={styles.beginSetButton} onClick={() => void beginSet()} disabled={!currentExercise || remainingRest > 0}>
+                      <FaPlay aria-hidden="true" /> {isFreeSelected ? "Iniciar série livre" : "Iniciar série"}
+                    </Button>
+                  </>
+                )}
+              </RevealItem>
+            </TabsContent>
+
+            <TabsContent value="completed" className={styles.executionTabContent}>
+              <section className={styles.setHistory} aria-labelledby="set-history-heading">
+                <div className={styles.sectionHeadingCompact}>
+                  <div><span className={styles.sectionEyebrow}>ESTA SESSÃO</span><h2 id="set-history-heading">Séries concluídas</h2></div>
+                  <strong>{completedSets.length}</strong>
+                </div>
+                {completedSets.length ? (
+                  <RevealGroup mode="viewport" staggerMs={35} animatePresence>
+                    {[...completedSets].reverse().map((set) => <SetHistoryRow key={set.id} set={set} />)}
+                  </RevealGroup>
+                ) : <p className={styles.historyEmpty}>Nenhuma série concluída.</p>}
+              </section>
+            </TabsContent>
+          </Tabs>
+        </RevealItem>
+
+        <RevealItem key="finish-action" revealImmediately className={styles.finishDock}>
+          <Button
+            variant="outline"
+            className={styles.finishButton}
+            onClick={() => setFinishOpen(true)}
+            aria-label="Encerrar treino"
+          >
+            Encerrar treino
+          </Button>
+        </RevealItem>
       </RevealGroup>
 
       <AlertDialog open={finishOpen} onOpenChange={(open) => !finishPending && setFinishOpen(open)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Finalizar este treino?</AlertDialogTitle>
-            <AlertDialogDescription>O tempo da sessão para aqui. Séries já registradas entram no resumo, e as demais ficam como não concluídas.</AlertDialogDescription>
+            <AlertDialogDescription>As séries não concluídas ficam fora do resumo.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={finishPending}>Continuar treino</AlertDialogCancel>

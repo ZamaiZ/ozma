@@ -12,7 +12,7 @@ import { getPasskeyAllowedOrigins } from "@/infrastructure/supabase/config"
 
 export const metadata: Metadata = {
   title: "Entrar | Ozma",
-  description: "Acesse seu espaço pessoal na Ozma.",
+  description: "Entre na sua conta Ozma.",
 }
 
 export default async function LoginPage({
@@ -28,9 +28,9 @@ export default async function LoginPage({
   return (
     <AuthShell>
       <AuthIntro
-        eyebrow="BEM-VINDO DE VOLTA"
-        title="Seu espaço espera por você."
-        description="Entre para continuar no seu ritmo."
+        eyebrow="ACESSO À CONTA"
+        title="Entrar"
+        description="Acesse sua conta Ozma."
       />
       <LoginForm
         notice={notice === "expired" ? "expired" : undefined}

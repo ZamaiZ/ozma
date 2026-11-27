@@ -32,15 +32,14 @@ export function HomeScreen({
       <div className="home-content">
         <RevealGroup mode="viewport" staggerMs={140} maxSlots={2}>
           <RevealItem className="home-heading">
-            <p className="auth-eyebrow">SEU ESPAÇO</p>
+            <p className="auth-eyebrow">INÍCIO</p>
             <h1>
               {displayName
                 ? `Olá, ${displayName}.`
-                : "Olá. Que bom ter você aqui."}
+                : "Olá."}
             </h1>
             <p className="home-heading__copy">
-              Este espaço é seu. A Ozma vai acompanhar o seu ritmo, uma etapa de
-              cada vez.
+              Painel da sua conta.
             </p>
           </RevealItem>
 
@@ -51,11 +50,10 @@ export function HomeScreen({
               <OzmaLogo variant="brandmark" theme="auto" size={50} />
             </div>
             <div className="home-empty__copy">
-              <p className="home-empty__eyebrow">UM COMEÇO COM CALMA</p>
-              <h2 id="home-empty-title">Seu espaço está pronto.</h2>
+              <p className="home-empty__eyebrow">ROTINAS</p>
+              <h2 id="home-empty-title">Nenhuma rotina disponível</h2>
               <p>
-                Quando sua rotina estiver disponível, ela aparecerá aqui. Por
-                enquanto, você já tem um lugar só seu para começar.
+                Suas rotinas aparecerão aqui quando estiverem disponíveis.
               </p>
             </div>
             <span className="home-empty__index" aria-hidden="true">
@@ -65,7 +63,6 @@ export function HomeScreen({
         </RevealGroup>
 
         <footer className="home-footer">
-          <span>Seu percurso é pessoal.</span>
           <span>
             Os dados da sua conta permanecem associados ao seu acesso.
           </span>
