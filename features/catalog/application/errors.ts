@@ -4,7 +4,8 @@ export class CatalogError extends Error {
   constructor(
     message: string,
     readonly code: string,
-    readonly issues: CatalogIssue[] = []
+    readonly issues: CatalogIssue[] = [],
+    readonly diagnosticCode?: string
   ) {
     super(message)
     this.name = "CatalogError"

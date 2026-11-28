@@ -7,7 +7,8 @@ export class WorkoutError extends Error {
   constructor(
     message: string,
     readonly code: string,
-    readonly issues: WorkoutIssue[] = []
+    readonly issues: WorkoutIssue[] = [],
+    readonly diagnosticCode?: string
   ) {
     super(message)
     this.name = "WorkoutError"

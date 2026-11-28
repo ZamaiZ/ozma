@@ -204,7 +204,7 @@ declare
   media_id_value uuid;
   old_data jsonb;
   new_data jsonb;
-  result jsonb := '[]'::jsonb;
+  response_value jsonb := '[]'::jsonb;
   active_value boolean;
 begin
   if not public.is_platform_admin() then raise insufficient_privilege; end if;
@@ -342,7 +342,7 @@ begin
     if duplicate_key=any(seen_names) or exists(
       select from catalog_private.records r where r.entity=manifest->>'entity'
         and lower(btrim(r.name))=lower(name_value)
-        and (manifest->>'entity'='group' or r.group_id=group_id)
+        and (manifest->>'entity'='group' or r.group_id=(item->>'muscleGroupId')::uuid)
         and r.id is distinct from record_id
     ) then
       perform catalog_private.fail('Nome já cadastrado.',client_id::text,'name','duplicate');
@@ -412,15 +412,15 @@ begin
       new_data := jsonb_set(new_data,'{media}',to_jsonb((new_data->>'media')||' (substituída)'));
     end if;
     perform catalog_private.audit(manifest->>'entity',record_id,old_data,new_data);
-    result := result||jsonb_build_array(jsonb_build_object('clientId',client_id,'id',record_id));
+    response_value := response_value||jsonb_build_array(jsonb_build_object('clientId',client_id,'id',record_id));
   end loop;
 
   if exists(select from unnest(upload_ids) uploaded(id) where not exists(
     select from jsonb_array_elements(manifest->'items') i where (i->>'clientId')::uuid=uploaded.id
   )) then perform catalog_private.fail('Arquivo sem registro correspondente.'); end if;
-  result := jsonb_build_object('items',result);
-  update public.catalog_operations set result=result where id=operation_id;
-  return result;
+  response_value := jsonb_build_object('items',response_value);
+  update public.catalog_operations set result=response_value where id=operation_id;
+  return response_value;
 end;
 $$;
 

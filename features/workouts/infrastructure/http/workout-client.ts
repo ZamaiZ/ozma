@@ -38,7 +38,11 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     throw new WorkoutError(
       data?.message ?? "Não foi possível concluir a solicitação.",
       data?.code ?? "unavailable",
-      data?.issues ?? []
+      data?.issues ?? [],
+      typeof data?.diagnosticCode === "string" &&
+        /^[0-9A-Z]{5}$/.test(data.diagnosticCode)
+        ? data.diagnosticCode
+        : undefined
     )
   return data as T
 }

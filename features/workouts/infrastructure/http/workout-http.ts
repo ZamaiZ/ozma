@@ -65,7 +65,15 @@ export async function workoutResponse(action: () => Promise<unknown>) {
       not_found: 404,
     }
     return Response.json(
-      { message: failure.message, code: failure.code, issues: failure.issues },
+      {
+        message: failure.message,
+        code: failure.code,
+        issues: failure.issues,
+        ...(failure.diagnosticCode &&
+        /^[0-9A-Z]{5}$/.test(failure.diagnosticCode)
+          ? { diagnosticCode: failure.diagnosticCode }
+          : {}),
+      },
       {
         status: statuses[failure.code] ?? 503,
         headers: workoutPrivateHeaders,

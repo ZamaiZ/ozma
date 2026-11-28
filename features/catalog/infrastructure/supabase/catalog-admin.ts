@@ -14,9 +14,9 @@ export function catalogUnavailableAt(stage: string, error?: unknown) {
     typeof error === "object" && error !== null
       ? (error as { code?: unknown; status?: unknown })
       : {}
-  const code =
+  const diagnosticCode =
     typeof details.code === "string" &&
-    /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(details.code)
+    /^[0-9A-Z]{5}$/.test(details.code)
       ? details.code
       : undefined
   const status =
@@ -26,8 +26,13 @@ export function catalogUnavailableAt(stage: string, error?: unknown) {
     details.status <= 599
       ? details.status
       : undefined
-  console.error("[catalog]", { stage, code, status })
-  return catalogUnavailable()
+  console.error("[catalog]", { stage, diagnosticCode, status })
+  return new CatalogError(
+    "O catálogo está indisponível. Tente novamente.",
+    "unavailable",
+    [],
+    diagnosticCode
+  )
 }
 
 export async function catalogAdmin() {
@@ -58,7 +63,7 @@ export async function catalogRpc(
       try {
         issue = JSON.parse(error.details)
       } catch {
-        throw catalogUnavailable()
+        throw catalogUnavailableAt(fn, error)
       }
       throw new CatalogError(error.message, issue.code ?? "validation", [
         {

@@ -238,7 +238,7 @@ declare
   set_data jsonb;
   exercise_index integer;
   set_position integer;
-  workout_id uuid;
+  saved_workout_id uuid;
   workout_exercise_id uuid;
   kind_value text;
   reps_min integer;
@@ -292,16 +292,16 @@ begin
       '[{"kind":"working","setCount":1,"repsMin":1,"repsMax":1}]'::jsonb, true);
   end loop;
 
-  workout_id := public.workout_save_grouped_v1(normalized_payload);
+  saved_workout_id := public.workout_save_grouped_v1(normalized_payload);
   delete from public.workout_prescription_blocks b
   using public.workout_exercises we
-  where b.workout_exercise_id = we.id and we.workout_id = workout_id;
+  where b.workout_exercise_id = we.id and we.workout_id = saved_workout_id;
 
   for exercise_data, exercise_index in
     select value, ordinality::integer from jsonb_array_elements(p_payload->'exercises') with ordinality
   loop
     select we.id into strict workout_exercise_id from public.workout_exercises we
-    where we.workout_id = workout_id and we.exercise_id = (exercise_data->>'exerciseId')::uuid;
+    where we.workout_id = saved_workout_id and we.exercise_id = (exercise_data->>'exerciseId')::uuid;
     for set_data, set_position in
       select value, ordinality::integer from jsonb_array_elements(exercise_data->'sets') with ordinality
     loop
@@ -315,7 +315,7 @@ begin
       ) values (workout_exercise_id, set_position, kind_value, reps_min, reps_max, rir_value);
     end loop;
   end loop;
-  return workout_id;
+  return saved_workout_id;
 end;
 $$;
 

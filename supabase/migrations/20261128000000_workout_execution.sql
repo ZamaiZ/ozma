@@ -47,7 +47,7 @@ returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   caller_id uuid := auth.uid();
-  workout_id uuid;
+  saved_workout_id uuid;
   expected_revision integer;
   actual_revision integer;
   normalized_payload jsonb := p_payload;
@@ -91,7 +91,7 @@ begin
     end if;
   end loop;
 
-  workout_id := public.workout_save_v1(normalized_payload);
+  saved_workout_id := public.workout_save_v1(normalized_payload);
 
   for exercise_data in
     select value from jsonb_array_elements(p_payload->'exercises')
@@ -100,7 +100,7 @@ begin
       delete from public.workout_prescription_blocks b
       using public.workout_exercises we
       where b.workout_exercise_id = we.id
-        and we.workout_id = workout_id
+        and we.workout_id = saved_workout_id
         and we.exercise_id = (exercise_data->>'exerciseId')::uuid;
     end if;
   end loop;
@@ -108,9 +108,9 @@ begin
   if nullif(p_payload->>'id', '') is not null then
     update public.workouts
     set revision = revision + 1
-    where id = workout_id and owner_id = caller_id;
+    where id = saved_workout_id and owner_id = caller_id;
   end if;
-  return workout_id;
+  return saved_workout_id;
 end;
 $$;
 

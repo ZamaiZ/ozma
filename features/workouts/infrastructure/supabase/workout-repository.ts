@@ -12,14 +12,34 @@ import type {
 import type { WorkoutCatalogReader } from "../../application/ports/workout-catalog"
 import type { WorkoutRepository } from "../../application/ports/workout-repository"
 
-const unavailable = () =>
-  new WorkoutError("Treinos indisponíveis no momento. Tente novamente.", "unavailable")
+const sqlStatePattern = /^[0-9A-Z]{5}$/
 
-function workoutFailure(error: {
-  code?: string
-  message?: string
-  details?: string | null
-}): WorkoutError {
+const unavailable = (diagnosticCode?: string) =>
+  new WorkoutError(
+    "Treinos indisponíveis no momento. Tente novamente.",
+    "unavailable",
+    [],
+    diagnosticCode
+  )
+
+function workoutUnavailableAt(
+  stage: string,
+  error?: { code?: string }
+): WorkoutError {
+  const diagnosticCode =
+    error?.code && sqlStatePattern.test(error.code) ? error.code : undefined
+  console.error("[workout]", { stage, diagnosticCode })
+  return unavailable(diagnosticCode)
+}
+
+function workoutFailure(
+  error: {
+    code?: string
+    message?: string
+    details?: string | null
+  },
+  stage: string
+): WorkoutError {
   if (error.code === "42501")
     return new WorkoutError("Entre novamente para continuar.", "unauthenticated")
   if (error.code === "P0002")
@@ -43,10 +63,10 @@ function workoutFailure(error: {
           : []
       )
     } catch {
-      return unavailable()
+      return workoutUnavailableAt(stage, error)
     }
   }
-  return unavailable()
+  return workoutUnavailableAt(stage, error)
 }
 
 export function createSupabaseWorkoutRepository(
@@ -55,7 +75,7 @@ export function createSupabaseWorkoutRepository(
   return {
     async list() {
       const { data, error } = await database.rpc("workout_library_read")
-      if (error) throw workoutFailure(error)
+      if (error) throw workoutFailure(error, "workout_library_read")
       return (data ?? []) as WorkoutLibraryItem[]
     },
 
@@ -63,7 +83,7 @@ export function createSupabaseWorkoutRepository(
       const { data, error } = await database.rpc("workout_detail_read", {
         p_workout_id: id,
       })
-      if (error) throw workoutFailure(error)
+      if (error) throw workoutFailure(error, "workout_detail_read")
       if (!data) throw new WorkoutError("Treino não encontrado.", "not_found")
       return data as WorkoutDetail
     },
@@ -72,7 +92,7 @@ export function createSupabaseWorkoutRepository(
       const { data, error } = await database.rpc("workout_save", {
         p_payload: draft,
       })
-      if (error) throw workoutFailure(error)
+      if (error) throw workoutFailure(error, "workout_save")
       if (typeof data !== "string") throw unavailable()
       return { id: data }
     },
@@ -84,13 +104,13 @@ export function createSupabaseWorkoutRepository(
         .eq("id", id)
         .select("id")
         .maybeSingle()
-      if (error) throw workoutFailure(error)
+      if (error) throw workoutFailure(error, "workout_delete")
       if (!data) throw new WorkoutError("Treino não encontrado.", "not_found")
     },
 
     async listActive() {
       const { data, error } = await database.rpc("workout_catalog_read")
-      if (error) throw workoutFailure(error)
+      if (error) throw workoutFailure(error, "workout_catalog_read")
       return data as WorkoutCatalog
     },
 
@@ -99,7 +119,7 @@ export function createSupabaseWorkoutRepository(
         "workout_media_path",
         { p_media_id: id, p_poster: poster }
       )
-      if (pathError) throw workoutFailure(pathError)
+      if (pathError) throw workoutFailure(pathError, "workout_media_path")
       if (typeof path !== "string")
         throw new WorkoutError("Mídia não encontrada.", "not_found")
 

@@ -59,7 +59,15 @@ export async function catalogResponse(action: () => Promise<unknown>) {
       not_found: 404,
     }
     return Response.json(
-      { message: err.message, code: err.code, issues: err.issues },
+      {
+        message: err.message,
+        code: err.code,
+        issues: err.issues,
+        ...(err.diagnosticCode &&
+        /^[0-9A-Z]{5}$/.test(err.diagnosticCode)
+          ? { diagnosticCode: err.diagnosticCode }
+          : {}),
+      },
       { status: statuses[err.code] ?? 503, headers: privateHeaders }
     )
   }
