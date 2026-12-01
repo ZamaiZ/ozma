@@ -216,7 +216,7 @@ export function TrainingWorkspace() {
                   <span className={styles.sectionEyebrow}>SUA BIBLIOTECA</span>
                   <h2 id="plans-heading">Planos disponíveis</h2>
                 </div>
-                <Button variant="outline" render={<Link href="/workouts" />}>Editar planos</Button>
+                <Button nativeButton={false} variant="outline" render={<Link href="/workouts" />}>Editar planos</Button>
               </RevealItem>
 
               {loading ? (
@@ -246,7 +246,7 @@ export function TrainingWorkspace() {
                   <div className={styles.emptyIcon}><FaDumbbell aria-hidden="true" /></div>
                   <h3>Nenhum plano disponível</h3>
                   <p>Crie um plano para iniciar uma execução.</p>
-                  <Button render={<Link href="/workouts/new" />}>Montar primeiro plano</Button>
+                  <Button nativeButton={false} render={<Link href="/workouts/new" />}>Montar primeiro plano</Button>
                 </RevealItem>
               )}
             </RevealGroup>

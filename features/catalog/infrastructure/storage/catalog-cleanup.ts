@@ -6,18 +6,32 @@ import {
   catalogMediaStagingBucket,
 } from "@/features/catalog/config/storage"
 import {
-  catalogUnavailable,
+  catalogRequest,
   catalogUnavailableAt,
 } from "../supabase/catalog-admin"
 import { catalogStorageService } from "./catalog-storage-client"
 
-async function cleanupUnreferencedCatalogMedia() {
-  const service = catalogStorageService()
+async function cleanupUnreferencedCatalogMedia(
+  context: {
+    route: string
+    operation: string
+    action?: string
+    entity?: string
+    operationId?: string
+  }
+) {
+  const service = catalogStorageService(context)
   let removedCount = 0
   for (let batch = 0; batch < 100; batch += 1) {
-    const candidates = await service.rpc("catalog_cleanup_candidates")
-    if (candidates.error) throw catalogUnavailable()
-    const paths = (candidates.data as { path: string }[]).map(
+    const candidateRows = await catalogRequest(
+      "rpc.catalog_cleanup_candidates",
+      () => service.rpc("catalog_cleanup_candidates"),
+      {
+        ...context,
+        rpc: "catalog_cleanup_candidates",
+      }
+    )
+    const paths = (candidateRows as { path: string }[]).map(
       (row) => row.path
     )
     if (!paths.length) break
@@ -37,32 +51,54 @@ async function cleanupUnreferencedCatalogMedia() {
       const staging = service.storage.from(catalogMediaStagingBucket)
       const existingSources: string[] = []
       for (const path of stagingSources) {
-        const exists = await staging.exists(path)
+        const startedAt = Date.now()
+        let exists: Awaited<ReturnType<typeof staging.exists>>
+        try {
+          exists = await staging.exists(path)
+        } catch (error) {
+          throw catalogUnavailableAt("storage.staging.exists.throw", error, {
+            ...context,
+            durationMs: Date.now() - startedAt,
+          })
+        }
         if (exists.error) {
           const code = "code" in exists.error ? exists.error.code : undefined
           const missing =
             exists.data === false &&
             (code === "NoSuchKey" ||
               (code === undefined && exists.error.status === 404))
-          if (!missing) throw catalogUnavailable()
+          if (!missing)
+            throw catalogUnavailableAt("storage.staging.exists", exists.error, {
+              ...context,
+              durationMs: Date.now() - startedAt,
+            })
         } else if (exists.data) {
           existingSources.push(path)
         }
       }
       if (existingSources.length) {
-        const removedSources = await staging.remove(existingSources)
-        if (removedSources.error) throw catalogUnavailable()
+        await catalogRequest(
+          "storage.staging.remove",
+          () => staging.remove(existingSources),
+          context
+        )
         removedStagingCount = existingSources.length
       }
     }
 
-    const receipts = await service
-      .from("catalog_verified_uploads")
-      .delete()
-      .in("path", paths)
-    if (receipts.error) throw catalogUnavailable()
-    const removed = await service.storage.from(catalogMediaBucket).remove(paths)
-    if (removed.error) throw catalogUnavailable()
+    await catalogRequest(
+      "postgrest.catalog_verified_uploads.delete",
+      () => service
+        .from("catalog_verified_uploads")
+        .delete()
+        .in("path", paths),
+      context
+    )
+    await catalogRequest(
+      "storage.catalog_media.remove",
+      () => service.storage.from(catalogMediaBucket).remove(paths),
+      context
+    )
     removedCount += paths.length + removedStagingCount
     if (paths.length < 100) break
   }
@@ -70,12 +106,25 @@ async function cleanupUnreferencedCatalogMedia() {
   return { service, removedCount }
 }
 
-export async function cleanupCatalogAfterExerciseDelete() {
+export async function cleanupCatalogAfterExerciseDelete(operationId?: string) {
   try {
-    const { removedCount } = await cleanupUnreferencedCatalogMedia()
+    const { removedCount } = await cleanupUnreferencedCatalogMedia({
+      route: "/api/catalog",
+      operation: "delete_exercise_cleanup",
+      action: "delete",
+      entity: "media",
+      operationId,
+    })
     return { removed: removedCount, pending: false }
   } catch (error) {
-    catalogUnavailableAt("delete_media_cleanup", error)
+    if (!(error instanceof CatalogError && error.diagnosticId))
+      catalogUnavailableAt("delete_media_cleanup", error, {
+        route: "/api/catalog",
+        operation: "delete_exercise_cleanup",
+        action: "delete",
+        entity: "media",
+        operationId,
+      })
     return { removed: 0, pending: true }
   }
 }
@@ -84,19 +133,39 @@ export async function cleanupCatalog(request: Request) {
   const secret = process.env.CRON_SECRET
   if (!secret || request.headers.get("authorization") !== "Bearer " + secret)
     throw new CatalogError("Acesso negado.", "forbidden")
-  const { service, removedCount } = await cleanupUnreferencedCatalogMedia()
-  const stagingCandidates = await service.rpc(
-    "catalog_staging_cleanup_candidates"
+  const { service, removedCount } = await cleanupUnreferencedCatalogMedia({
+    route: "/api/catalog/cleanup",
+    operation: "cleanup_catalog_media",
+    action: "cleanup",
+    entity: "media",
+  })
+  const stagingCandidates = await catalogRequest(
+    "rpc.catalog_staging_cleanup_candidates",
+    () => service.rpc("catalog_staging_cleanup_candidates"),
+    {
+      route: "/api/catalog/cleanup",
+      operation: "cleanup_catalog_media",
+      action: "cleanup",
+      entity: "media",
+      rpc: "catalog_staging_cleanup_candidates",
+    }
   )
-  if (stagingCandidates.error) throw catalogUnavailable()
-  const stagingPaths = (stagingCandidates.data as { path: string }[]).map(
+  const stagingPaths = (stagingCandidates as { path: string }[]).map(
     (row) => row.path
   )
   if (stagingPaths.length) {
-    const removed = await service.storage
-      .from(catalogMediaStagingBucket)
-      .remove(stagingPaths)
-    if (removed.error) throw catalogUnavailable()
+    await catalogRequest(
+      "storage.staging.remove",
+      () => service.storage
+        .from(catalogMediaStagingBucket)
+        .remove(stagingPaths),
+      {
+        route: "/api/catalog/cleanup",
+        operation: "cleanup_catalog_media",
+        action: "cleanup",
+        entity: "media",
+      }
+    )
   }
   return { removed: removedCount + stagingPaths.length }
 }

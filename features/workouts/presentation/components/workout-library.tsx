@@ -112,7 +112,7 @@ export function WorkoutLibrary() {
             </Link>
           </RevealItem>
           <RevealItem className={styles.heroTrainReveal}>
-            <Button className={styles.heroTrainButton} render={<Link href="/training" />} variant="outline">
+            <Button nativeButton={false} className={styles.heroTrainButton} render={<Link href="/training" />} variant="outline">
               <FaDumbbell aria-hidden="true" /> Treinar
             </Button>
           </RevealItem>
@@ -240,7 +240,7 @@ export function WorkoutLibrary() {
               <p>
                 Crie um treino e adicione exercícios, séries e repetições.
               </p>
-              <Button render={<Link href="/workouts/new" />}>
+              <Button nativeButton={false} render={<Link href="/workouts/new" />}>
                 <FaPlus aria-hidden="true" /> Criar primeiro plano
               </Button>
             </RevealItem>

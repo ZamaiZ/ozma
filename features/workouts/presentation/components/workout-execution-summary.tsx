@@ -244,8 +244,8 @@ export function WorkoutExecutionSummary({ execution, onBack, onUpdate, presentat
 
       {presentation === "page" && (
         <RevealItem className={styles.summaryActions}>
-          {onBack ? <Button onClick={onBack}>Voltar para treinar</Button> : <Button render={<Link href="/training" />}>Voltar para treinar</Button>}
-          <Button variant="outline" render={<Link href="/workouts" />}>Ver planos</Button>
+          {onBack ? <Button onClick={onBack}>Voltar para treinar</Button> : <Button nativeButton={false} render={<Link href="/training" />}>Voltar para treinar</Button>}
+          <Button nativeButton={false} variant="outline" render={<Link href="/workouts" />}>Ver planos</Button>
         </RevealItem>
       )}
     </SummaryRoot>

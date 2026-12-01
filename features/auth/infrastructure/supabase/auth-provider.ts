@@ -2,6 +2,7 @@ import "server-only"
 
 import { createSupabaseServerClient } from "@/infrastructure/supabase/server"
 import { getSupabaseEnvironment } from "@/infrastructure/supabase/config"
+import { logServerDiagnostic } from "@/infrastructure/diagnostics/server"
 import type {
   AuthenticatedUser,
   AuthFeedbackCode,
@@ -21,6 +22,20 @@ import type { AuthProvider } from "../../application/ports/auth-provider"
 
 type ProviderError = { code?: string; message: string; status?: number }
 
+function logAuthProviderFailure(operation: string, error: unknown) {
+  logServerDiagnostic(
+    {
+      area: "auth",
+      route: "/server-actions/auth",
+      stage: `supabase.auth.${operation}`,
+      action: "provider",
+      operation: `auth_${operation}`,
+      entity: "authentication",
+    },
+    error
+  )
+}
+
 function isRateLimited(error: ProviderError) {
   const code = error.code?.toLowerCase() ?? ""
   const message = error.message.toLowerCase()
@@ -32,7 +47,7 @@ function isRateLimited(error: ProviderError) {
   )
 }
 
-function mapAuthError(error: ProviderError): AuthFeedbackCode {
+function mapAuthError(error: ProviderError, operation: string): AuthFeedbackCode {
   if (isRateLimited(error)) return "rate_limited"
 
   const code = error.code?.toLowerCase() ?? ""
@@ -46,10 +61,11 @@ function mapAuthError(error: ProviderError): AuthFeedbackCode {
     return "invalid_credentials"
   }
 
+  logAuthProviderFailure(operation, error)
   return "service_unavailable"
 }
 
-function mapPasskeyError(error: ProviderError): PasskeyErrorCode {
+function mapPasskeyError(error: ProviderError, operation: string): PasskeyErrorCode {
   const code = error.code?.toLowerCase() ?? ""
   const message = error.message.toLowerCase()
 
@@ -76,6 +92,7 @@ function mapPasskeyError(error: ProviderError): PasskeyErrorCode {
     code.includes("passkey_disabled") ||
     message.includes("passkey authentication is not enabled")
   ) {
+    logAuthProviderFailure(operation, error)
     return "not_configured"
   }
 
@@ -86,6 +103,7 @@ function mapPasskeyError(error: ProviderError): PasskeyErrorCode {
     message.includes("browser does not support webauthn") ||
     message.includes("network")
   ) {
+    logAuthProviderFailure(operation, error)
     return "unavailable"
   }
 
@@ -124,7 +142,13 @@ function getAuthCallbackUrl(next?: "/reset-password") {
 }
 
 export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
-  const supabase = await createSupabaseServerClient()
+  let supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>
+  try {
+    supabase = await createSupabaseServerClient()
+  } catch (error) {
+    logAuthProviderFailure("supabase_client.init", error)
+    throw error
+  }
 
   return {
     async hasValidSession() {
@@ -163,8 +187,9 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
     async signIn(input: LoginInput): Promise<AuthOperation> {
       try {
         const { error } = await supabase.auth.signInWithPassword(input)
-        return error ? { ok: false, code: mapAuthError(error) } : { ok: true }
-      } catch {
+        return error ? { ok: false, code: mapAuthError(error, "sign_in") } : { ok: true }
+      } catch (error) {
+        logAuthProviderFailure("sign_in.throw", error)
         return { ok: false, code: "service_unavailable" }
       }
     },
@@ -184,12 +209,13 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
 
         if (error) {
           if (isExistingAccount(error)) return { ok: true, hasSession: false }
-          return { ok: false, code: mapAuthError(error) }
+          return { ok: false, code: mapAuthError(error, "register") }
         }
 
         if (!data.user) return { ok: false, code: "service_unavailable" }
         return { ok: true, hasSession: Boolean(data.session) }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("register.throw", error)
         return { ok: false, code: "service_unavailable" }
       }
     },
@@ -203,7 +229,8 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
         })
         // Keep the response identical for existing, unconfirmed and unknown accounts.
         return { ok: true }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("resend_confirmation.throw", error)
         return { ok: false, code: "service_unavailable" }
       }
     },
@@ -215,7 +242,8 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
         })
         // Keep the response identical for existing and unknown accounts.
         return { ok: true }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("request_password_reset.throw", error)
         return { ok: false, code: "service_unavailable" }
       }
     },
@@ -231,11 +259,12 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
         const { error } = await supabase.auth.updateUser({
           password: input.password,
         })
-        if (error) return { ok: false, code: mapAuthError(error) }
+        if (error) return { ok: false, code: mapAuthError(error, "update_password") }
 
         await supabase.auth.signOut({ scope: "local" })
         return { ok: true }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("update_password.throw", error)
         return { ok: false, code: "service_unavailable" }
       }
     },
@@ -243,8 +272,9 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
     async signOut(): Promise<AuthOperation> {
       try {
         const { error } = await supabase.auth.signOut({ scope: "local" })
-        return error ? { ok: false, code: mapAuthError(error) } : { ok: true }
-      } catch {
+        return error ? { ok: false, code: mapAuthError(error, "sign_out") } : { ok: true }
+      } catch (error) {
+        logAuthProviderFailure("sign_out.throw", error)
         return { ok: false, code: "service_unavailable" }
       }
     },
@@ -255,7 +285,7 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
       try {
         const { data, error } =
           await supabase.auth.passkey.startAuthentication()
-        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (error) return { ok: false, code: mapPasskeyError(error, "passkey.start_authentication") }
         if (!data) return { ok: false, code: "unavailable" }
 
         return {
@@ -266,7 +296,8 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
             options: data.options,
           },
         }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("passkey.start_authentication.throw", error)
         return { ok: false, code: "unavailable" }
       }
     },
@@ -288,7 +319,7 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
             },
           })
 
-        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (error) return { ok: false, code: mapPasskeyError(error, "passkey.verify_authentication") }
         if (!data?.user || !data.session) {
           return { ok: false, code: "verification_failed" }
         }
@@ -305,7 +336,8 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
             email: data.user.email ?? null,
           },
         }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("passkey.verify_authentication.throw", error)
         return { ok: false, code: "verification_failed" }
       }
     },
@@ -313,7 +345,7 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
     async startPasskeyRegistration(): Promise<PasskeyResult<PasskeyChallenge>> {
       try {
         const { data, error } = await supabase.auth.passkey.startRegistration()
-        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (error) return { ok: false, code: mapPasskeyError(error, "passkey.start_registration") }
         if (!data) return { ok: false, code: "unavailable" }
 
         return {
@@ -324,7 +356,8 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
             options: data.options,
           },
         }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("passkey.start_registration.throw", error)
         return { ok: false, code: "unavailable" }
       }
     },
@@ -338,11 +371,12 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
           challengeId: input.challengeId,
           credential: input.credential,
         })
-        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (error) return { ok: false, code: mapPasskeyError(error, "passkey.verify_registration") }
         if (!data) return { ok: false, code: "verification_failed" }
 
         return { ok: true, data: mapPasskeySummary(data) }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("passkey.verify_registration.throw", error)
         return { ok: false, code: "verification_failed" }
       }
     },
@@ -350,9 +384,10 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
     async listPasskeys(): Promise<PasskeyResult<PasskeySummary[]>> {
       try {
         const { data, error } = await supabase.auth.passkey.list()
-        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (error) return { ok: false, code: mapPasskeyError(error, "passkey.list") }
         return { ok: true, data: (data ?? []).map(mapPasskeySummary) }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("passkey.list.throw", error)
         return { ok: false, code: "unavailable" }
       }
     },
@@ -366,11 +401,12 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
           passkeyId: input.passkeyId,
           friendlyName: input.friendlyName,
         })
-        if (error) return { ok: false, code: mapPasskeyError(error) }
+        if (error) return { ok: false, code: mapPasskeyError(error, "passkey.rename") }
         if (!data) return { ok: false, code: "verification_failed" }
 
         return { ok: true, data: mapPasskeySummary(data) }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("passkey.rename.throw", error)
         return { ok: false, code: "verification_failed" }
       }
     },
@@ -383,9 +419,10 @@ export async function createSupabaseAuthProvider(): Promise<AuthProvider> {
           passkeyId: input.passkeyId,
         })
         return error
-          ? { ok: false, code: mapPasskeyError(error) }
+          ? { ok: false, code: mapPasskeyError(error, "passkey.remove") }
           : { ok: true, data: null }
-      } catch {
+      } catch (error) {
+        logAuthProviderFailure("passkey.remove.throw", error)
         return { ok: false, code: "verification_failed" }
       }
     },

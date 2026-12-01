@@ -349,8 +349,7 @@
   gap: 20px;
 }
 
-.libraryHeading h2,
-.sectionKicker h2 {
+.libraryHeading h2 {
   margin-top: 0;
   font-size: clamp(1.35rem, 2vw, 1.8rem);
   font-weight: 620;
@@ -779,34 +778,74 @@
 
 .namePanel {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   padding: clamp(20px, 3vw, 30px);
 }
 
-.sectionKicker {
+.planTitle {
   display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 13px;
+  gap: 14px;
 }
 
-.stepIndex {
+.nameIntro {
   display: grid;
-  width: 38px;
-  height: 38px;
+  gap: 4px;
+}
+
+.sectionIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
   flex: none;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--primary) 19%, var(--border));
-  border-radius: 13px;
+  border-radius: 15px;
   background: color-mix(in srgb, var(--selected) 56%, transparent);
   color: var(--primary);
-  font-size: 0.7rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
 }
 
-.sectionKicker h2 {
-  margin-top: 5px;
-  font-size: 1.15rem;
+.sectionIcon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.nameIntroCopy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.nameIntroCopy h2 {
+  margin: 0;
+  font-size: clamp(1.06rem, 1.7vw, 1.24rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.nameIntroCopy p {
+  color: var(--muted-foreground);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.planTitle .sectionIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+}
+
+.planTitle .sectionIcon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.planTitle h2 {
+  margin: 0;
+  font-size: 1.16rem;
+  font-weight: 640;
+  letter-spacing: -0.035em;
 }
 
 .fieldLabel,
@@ -817,13 +856,51 @@
 }
 
 .fieldLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-top: 8px;
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.requiredBadge {
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--selected) 62%, transparent);
+  padding: 4px 9px;
+  color: var(--primary);
+  font-size: 0.63rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nameFieldHint,
+.nameFieldError {
+  margin-top: -3px;
+  font-size: 0.71rem;
+  line-height: 1.45;
+}
+
+.nameFieldHint {
+  color: var(--muted-foreground);
+}
+
+.nameFieldError {
+  color: var(--danger-text);
 }
 
 .nameInput {
   height: 48px;
   border-radius: 14px;
   background: var(--control-surface);
+}
+
+.nameInputInvalid {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--destructive) 16%, transparent);
 }
 
 .nameInput > [data-slot="input-group-addon"] {
@@ -1088,6 +1165,8 @@
 }
 
 .exerciseActions button {
+  min-width: 44px;
+  min-height: 44px;
   color: var(--muted-foreground);
 }
 
@@ -1128,7 +1207,6 @@
   font-size: 0.68rem;
 }
 
-.blocksHeading .addBlockButton,
 .addBlockFooter .addBlockButton {
   height: 44px;
   min-height: 44px;
@@ -1145,18 +1223,13 @@
   gap: 10px;
 }
 
-.blockAccordion {
-  width: 100%;
-}
-
 .blockRow {
   display: grid;
-  gap: 0;
-  overflow: hidden;
+  gap: 9px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: color-mix(in srgb, var(--card) 86%, transparent);
-  padding: 13px;
+  padding: 13px 15px;
 }
 
 .blockTopline {
@@ -1164,95 +1237,58 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-.blockTopline :global([data-slot="accordion-header"]) {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-}
-
-.blockTopline :global([data-slot="accordion-trigger"]) {
-  width: 100%;
-  min-width: 0;
   min-height: 44px;
-  align-items: center;
-  border: 0;
-  background: transparent;
-  padding: 5px 7px;
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-}
-
-.blockTopline :global([data-slot="accordion-trigger"]:hover) {
-  text-decoration: none;
-}
-
-.blockSummary {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-  text-align: left;
 }
 
 .blockIndex {
-  color: var(--muted-foreground);
-  font-size: 0.65rem;
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.73rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.blockSummaryDetails {
-  overflow: hidden;
-  color: var(--muted-foreground);
-  font-size: 0.69rem;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.blockAccordion :global([data-slot="accordion-content"]) > .blockContent {
-  padding-bottom: 0;
+  letter-spacing: -0.01em;
 }
 
 .blockEditorContent {
   display: grid;
-  gap: 8px;
-  padding: 4px 0 2px;
+  gap: 10px;
 }
 
 .removeBlock {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
   border: 0;
-  background: none;
-  padding: 3px;
+  border-radius: 12px;
+  background: transparent;
   color: var(--muted-foreground);
-  font: inherit;
-  font-size: 0.65rem;
-  transition: color 150ms ease;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
 }
 
 .removeBlock:hover {
-  color: var(--destructive);
+  background: var(--danger-surface);
+  color: var(--danger-text);
+}
+
+.removeBlock:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .removeBlock svg {
-  width: 11px;
+  width: 13px;
+  height: 13px;
 }
 
 .blockFields {
   display: grid;
   grid-template-columns:
-    minmax(145px, 1.6fr) repeat(3, minmax(75px, 0.8fr))
-    minmax(135px, 1.1fr);
+    minmax(150px, 1.55fr) repeat(2, minmax(70px, 0.75fr))
+    minmax(120px, 1fr);
   gap: 9px;
 }
 
@@ -1298,6 +1334,11 @@
   height: 37px;
   border-radius: 10px;
   background: var(--control-surface);
+}
+
+.numberInputInvalid {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--destructive) 18%, transparent);
 }
 
 .numberInput > [data-slot="input-group-addon"] {
@@ -1438,8 +1479,25 @@
 }
 
 .saveHint {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
   color: var(--muted-foreground);
   font-size: 0.73rem;
+  line-height: 1.4;
+}
+
+.saveHint svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--primary);
+}
+
+.saveHintRequired {
+  color: var(--foreground);
+  font-weight: 650;
 }
 
 .saveButton {
@@ -1900,7 +1958,7 @@
   }
 
   .blockFields {
-    grid-template-columns: minmax(120px, 1.4fr) repeat(3, minmax(68px, 0.75fr));
+    grid-template-columns: minmax(140px, 1.3fr) repeat(2, minmax(70px, 0.8fr));
   }
 
   .rirField {
@@ -2046,14 +2104,8 @@
     padding: 18px;
   }
 
-  .sectionKicker h2 {
-    font-size: 1rem;
-  }
-
-  .stepIndex {
-    width: 34px;
-    height: 34px;
-    border-radius: 12px;
+  .nameIntroCopy h2 {
+    font-size: 1.08rem;
   }
 
   .planHeading {
@@ -2077,9 +2129,25 @@
 
   .exerciseCardTop {
     align-items: start;
-    grid-template-columns: auto 55px minmax(0, 1fr) 29px;
+    grid-template-columns: 55px minmax(0, 1fr);
     gap: 9px;
     padding: 15px 12px;
+  }
+
+  .exerciseNumber {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .exerciseCardTop .exerciseThumb {
+    grid-column: 1;
+    grid-row: 2;
+    width: 55px;
+  }
+
+  .exerciseCardTop :global([data-slot="accordion-header"]) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 
   .exerciseCardTop :global([data-slot="accordion-trigger"]) {
@@ -2118,14 +2186,16 @@
   }
 
   .exerciseActions {
-    flex-direction: column;
-    gap: 0;
-    margin-left: auto;
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-left: 0;
   }
 
   .exerciseActions button {
-    width: 29px;
-    height: 29px;
+    width: 44px;
+    height: 44px;
   }
 
   .exerciseActions button svg {
@@ -2146,7 +2216,6 @@
     font-size: 0.63rem;
   }
 
-  .blocksHeading .addBlockButton,
   .addBlockFooter .addBlockButton {
     height: 44px;
     min-height: 44px;
@@ -2159,18 +2228,9 @@
     padding: 10px;
   }
 
-  .blockSummaryDetails {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-  }
-
   .removeBlock {
-    min-height: 44px;
-    padding: 8px;
+    width: 44px;
+    height: 44px;
   }
 
   .addBlockFooter > button {
@@ -2357,14 +2417,14 @@
     padding-inline: 9px;
   }
 
-  .exerciseThumb {
+  .exerciseCardTop .exerciseThumb {
     width: 48px;
     height: 44px;
   }
 
   .exerciseActions button {
-    width: 27px;
-    height: 27px;
+    width: 44px;
+    height: 44px;
   }
 
   .saveHint {
@@ -2405,8 +2465,7 @@
     animation: none;
   }
 
-  .exerciseAccordion :global([data-slot="accordion-content"]),
-  .blockAccordion :global([data-slot="accordion-content"]) {
+  .exerciseAccordion :global([data-slot="accordion-content"]) {
     animation: none;
     transition: none;
   }

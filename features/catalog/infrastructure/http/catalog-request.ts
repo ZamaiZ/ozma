@@ -17,6 +17,30 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
       typeof data?.diagnosticCode === "string" &&
         /^[0-9A-Z]{5}$/.test(data.diagnosticCode)
         ? data.diagnosticCode
+        : undefined,
+      typeof data?.diagnosticId === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.diagnosticId)
+        ? data.diagnosticId
+        : undefined,
+      typeof data?.diagnosticStage === "string" &&
+        /^[a-zA-Z0-9_.:/-]{1,100}$/.test(data.diagnosticStage)
+        ? data.diagnosticStage
+        : undefined,
+      typeof data?.diagnosticOperation === "string" &&
+        /^[a-zA-Z0-9_.:/-]{1,120}$/.test(data.diagnosticOperation)
+        ? data.diagnosticOperation
+        : undefined,
+      typeof data?.diagnosticCategory === "string" &&
+        /^[a-z_]{1,60}$/.test(data.diagnosticCategory)
+        ? data.diagnosticCategory
+        : undefined,
+      typeof data?.diagnosticCause === "string" &&
+        /^[a-z_]{1,80}$/.test(data.diagnosticCause)
+        ? data.diagnosticCause
+        : undefined,
+      typeof data?.diagnosticReference === "string" &&
+        /^[a-zA-Z0-9_$.]{1,160}$/.test(data.diagnosticReference)
+        ? data.diagnosticReference
         : undefined
     )
   return data

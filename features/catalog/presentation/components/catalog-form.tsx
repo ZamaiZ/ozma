@@ -249,7 +249,17 @@ export function CatalogForm({
       }
       setMessage(
         reason instanceof Error
-          ? reason.message
+          ? `${reason.message}${reason instanceof CatalogError && reason.diagnosticId
+              ? ` Referência: ${[
+                  reason.diagnosticId,
+                  reason.diagnosticOperation,
+                  reason.diagnosticStage,
+                  reason.diagnosticCode,
+                  reason.diagnosticCategory,
+                  reason.diagnosticCause,
+                  reason.diagnosticReference,
+                ].filter(Boolean).join(" · ")}.`
+              : ""}`
           : "Falha ao salvar. Tente novamente."
       )
     } finally {

@@ -397,7 +397,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
         <FaDumbbell aria-hidden="true" />
         <h1>Não foi possível abrir o treino</h1>
         <p>{error ?? "Esta execução não está disponível neste dispositivo."}</p>
-        <Button render={<Link href="/training" />}>Voltar aos treinos</Button>
+        <Button nativeButton={false} render={<Link href="/training" />}>Voltar aos treinos</Button>
       </div>
     </main>
   )

@@ -135,6 +135,10 @@ function numericValue(value: string) {
   return Number.isFinite(numberValue) ? numberValue : ("" as const)
 }
 
+function isSetKind(value: string): value is EditableSet["kind"] {
+  return kindOptions.some((option) => option.value === value)
+}
+
 function editorFingerprint(name: string, exercises: EditableExercise[]) {
   return JSON.stringify({
     name: name.trim(),
@@ -152,10 +156,12 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
   const workoutApi = useWorkoutApi()
   const [catalog, setCatalog] = useState<WorkoutCatalog | null>(null)
   const [name, setName] = useState("")
+  const [nameTouched, setNameTouched] = useState(false)
   const [revision, setRevision] = useState<number | null>(null)
   const [exercises, setExercises] = useState<EditableExercise[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const savedFingerprint = useRef("")
@@ -164,6 +170,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
     let active = true
     async function load() {
       setLoading(true)
+      setLoadError(null)
       setError(null)
       try {
         const [exerciseCatalog, detail] = await Promise.all([
@@ -181,7 +188,7 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
         }
       } catch (cause) {
         if (active)
-          setError(
+          setLoadError(
             cause instanceof Error
               ? cause.message
               : "Não foi possível carregar os dados do treino."
@@ -237,6 +244,8 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
   }, [exercises])
 
   const staleCount = exercises.filter((item) => !item.exercise.isActive).length
+  const nameMissing = name.trim().length === 0
+  const showNameError = nameTouched && nameMissing
   const hasIncompleteSets = exercises.some(
     (item) => item.sets.some((set) => !validSet(set))
   )
@@ -367,7 +376,17 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
       }
       setError(
         cause instanceof Error
-          ? cause.message
+          ? `${cause.message}${cause instanceof WorkoutError && cause.diagnosticId
+              ? ` Referência: ${[
+                  cause.diagnosticId,
+                  cause.diagnosticOperation,
+                  cause.diagnosticStage,
+                  cause.diagnosticCode,
+                  cause.diagnosticCategory,
+                  cause.diagnosticCause,
+                  cause.diagnosticReference,
+                ].filter(Boolean).join(" · ")}.`
+              : ""}`
           : "Não foi possível salvar o treino."
       )
     } finally {
@@ -392,14 +411,14 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
     )
   }
 
-  if (!catalog || error) {
+  if (!catalog || loadError) {
     return (
       <main className={styles.page}>
         <RevealItem className={styles.stateCard} role="alert" delayMs={0}>
           <FaDumbbell aria-hidden="true" />
           <h1>Não foi possível abrir o editor</h1>
-          <p>{error ?? "A biblioteca de exercícios está indisponível."}</p>
-          <Button render={<Link href="/workouts" />}>Voltar aos planos</Button>
+          <p>{loadError ?? "A biblioteca de exercícios está indisponível."}</p>
+          <Button nativeButton={false} render={<Link href="/workouts" />}>Voltar aos planos</Button>
         </RevealItem>
       </main>
     )
@@ -435,21 +454,31 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
             className={styles.namePanel}
             ariaLabelledBy="workout-name-heading"
           >
-            <div className={styles.sectionKicker}>
-              <span className={styles.stepIndex}>01</span>
-              <h2 id="workout-name-heading">Informações do treino</h2>
+            <div className={styles.nameIntro}>
+              <div className={styles.nameIntroCopy}>
+                <h2 id="workout-name-heading">Dê um nome ao seu treino</h2>
+                <p>Ele aparecerá na sua biblioteca de treinos.</p>
+              </div>
             </div>
             <label className={styles.fieldLabel} htmlFor="workout-name">
-              Nome do treino
+              <span>Nome do treino</span>
+              <span className={styles.requiredBadge}>Obrigatório</span>
             </label>
-            <InputGroup className={styles.nameInput}>
+            <InputGroup
+              className={`${styles.nameInput} ${showNameError ? styles.nameInputInvalid : ""}`}
+            >
               <InputGroupAddon aria-hidden="true">
                 <FaPenToSquare />
               </InputGroupAddon>
               <InputGroupInput
                 id="workout-name"
+                required
+                aria-required="true"
+                aria-invalid={showNameError}
+                aria-describedby="workout-name-hint"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+                onBlur={() => setNameTouched(true)}
                 placeholder="Ex.: Superior A, Pernas, Full body…"
                 maxLength={80}
                 autoComplete="off"
@@ -458,6 +487,15 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
                 {name.length}/80
               </InputGroupAddon>
             </InputGroup>
+            <small
+              id="workout-name-hint"
+              className={showNameError ? styles.nameFieldError : styles.nameFieldHint}
+              aria-live="polite"
+            >
+              {showNameError
+                ? "Informe um nome para continuar."
+                : "Escolha um nome fácil de reconhecer na biblioteca."}
+            </small>
           </RevealItem>
 
           <RevealItem
@@ -467,9 +505,11 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
           >
             <RevealGroup mode="sequence" staggerMs={55} maxSlots={2}>
               <RevealItem className={styles.planHeading}>
-                <div className={styles.sectionKicker}>
-                  <span className={styles.stepIndex}>02</span>
-                  <h2 id="exercise-list-heading">Exercícios do treino</h2>
+                <div className={styles.planTitle}>
+                  <span className={styles.sectionIcon} aria-hidden="true">
+                    <FaDumbbell />
+                  </span>
+                  <h2 id="exercise-list-heading">Exercícios</h2>
                 </div>
                 <div className={styles.planSummary}>
                   <span>
@@ -631,16 +671,26 @@ export function WorkoutEditor({ workoutId }: { workoutId?: string }) {
           </RevealGroup>
 
           <RevealItem className={styles.saveBar}>
-            <div className={styles.saveHint} aria-live="polite">
-              {staleCount > 0
-                ? "Há exercícios que precisam ser revistos."
-                : exercises.length === 0
-                  ? "Adicione ao menos um exercício para continuar."
-                : hasIncompleteSets
-                  ? "Complete os dados das séries ou remova as séries incompletas."
-                    : !name.trim()
-                      ? "Dê um nome para o treino."
-                    : "Pronto para salvar. Exercícios sem prescrição permitem séries livres."}
+            <div
+              className={`${styles.saveHint} ${nameMissing ? styles.saveHintRequired : ""}`}
+              aria-live="polite"
+            >
+              {nameMissing ? (
+                <FaPenToSquare aria-hidden="true" />
+              ) : (
+                <FaCircleInfo aria-hidden="true" />
+              )}
+              <span>
+                {nameMissing
+                  ? "Falta informar o nome do treino."
+                  : staleCount > 0
+                    ? "Há exercícios que precisam ser revistos."
+                    : exercises.length === 0
+                      ? "Adicione ao menos um exercício para continuar."
+                      : hasIncompleteSets
+                        ? "Complete os dados das séries ou remova as séries incompletas."
+                        : "Pronto para salvar. Exercícios sem prescrição permitem séries livres."}
+              </span>
             </div>
             <Button
               type="submit"
@@ -766,20 +816,9 @@ function ExerciseCard({
                 <div>
                   <span className={styles.eyebrow}>Séries prescritas</span>
                   <span className={styles.blocksCaption}>
-                    Configure o tipo, a faixa de repetições e o RIR de cada série.
+                    Tipo, repetições e esforço de cada série.
                   </span>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className={styles.addBlockButton}
-                  onClick={onAddSet}
-                  disabled={!canAddSet}
-                  aria-label={`Adicionar série prescrita a ${exercise.name}`}
-                >
-                  <FaPlus aria-hidden="true" /> Adicionar série
-                </Button>
               </div>
               <RevealGroup mode="sequence" animatePresence>
                 {sets.length ? (
@@ -855,130 +894,148 @@ function PrescriptionSetEditor({
   onChange: (patch: Partial<EditableSet>) => void
   onRemove: () => void
 }) {
-  const repsSummary =
-    typeof set.repsMin !== "number" || typeof set.repsMax !== "number"
-      ? "Reps —"
-      : set.repsMin === set.repsMax
-        ? `${set.repsMin} reps`
-        : `${set.repsMin}–${set.repsMax} reps`
-  const rirSummary =
-    set.rirTarget === null ? "RIR sem indicação" : `RIR ${set.rirTarget}`
+  const rirValue =
+    set.rirTarget === null || set.rirTarget === undefined
+      ? "none"
+      : String(set.rirTarget)
+  const rirLabel =
+    rirOptions.find((option) => option.value === rirValue)?.label ??
+    "Sem indicação"
+  const invalidRepRange =
+    typeof set.repsMin === "number" &&
+    typeof set.repsMax === "number" &&
+    set.repsMax < set.repsMin
+  const repsMaxErrorId = `set-reps-max-error-${set.uiId}`
 
   return (
-    <Accordion
-      className={styles.blockAccordion}
-      defaultValue={["fields"]}
-      multiple
-    >
-      <AccordionItem value="fields" className={styles.blockRow}>
-        <div className={styles.blockTopline}>
-          <button
-            type="button"
-            className={styles.removeBlock}
-            onClick={onRemove}
-            aria-label={`Remover série ${index + 1}`}
-          >
-            <FaTrashCan aria-hidden="true" />
-          </button>
-          <AccordionTrigger
-            headingLevel="h4"
-            type="button"
-            indicator="rotate"
-          >
-            <span className={styles.blockSummary}>
-                <span className={styles.blockIndex}>Série {index + 1}</span>
-              <span className={styles.blockSummaryDetails}>
-                {kindLabels[set.kind]} · {repsSummary} ·{" "}
-                {rirSummary}
-              </span>
+    <article className={styles.blockRow} aria-labelledby={`set-heading-${set.uiId}`}>
+      <div className={styles.blockTopline}>
+        <h4 id={`set-heading-${set.uiId}`} className={styles.blockIndex}>
+          Série {index + 1}
+        </h4>
+        <button
+          type="button"
+          className={styles.removeBlock}
+          onClick={onRemove}
+          aria-label={`Remover série ${index + 1}`}
+        >
+          <FaTrashCan aria-hidden="true" />
+        </button>
+      </div>
+      <div className={styles.blockEditorContent}>
+        <div className={styles.blockFields}>
+          <label className={`${styles.field} ${styles.kindField}`}>
+            <span className={styles.fieldLabelWithTooltip}>
+              Tipo de série
+              <TooltipProvider delay={350}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <span tabIndex={0} aria-label="Sobre os tipos de série">
+                        <FaCircleInfo aria-hidden="true" />
+                      </span>
+                    }
+                  />
+                  <TooltipContent>Aquecimento prepara; reconhecimento calibra; trabalho reúne as séries principais.</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </span>
-          </AccordionTrigger>
+            <Select
+              value={set.kind}
+              onValueChange={(value) => {
+                if (typeof value === "string" && isSetKind(value))
+                  onChange({ kind: value })
+              }}
+            >
+              <SelectTrigger className={`${styles.selectControl} min-h-11 w-full`}>
+                <SelectValue>{kindLabels[set.kind]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {kindOptions.map((option) => {
+                  const Icon = option.icon
+                  return (
+                    <SelectItem
+                      key={option.value}
+                      value={option.value}
+                      className="min-h-11"
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>{option.label}</span>
+                    </SelectItem>
+                  )
+                })}
+              </SelectContent>
+            </Select>
+          </label>
+          <NumberField
+            label="Reps mín."
+            value={set.repsMin}
+            min={1}
+            max={1000}
+            onChange={(value) => onChange({ repsMin: numericValue(value) })}
+          />
+          <NumberField
+            label="Reps máx."
+            value={set.repsMax}
+            min={1}
+            max={1000}
+            invalid={invalidRepRange}
+            describedBy={invalidRepRange ? repsMaxErrorId : undefined}
+            onChange={(value) => onChange({ repsMax: numericValue(value) })}
+          />
+          <label className={`${styles.field} ${styles.rirField}`}>
+            <span className={styles.fieldLabelWithTooltip}>
+              RIR
+              <TooltipProvider delay={350}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <span tabIndex={0} aria-label="Sobre o RIR">
+                        <FaCircleInfo aria-hidden="true" />
+                      </span>
+                    }
+                  />
+                  <TooltipContent>Repetições em reserva: 0 indica falha; 1 ou 2 indica quantas repetições sobrariam.</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </span>
+            <Select
+              value={rirValue}
+              onValueChange={(value) => {
+                if (value === "none") onChange({ rirTarget: null })
+                else if (value === "0") onChange({ rirTarget: 0 })
+                else if (value === "1") onChange({ rirTarget: 1 })
+                else if (value === "2") onChange({ rirTarget: 2 })
+              }}
+            >
+              <SelectTrigger className={`${styles.selectControl} min-h-11 w-full`}>
+                <SelectValue>{rirLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {rirOptions.map((option) => {
+                  const Icon = option.icon
+                  return (
+                    <SelectItem
+                      key={option.value}
+                      value={option.value}
+                      className="min-h-11"
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>{option.label}</span>
+                    </SelectItem>
+                  )
+                })}
+              </SelectContent>
+            </Select>
+          </label>
         </div>
-        <AccordionContent className={styles.blockContent} keepMounted>
-          <div className={styles.blockEditorContent}>
-            <div className={styles.blockFields}>
-              <label className={`${styles.field} ${styles.kindField}`}>
-                <span className={styles.fieldLabelWithTooltip}>
-                  Tipo de série
-                  <TooltipProvider delay={350}>
-                    <Tooltip>
-                      <TooltipTrigger render={<span tabIndex={0} aria-label="Sobre os tipos de série"><FaCircleInfo aria-hidden="true" /></span>} />
-                      <TooltipContent>Aquecimento prepara; reconhecimento calibra; trabalho reúne as séries principais.</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </span>
-                <Select
-                  value={set.kind}
-                  onValueChange={(value) => {
-                    if (typeof value === "string" && kindOptions.some((option) => option.value === value))
-                      onChange({ kind: value as EditableSet["kind"] })
-                  }}
-                >
-                  <SelectTrigger className={`${styles.selectControl} min-h-11 w-full`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {kindOptions.map((option) => {
-                      const Icon = option.icon
-                      return <SelectItem key={option.value} value={option.value} className="min-h-11"><Icon aria-hidden="true" /><span>{option.label}</span></SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </label>
-              <NumberField
-                label="Reps mín."
-                value={set.repsMin}
-                min={1}
-                max={1000}
-                onChange={(value) => onChange({ repsMin: numericValue(value) })}
-              />
-              <NumberField
-                label="Reps máx."
-                value={set.repsMax}
-                min={1}
-                max={1000}
-                onChange={(value) => onChange({ repsMax: numericValue(value) })}
-              />
-              <label className={`${styles.field} ${styles.rirField}`}>
-                <span className={styles.fieldLabelWithTooltip}>
-                  RIR
-                  <TooltipProvider delay={350}>
-                    <Tooltip>
-                      <TooltipTrigger render={<span tabIndex={0} aria-label="Sobre o RIR"><FaCircleInfo aria-hidden="true" /></span>} />
-                      <TooltipContent>Repetições em reserva: 0 indica falha; 1 ou 2 indica quantas repetições sobrariam.</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </span>
-                <Select
-                  value={set.rirTarget === null || set.rirTarget === undefined ? "none" : String(set.rirTarget)}
-                  onValueChange={(value) => {
-                    if (value === "none") onChange({ rirTarget: null })
-                    else if (value === "0" || value === "1" || value === "2") onChange({ rirTarget: Number(value) as 0 | 1 | 2 })
-                  }}
-                >
-                  <SelectTrigger className={`${styles.selectControl} min-h-11 w-full`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {rirOptions.map((option) => {
-                      const Icon = option.icon
-                      return <SelectItem key={option.value} value={option.value} className="min-h-11"><Icon aria-hidden="true" /><span>{option.label}</span></SelectItem>
-                    })}
-                  </SelectContent>
-                </Select>
-              </label>
-            </div>
-            {set.repsMin !== "" &&
-              set.repsMax !== "" &&
-              set.repsMax < set.repsMin && (
-                <small className={styles.fieldError}>
-                  O máximo precisa ser igual ou maior que o mínimo.
-                </small>
-              )}
-          </div>
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+        {invalidRepRange && (
+          <small id={repsMaxErrorId} className={styles.fieldError}>
+            O máximo precisa ser igual ou maior que o mínimo.
+          </small>
+        )}
+      </div>
+    </article>
   )
 }
 
@@ -987,18 +1044,24 @@ function NumberField({
   value,
   min,
   max,
+  invalid = false,
+  describedBy,
   onChange,
 }: {
   label: string
   value: number | ""
   min: number
   max: number
+  invalid?: boolean
+  describedBy?: string
   onChange: (value: string) => void
 }) {
   return (
     <label className={styles.field}>
       <span>{label}</span>
-      <InputGroup className={styles.numberInput}>
+      <InputGroup
+        className={`${styles.numberInput} ${invalid ? styles.numberInputInvalid : ""}`}
+      >
         <InputGroupAddon aria-hidden="true">
           <FaLayerGroup />
         </InputGroupAddon>
@@ -1007,6 +1070,8 @@ function NumberField({
           min={min}
           max={max}
           step={1}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={describedBy}
           inputMode="numeric"
           value={value}
           onChange={(event) => onChange(event.target.value)}
