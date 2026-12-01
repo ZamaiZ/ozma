@@ -52,6 +52,9 @@
   --control-surface: #ffffff;
   --selected: #dde7d8;
   --selected-foreground: #244531;
+  --shadow-surface: 0 2px 12px rgb(20 32 25 / 4%);
+  --shadow-floating: 0 8px 24px rgb(20 32 25 / 8%);
+  --shadow-overlay: 0 14px 36px rgb(20 32 25 / 12%);
 }
 
 .dark {
@@ -107,6 +110,9 @@
   --control-surface: #1c2520;
   --selected: #35492b;
   --selected-foreground: #e9f2e9;
+  --shadow-surface: 0 3px 12px rgb(0 0 0 / 18%);
+  --shadow-floating: 0 8px 24px rgb(0 0 0 / 28%);
+  --shadow-overlay: 0 14px 36px rgb(0 0 0 / 34%);
 }
 
 @theme inline {

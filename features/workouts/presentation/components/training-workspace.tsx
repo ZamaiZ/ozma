@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import { FaArrowRight, FaCheck, FaClock, FaDumbbell, FaPlay } from "react-icons/fa6"
+import { FaArrowRight, FaCheck, FaCircleInfo, FaClock, FaDumbbell, FaPlay } from "react-icons/fa6"
 import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
 import {
@@ -82,6 +82,7 @@ export function TrainingWorkspace() {
   const [loading, setLoading] = useState(true)
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [selectedHistorySessionId, setSelectedHistorySessionId] = useState<string | null>(null)
   const startPending = useRef(false)
@@ -95,6 +96,17 @@ export function TrainingWorkspace() {
     setPlans(planItems)
     setSessions(executionItems)
   }, [executionApi, workoutApi])
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("ozma:workout-discard-notice") === "pending") {
+        sessionStorage.removeItem("ozma:workout-discard-notice")
+        setNotice("A remoção ficou pendente neste dispositivo e será sincronizada assim que possível.")
+      }
+    } catch {
+      // A sessão continua removida localmente mesmo se o aviso não puder ser restaurado.
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -125,6 +137,7 @@ export function TrainingWorkspace() {
   const selectedHistorySession = history.find((session) => session.id === selectedHistorySessionId) ?? null
 
   async function start(plan: WorkoutLibraryItem) {
+    setNotice(null)
     unlockWorkoutAlarmAudio()
     if (activeSession) {
       setSelectedSessionId(activeSession.id)
@@ -164,8 +177,22 @@ export function TrainingWorkspace() {
     })
   }
 
+  function returnAfterDiscard(pendingSync: boolean) {
+    const discardedSessionId = selectedSessionId
+    setSelectedSessionId(null)
+    setSelectedHistorySessionId(null)
+    setSessions((current) => current.filter((session) => session.id !== discardedSessionId))
+    setError(null)
+    setNotice(pendingSync
+      ? "A remoção ficou pendente neste dispositivo e será sincronizada assim que possível."
+      : null)
+    void executionApi.list().then(setSessions).catch((cause: unknown) => {
+      setError(cause instanceof Error ? cause.message : "Não foi possível atualizar seus treinos.")
+    })
+  }
+
   if (selectedSessionId)
-    return <WorkoutExecutionScreen sessionId={selectedSessionId} onBack={returnToWorkspace} />
+    return <WorkoutExecutionScreen sessionId={selectedSessionId} onBack={returnToWorkspace} onDiscard={returnAfterDiscard} />
 
   return (
     <main className={styles.page}>
@@ -201,6 +228,7 @@ export function TrainingWorkspace() {
       )}
 
       {error && <RevealItem delayMs={0} revealImmediately className={styles.errorBanner} role="alert">{error}</RevealItem>}
+      {notice && <RevealItem delayMs={0} revealImmediately className={styles.noticeBanner} role="status"><FaCircleInfo aria-hidden="true" />{notice}</RevealItem>}
 
       <Tabs defaultValue="library" className={styles.workspaceTabs}>
         <TabsList aria-label="Área de treinos" className={styles.workspaceTabsList}>

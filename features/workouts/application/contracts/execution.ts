@@ -38,8 +38,13 @@ export type WorkoutExecution = {
 
 type Operation = { operationId: string; sessionId: string }
 
+export type WorkoutExecutionDiscardResult = {
+  type: "discarded"
+  sessionId: string
+}
+
 export type WorkoutExecutionCommand =
-  | (Operation & { type: "start"; planId: string; planRevision: number })
+  | (Operation & { type: "start"; planId: string; planRevision: number; startedAt?: string })
   | (Operation & { type: "select_exercise"; expectedRevision: number; exerciseId: string })
   | (Operation & { type: "start_set"; expectedRevision: number; setId: string; prescriptionSetPosition: number | null; blockPosition?: never })
   | (Operation & { type: "start_set"; expectedRevision: number; setId: string; blockPosition: number | null; prescriptionSetPosition?: never })
@@ -47,6 +52,9 @@ export type WorkoutExecutionCommand =
   | (Operation & { type: "edit_set"; expectedRevision: number; setId: string; repetitions: number; loadKg: number | null })
   | (Operation & { type: "acknowledge_rest"; expectedRevision: number; restEndsAt?: string })
   | (Operation & { type: "finish"; expectedRevision: number })
+  | (Operation & { type: "discard" })
+
+export type WorkoutExecutionMutationCommand = Exclude<WorkoutExecutionCommand, { type: "discard" }>
 
 export type WorkoutExecutionDraftCommand =
   | { type: "select_exercise"; exerciseId: string }
@@ -59,4 +67,9 @@ export type WorkoutExecutionDraftCommand =
 export type WorkoutExecutionSyncState = {
   pendingCount: number
   error: string | null
+  errorCode?: string | null
+}
+
+export type WorkoutExecutionDiscardState = {
+  pendingSync: boolean
 }

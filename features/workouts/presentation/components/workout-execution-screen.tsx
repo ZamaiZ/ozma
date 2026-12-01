@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { FaArrowLeft, FaArrowRight, FaCheck, FaClock, FaDumbbell, FaFireFlameCurved, FaPersonRunning, FaPlay, FaRepeat, FaStopwatch } from "react-icons/fa6"
 import { RevealGroup, RevealItem } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
@@ -77,6 +78,11 @@ function formatClock(seconds: number) {
   return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`
 }
 
+function isWorkoutExecutionTooShort(startedAt: string) {
+  const startedAtMs = new Date(startedAt).getTime()
+  return !Number.isFinite(startedAtMs) || Date.now() - startedAtMs < 5 * 60 * 1000
+}
+
 function formatRestSeconds(seconds: number) {
   return formatClock(Math.max(0, Math.floor(seconds)))
 }
@@ -107,7 +113,12 @@ function playAlarm() {
   playWorkoutAlarmAudio()
 }
 
-export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: string; onBack?: () => void }) {
+export function WorkoutExecutionScreen({ sessionId, onBack, onDiscard }: {
+  sessionId: string
+  onBack?: () => void
+  onDiscard?: (pendingSync: boolean) => void
+}) {
+  const router = useRouter()
   const api = useWorkoutExecutionApi()
   const ownerId = useWorkoutOwner()
   const [execution, setExecution] = useState<WorkoutExecution | null>(null)
@@ -122,6 +133,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
   const [restDuration, setRestDuration] = useState("02:00")
   const [setDraftReady, setSetDraftReady] = useState(false)
   const [finishOpen, setFinishOpen] = useState(false)
+  const [finishIsTooShort, setFinishIsTooShort] = useState(false)
   const [finishPending, setFinishPending] = useState(false)
   const alarmedDeadline = useRef<string | null>(null)
   const commandPending = useRef(false)
@@ -157,15 +169,24 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       if (detail?.sessionId !== sessionId) return
       void refresh().catch(() => undefined)
     }
+    const onShortFinish = (event: Event) => {
+      const detail = (event as CustomEvent<{ sessionId?: string }>).detail
+      if (detail?.sessionId !== sessionId) return
+      setFinishIsTooShort(true)
+      setFinishOpen(true)
+      void refresh().catch(() => undefined)
+    }
     window.addEventListener("ozma:workout-changed", onChanged)
     window.addEventListener("online", onOnline)
     window.addEventListener("ozma:workout-action-result", onWorkerResult)
+    window.addEventListener("ozma:workout-finish-too-short", onShortFinish)
     document.addEventListener("visibilitychange", onVisibility)
     return () => {
       active = false
       window.removeEventListener("ozma:workout-changed", onChanged)
       window.removeEventListener("online", onOnline)
       window.removeEventListener("ozma:workout-action-result", onWorkerResult)
+      window.removeEventListener("ozma:workout-finish-too-short", onShortFinish)
       document.removeEventListener("visibilitychange", onVisibility)
     }
   }, [api, refresh, sessionId])
@@ -314,9 +335,15 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       await api.sync()
       return true
     } catch (cause) {
-      setError(cause instanceof WorkoutError && cause.code === "conflict"
-        ? "Outra tela alterou esta execução. Seus dados locais foram preservados; atualize para continuar."
-        : cause instanceof Error ? cause.message : "Não foi possível registrar a ação.")
+      if (cause instanceof WorkoutError && cause.code === "too_short") {
+        setError(null)
+        setFinishIsTooShort(true)
+        setFinishOpen(true)
+      } else {
+        setError(cause instanceof WorkoutError && cause.code === "conflict"
+          ? "Outra tela alterou esta execução. Seus dados locais foram preservados; atualize para continuar."
+          : cause instanceof Error ? cause.message : "Não foi possível registrar a ação.")
+      }
       return false
     } finally {
       commandPending.current = false
@@ -379,12 +406,52 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
 
   async function finishWorkout() {
     if (!execution) return
+    if (isWorkoutExecutionTooShort(execution.startedAt)) {
+      setFinishIsTooShort(true)
+      setFinishOpen(true)
+      return
+    }
+    setFinishIsTooShort(false)
     setFinishPending(true)
     try {
       const saved = await applyCommand({ type: "finish" })
       if (!saved) return
       dismissSessionNotifications(sessionId)
       setFinishOpen(false)
+    } finally {
+      setFinishPending(false)
+    }
+  }
+
+  function openFinishDialog() {
+    if (!execution) return
+    setFinishIsTooShort(isWorkoutExecutionTooShort(execution.startedAt))
+    setFinishOpen(true)
+  }
+
+  async function discardShortWorkout() {
+    if (!execution) return
+    setFinishPending(true)
+    setError(null)
+    try {
+      const result = await api.discard(sessionId)
+      dismissSessionNotifications(sessionId)
+      setFinishOpen(false)
+      if (onDiscard) {
+        onDiscard(result.pendingSync)
+      } else if (onBack) {
+        if (result.pendingSync) {
+          try { sessionStorage.setItem("ozma:workout-discard-notice", "pending") } catch { /* Navigation still completes. */ }
+        }
+        onBack()
+      } else {
+        if (result.pendingSync) {
+          try { sessionStorage.setItem("ozma:workout-discard-notice", "pending") } catch { /* Navigation still completes. */ }
+        }
+        router.replace("/training")
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível encerrar este treino.")
     } finally {
       setFinishPending(false)
     }
@@ -628,7 +695,7 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
           <Button
             variant="outline"
             className={styles.finishButton}
-            onClick={() => setFinishOpen(true)}
+            onClick={openFinishDialog}
             aria-label="Encerrar treino"
           >
             Encerrar treino
@@ -673,12 +740,26 @@ export function WorkoutExecutionScreen({ sessionId, onBack }: { sessionId: strin
       <AlertDialog open={finishOpen} onOpenChange={(open) => !finishPending && setFinishOpen(open)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Finalizar este treino?</AlertDialogTitle>
-            <AlertDialogDescription>As séries não concluídas ficam fora do resumo.</AlertDialogDescription>
+            <AlertDialogTitle>{finishIsTooShort ? "Treino muito curto" : "Finalizar este treino?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {finishIsTooShort
+                ? "Treinos com menos de 5 minutos não são registrados. Encerrar agora apaga esta execução e suas séries."
+                : "As séries não concluídas ficam fora do resumo."}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={finishPending}>Continuar treino</AlertDialogCancel>
-            <Button onClick={() => void finishWorkout()} disabled={finishPending}>{finishPending ? "Finalizando…" : "Finalizar e ver resumo"}</Button>
+            <AlertDialogCancel disabled={finishPending}>
+              {finishIsTooShort ? "Voltar e continuar" : "Continuar treino"}
+            </AlertDialogCancel>
+            <Button
+              variant={finishIsTooShort ? "destructive" : "default"}
+              onClick={() => void (finishIsTooShort ? discardShortWorkout() : finishWorkout())}
+              disabled={finishPending}
+            >
+              {finishPending
+                ? finishIsTooShort ? "Encerrando…" : "Finalizando…"
+                : finishIsTooShort ? "Encerrar sem registrar" : "Finalizar e ver resumo"}
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

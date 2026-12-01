@@ -21,6 +21,8 @@ export type QueuedExecutionCommand = {
   queuedAt: string
 }
 
+export type WorkoutExecutionDiscardCommand = Extract<WorkoutExecutionCommand, { type: "discard" }>
+
 function openDatabase() {
   if (typeof indexedDB === "undefined") {
     return Promise.reject(new Error("O armazenamento local não está disponível."))
@@ -166,5 +168,126 @@ export async function removeQueuedExecutionCommand(sequence: number) {
     })
   } finally {
     database.close()
+  }
+}
+
+export async function removeQueuedExecutionCommandsForSession(ownerId: string, sessionId: string) {
+  const database = await openDatabase()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(outboxStoreName, "readwrite")
+      const store = transaction.objectStore(outboxStoreName)
+      const request = store.getAll()
+      request.onsuccess = () => {
+        for (const entry of request.result as QueuedExecutionCommand[]) {
+          if (entry.ownerId === ownerId && entry.sessionId === sessionId && entry.sequence !== undefined)
+            store.delete(entry.sequence)
+        }
+      }
+      request.onerror = () => reject(request.error ?? new Error("Falha ao ler ações pendentes."))
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error ?? new Error("Falha ao limpar ações pendentes."))
+      transaction.onabort = () => reject(transaction.error ?? new Error("Limpeza das ações pendentes cancelada."))
+    })
+  } finally {
+    database.close()
+  }
+}
+
+export async function queueWorkoutExecutionDiscard(
+  ownerId: string,
+  command: WorkoutExecutionDiscardCommand
+) {
+  const database = await openDatabase()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction([cacheStoreName, outboxStoreName], "readwrite")
+      const cache = transaction.objectStore(cacheStoreName)
+      const outbox = transaction.objectStore(outboxStoreName)
+      const now = Date.now()
+
+      cache.put({
+        key: cacheKey(ownerId, "discarded-sessions", command.sessionId),
+        ownerId,
+        kind: "discarded-sessions",
+        value: true,
+        updatedAt: now,
+      } satisfies CacheEntry)
+      cache.delete(cacheKey(ownerId, "sessions", command.sessionId))
+      cache.delete(cacheKey(ownerId, "set-drafts", command.sessionId))
+
+      const sessionsRequest = cache.get(cacheKey(ownerId, "sessions", "all"))
+      sessionsRequest.onsuccess = () => {
+        const entry = sessionsRequest.result as CacheEntry | undefined
+        if (entry && Array.isArray(entry.value)) {
+          cache.put({
+            ...entry,
+            value: entry.value.filter((item) =>
+              !item || typeof item !== "object" || !("id" in item) || item.id !== command.sessionId
+            ),
+            updatedAt: now,
+          } satisfies CacheEntry)
+        }
+      }
+      sessionsRequest.onerror = () => reject(sessionsRequest.error ?? new Error("Falha ao atualizar o cache de treinos."))
+
+      const queueRequest = outbox.getAll()
+      queueRequest.onsuccess = () => {
+        for (const entry of queueRequest.result as QueuedExecutionCommand[]) {
+          if (entry.ownerId === ownerId && entry.sessionId === command.sessionId && entry.sequence !== undefined)
+            outbox.delete(entry.sequence)
+        }
+        outbox.add({
+          ownerId,
+          sessionId: command.sessionId,
+          command,
+          queuedAt: new Date().toISOString(),
+        } satisfies QueuedExecutionCommand)
+      }
+      queueRequest.onerror = () => reject(queueRequest.error ?? new Error("Falha ao ler ações pendentes."))
+
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error ?? new Error("Falha ao guardar o encerramento local."))
+      transaction.onabort = () => reject(transaction.error ?? new Error("Encerramento local cancelado."))
+    })
+  } finally {
+    database.close()
+  }
+}
+
+export async function listLocallyDiscardedWorkoutSessions(ownerId: string) {
+  const database = await openDatabase()
+  try {
+    return await new Promise<string[]>((resolve, reject) => {
+      const transaction = database.transaction(cacheStoreName, "readonly")
+      const request = transaction.objectStore(cacheStoreName).getAll()
+      request.onsuccess = () => {
+        const prefix = `${ownerId}:discarded-sessions:`
+        resolve((request.result as CacheEntry[])
+          .filter((entry) => entry.ownerId === ownerId && entry.kind === "discarded-sessions" && entry.value === true)
+          .map((entry) => entry.key.startsWith(prefix) ? entry.key.slice(prefix.length) : "")
+          .filter(Boolean))
+      }
+      request.onerror = () => reject(request.error ?? new Error("Falha ao ler encerramentos locais."))
+    })
+  } finally {
+    database.close()
+  }
+}
+
+export async function markWorkoutSessionDiscarded(ownerId: string, sessionId: string) {
+  await writeLocalCache(ownerId, "discarded-sessions", sessionId, true)
+}
+
+export async function clearWorkoutSessionLocalData(ownerId: string, sessionId: string) {
+  await Promise.all([
+    removeLocalCache(ownerId, "sessions", sessionId),
+    removeLocalCache(ownerId, "set-drafts", sessionId),
+  ])
+  const sessions = await readLocalCache<unknown[]>(ownerId, "sessions", "all")
+  if (Array.isArray(sessions)) {
+    await writeLocalCache(ownerId, "sessions", "all", sessions.filter((item) =>
+      !item || typeof item !== "object" || !("id" in item) || item.id !== sessionId
+    ))
   }
 }

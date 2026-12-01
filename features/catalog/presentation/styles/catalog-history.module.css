@@ -52,7 +52,7 @@
   background: var(--card);
   padding: 0.8rem 0.95rem;
   text-align: left;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--foreground) 4%, transparent);
+  box-shadow: var(--shadow-surface);
   transition:
     border-color 180ms ease,
     background-color 180ms ease,
@@ -63,7 +63,7 @@
 .trigger[data-popup-open] {
   border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
   background: color-mix(in srgb, var(--primary) 4%, var(--card));
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--foreground) 7%, transparent);
+  box-shadow: var(--shadow-floating);
 }
 
 .trigger:focus-visible {
@@ -106,7 +106,7 @@
   border: 1px solid var(--border);
   border-radius: 1rem;
   padding: 0;
-  box-shadow: 0 18px 55px color-mix(in srgb, var(--foreground) 15%, transparent);
+  box-shadow: var(--shadow-overlay);
 }
 .popoverHeader {
   padding: 1rem 1.1rem;

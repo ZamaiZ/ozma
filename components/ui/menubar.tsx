@@ -80,7 +80,7 @@ function MenubarContent({
       align={align}
       alignOffset={alignOffset}
       sideOffset={sideOffset}
-      className={cn("min-w-36 rounded-md p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 relative bg-popover", className )}
+      className={cn("min-w-36 rounded-md p-1 text-popover-foreground shadow-[var(--shadow-overlay)] ring-1 ring-foreground/10 relative bg-popover", className )}
       {...props}
     />
   )
@@ -254,7 +254,7 @@ function MenubarSubContent({
   return (
     <DropdownMenuSubContent
       data-slot="menubar-sub-content"
-      className={cn("min-w-32 rounded-md p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/10 relative bg-popover", className )}
+      className={cn("min-w-32 rounded-md p-1 text-popover-foreground shadow-[var(--shadow-overlay)] ring-1 ring-foreground/10 relative bg-popover", className )}
       {...props}
     />
   )

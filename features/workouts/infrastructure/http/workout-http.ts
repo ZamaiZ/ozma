@@ -118,6 +118,7 @@ export async function workoutResponse(
       in_use: 409,
       conflict: 409,
       not_found: 404,
+      too_short: 409,
     }
     return Response.json(
       {

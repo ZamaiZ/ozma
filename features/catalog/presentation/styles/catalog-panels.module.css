@@ -149,7 +149,7 @@
   border: 1px solid var(--border);
   border-radius: 0.875rem;
   background: var(--card);
-  box-shadow: 0 2px 5px color-mix(in srgb, var(--foreground) 4%, transparent);
+  box-shadow: var(--shadow-surface);
 }
 .collapse {
   height: var(--collapsible-panel-height);

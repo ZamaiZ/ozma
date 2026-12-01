@@ -93,7 +93,7 @@ function SelectContent({
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
-          className={cn("isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md text-popover-foreground shadow-md ring-1 ring-foreground/10 relative bg-popover data-[side=none]:data-[starting-style]:scale-100 data-[side=none]:data-[ending-style]:scale-100", overlayPopupMotion, className )}
+          className={cn("isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md text-popover-foreground shadow-[var(--shadow-overlay)] ring-1 ring-foreground/10 relative bg-popover data-[side=none]:data-[starting-style]:scale-100 data-[side=none]:data-[ending-style]:scale-100", overlayPopupMotion, className )}
           {...props}
         >
           <SelectScrollUpButton />

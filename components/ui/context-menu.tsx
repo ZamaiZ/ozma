@@ -54,7 +54,7 @@ function ContextMenuContent({
       >
         <ContextMenuPrimitive.Popup
           data-slot="context-menu-content"
-          className={cn("z-50 max-h-(--available-height) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none relative bg-popover", overlayPopupMotion, className )}
+          className={cn("z-50 max-h-(--available-height) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md p-1 text-popover-foreground shadow-[var(--shadow-overlay)] ring-1 ring-foreground/10 outline-none relative bg-popover", overlayPopupMotion, className )}
           {...props}
         />
       </ContextMenuPrimitive.Positioner>
@@ -146,7 +146,7 @@ function ContextMenuSubContent({
   return (
     <ContextMenuContent
       data-slot="context-menu-sub-content"
-      className="shadow-lg relative bg-popover"
+      className="shadow-[var(--shadow-overlay)] relative bg-popover"
       side="right"
       {...props}
     />

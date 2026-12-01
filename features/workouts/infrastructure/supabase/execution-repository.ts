@@ -3,7 +3,11 @@ import "server-only"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { logServerDiagnostic } from "@/infrastructure/diagnostics/server"
 import { WorkoutError } from "../../application/errors"
-import type { WorkoutExecution, WorkoutExecutionCommand } from "../../application/contracts/execution"
+import type {
+  WorkoutExecution,
+  WorkoutExecutionCommand,
+  WorkoutExecutionDiscardResult,
+} from "../../application/contracts/execution"
 import type { WorkoutExecutionRepository } from "../../application/ports/execution-repository"
 import { workoutUnavailableAt } from "./workout-repository"
 
@@ -130,7 +134,7 @@ export function createSupabaseWorkoutExecutionRepository(database: SupabaseClien
       if (!data) throw new WorkoutError("Execução não encontrada.", "not_found")
       return data as WorkoutExecution
     },
-    async command(command: WorkoutExecutionCommand) {
+    async command(command: WorkoutExecutionCommand): Promise<WorkoutExecution | WorkoutExecutionDiscardResult> {
       const data = await executionQuery(
         () => database.rpc("workout_execution_command", { p_payload: command }),
         {
@@ -155,7 +159,7 @@ export function createSupabaseWorkoutExecutionRepository(database: SupabaseClien
             operationId: command.operationId,
           }
         )
-      return data as WorkoutExecution
+      return data as WorkoutExecution | WorkoutExecutionDiscardResult
     },
     async subscribePush(subscription) {
       await executionQuery(

@@ -88,6 +88,16 @@ async function performWorkoutAction(action, data) {
       body: JSON.stringify(command),
     })
     if (!response.ok) throw new Error(`workout-action-${response.status}`)
+    const result = await response.json().catch(() => null)
+    if (result?.type === "discarded" && typeof result.sessionId === "string") {
+      const database = await openWorkoutDatabase()
+      try {
+        await clearWorkoutSessionData(database, data.ownerId, result.sessionId)
+      } finally {
+        database.close()
+      }
+      await closeNotifications((notificationData) => notificationData.sessionId === result.sessionId)
+    }
     await notifyClients({ type: "workout-action-result", sessionId: data.sessionId, ok: true })
   } catch {
     let queued = false
@@ -141,8 +151,76 @@ function openWorkoutDatabase() {
   })
 }
 
+function workerCacheKey(ownerId, kind, id) {
+  return `${ownerId}:${kind}:${id}`
+}
+
+async function isWorkoutSessionDiscarded(ownerId, sessionId) {
+  const database = await openWorkoutDatabase()
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction("cache", "readonly")
+      const request = transaction.objectStore("cache").get(
+        workerCacheKey(ownerId, "discarded-sessions", sessionId)
+      )
+      request.onsuccess = () => resolve(request.result?.value === true)
+      request.onerror = () => reject(request.error)
+    })
+  } finally {
+    database.close()
+  }
+}
+
+async function clearWorkoutSessionData(database, ownerId, sessionId) {
+  await new Promise((resolve, reject) => {
+    const transaction = database.transaction(["cache", OUTBOX], "readwrite")
+    const cache = transaction.objectStore("cache")
+    const outbox = transaction.objectStore(OUTBOX)
+    const now = Date.now()
+    const sessionCacheKey = workerCacheKey(ownerId, "sessions", sessionId)
+    const draftCacheKey = workerCacheKey(ownerId, "set-drafts", sessionId)
+
+    cache.delete(sessionCacheKey)
+    cache.delete(draftCacheKey)
+    cache.put({
+      key: workerCacheKey(ownerId, "discarded-sessions", sessionId),
+      ownerId,
+      kind: "discarded-sessions",
+      value: true,
+      updatedAt: now,
+    })
+
+    const cacheRequest = cache.get(workerCacheKey(ownerId, "sessions", "all"))
+    cacheRequest.onsuccess = () => {
+      const entry = cacheRequest.result
+      if (entry && Array.isArray(entry.value)) {
+        cache.put({
+          ...entry,
+          value: entry.value.filter((session) => !session || session.id !== sessionId),
+          updatedAt: now,
+        })
+      }
+    }
+    cacheRequest.onerror = () => reject(cacheRequest.error)
+
+    const outboxRequest = outbox.getAll()
+    outboxRequest.onsuccess = () => {
+      for (const entry of outboxRequest.result) {
+        if (entry.ownerId === ownerId && entry.sessionId === sessionId)
+          outbox.delete(entry.sequence)
+      }
+    }
+    outboxRequest.onerror = () => reject(outboxRequest.error)
+
+    transaction.oncomplete = resolve
+    transaction.onerror = () => reject(transaction.error)
+    transaction.onabort = () => reject(transaction.error)
+  })
+}
+
 async function enqueueWorkerCommand(ownerId, sessionId, command) {
   if (!ownerId || !command.operationId || !sessionId) return
+  if (await isWorkoutSessionDiscarded(ownerId, sessionId)) return
   const database = await openWorkoutDatabase()
   await new Promise((resolve, reject) => {
     const transaction = database.transaction(OUTBOX, "readwrite")
@@ -192,6 +270,13 @@ async function flushWorkerOutbox() {
         body: JSON.stringify(entry.command),
       })
       if (!response.ok) break
+      const result = await response.json().catch(() => null)
+      if (result?.type === "discarded" && typeof result.sessionId === "string") {
+        await clearWorkoutSessionData(database, entry.ownerId, result.sessionId)
+        await closeNotifications((data) => data.sessionId === result.sessionId)
+        await notifyClients({ type: "workout-discard-result", sessionId: result.sessionId, ok: true })
+        continue
+      }
       await new Promise((resolve, reject) => {
         const transaction = database.transaction(OUTBOX, "readwrite")
         transaction.objectStore(OUTBOX).delete(entry.sequence)
