@@ -3,8 +3,14 @@
 import { useEffect, useState, type ReactNode } from "react"
 import Link, { useLinkStatus } from "next/link"
 import { usePathname } from "next/navigation"
-import { LuDumbbell, LuHouse, LuMenu, LuUserRound } from "react-icons/lu"
-import { FaDumbbell } from "react-icons/fa6"
+import {
+  FaBars,
+  FaCalendarDay,
+  FaDumbbell,
+  FaGear,
+  FaRectangleList,
+  FaWeightHanging,
+} from "react-icons/fa6"
 import { OzmaLogo } from "@/components/brand"
 import { ThemeSelector } from "@/components/theme/theme-selector"
 import { Button } from "@/components/ui/button"
@@ -46,6 +52,35 @@ type ShellProps = {
   displayName: string
   defaultOpen: boolean
   accountActions: ReactNode
+}
+
+// Os dois primeiros também formam o dock; o resto fica no Menu.
+const primaryItems = [
+  { href: "/", label: "Hoje", icon: <FaCalendarDay aria-hidden="true" /> },
+  {
+    href: "/training",
+    label: "Treinar",
+    icon: <FaDumbbell aria-hidden="true" />,
+  },
+]
+const secondaryItems = [
+  {
+    href: "/workouts",
+    label: "Planos",
+    icon: <FaRectangleList aria-hidden="true" />,
+  },
+  { href: "/ajustes", label: "Ajustes", icon: <FaGear aria-hidden="true" /> },
+]
+const adminItems = [
+  {
+    href: "/admin/exercises",
+    label: "Exercícios",
+    icon: <FaWeightHanging aria-hidden="true" />,
+  },
+]
+
+function isActivePath(pathname: string, href: string) {
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))
 }
 
 function NavigationPending() {
@@ -112,22 +147,19 @@ function ShellContent({
 }: ShellProps) {
   const isMobile = useIsMobile()
   const pathname = usePathname()
-  const [panel, setPanel] = useState<"navigation" | "account" | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const primaryItems = [
-    { href: "/", label: "Início", icon: <LuHouse aria-hidden="true" /> },
-    { href: "/training", label: "Treinar", icon: <FaDumbbell aria-hidden="true" /> },
-    { href: "/workouts", label: "Planos", icon: <LuDumbbell aria-hidden="true" /> },
-  ]
-  const adminItems = admin
-    ? [{ href: "/admin/exercises", label: "Exercícios", icon: <LuDumbbell aria-hidden="true" /> }]
+  const adminGroups = admin
+    ? [{ label: "Administração", items: adminItems }]
     : []
-  const navigationGroups = [
-    { label: null, items: primaryItems },
-    ...(adminItems.length
-      ? [{ label: "Administração", items: adminItems }]
-      : []),
+  const sidebarGroups = [
+    { label: null, items: [...primaryItems, ...secondaryItems] },
+    ...adminGroups,
   ]
+  const menuGroups = [{ label: null, items: secondaryItems }, ...adminGroups]
+  const menuActive = menuGroups.some((group) =>
+    group.items.some(({ href }) => isActivePath(pathname, href))
+  )
   const accountContent = (
     <div className={styles.account}>
       <div className={styles.accountTheme}>
@@ -149,7 +181,7 @@ function ShellContent({
             <SidebarBrand />
           </SidebarHeader>
           <SidebarContent className="gap-0">
-            {navigationGroups.map((group) => (
+            {sidebarGroups.map((group) => (
               <SidebarGroup key={group.label ?? "principal"}>
                 {group.label && (
                   <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
@@ -157,9 +189,7 @@ function ShellContent({
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {group.items.map(({ href, label, icon }) => {
-                      const isActive =
-                        pathname === href ||
-                        (href !== "/" && pathname.startsWith(`${href}/`))
+                      const isActive = isActivePath(pathname, href)
                       return (
                         <SidebarMenuItem key={href}>
                           <SidebarMenuButton
@@ -251,76 +281,55 @@ function ShellContent({
         <div className={styles.appPage}>{children}</div>
       </SidebarInset>
       <nav aria-label="Acesso rápido" className={styles.mobileDock}>
+        {primaryItems.map(({ href, label, icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className={styles.dockItem}
+            aria-current={isActivePath(pathname, href) ? "page" : undefined}
+          >
+            {icon}
+            <span>{label}</span>
+          </Link>
+        ))}
         <Button
           variant="ghost"
-          onClick={() => setPanel("account")}
-          aria-label="Conta e aparência"
+          className={styles.dockItem}
+          data-active={menuActive || undefined}
+          aria-haspopup="dialog"
+          onClick={() => setMenuOpen(true)}
         >
-          <LuUserRound />
-          <span>Conta</span>
-        </Button>
-        <Link
-          href="/"
-          className={styles.mobileDockHome}
-          aria-label="Início"
-          aria-current={pathname === "/" ? "page" : undefined}
-        >
-          <LuHouse aria-hidden="true" />
-        </Link>
-        <Button
-          variant="ghost"
-          onClick={() => setPanel("navigation")}
-          aria-label="Abrir navegação"
-        >
-          <LuMenu />
+          <FaBars aria-hidden="true" />
           <span>Menu</span>
         </Button>
       </nav>
-      <Sheet
-        open={panel !== null}
-        onOpenChange={(open) => {
-          if (!open) setPanel(null)
-        }}
-      >
-        <SheetContent
-          className={styles.shellPanel}
-          style={{ height: "auto", maxHeight: "85dvh" }}
-        >
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent style={{ height: "auto", maxHeight: "85dvh" }}>
           <SheetHeader>
-            <SheetTitle>
-              {panel === "account" ? displayName : "Seu espaço"}
-            </SheetTitle>
-            <SheetDescription>
-              {panel === "account" ? "Conta e aparência" : "Navegue pelo Ozma"}
-            </SheetDescription>
+            <SheetTitle>Menu</SheetTitle>
+            <SheetDescription>{displayName}</SheetDescription>
           </SheetHeader>
-          {panel === "navigation" ? (
-            <nav className={styles.navigation} aria-label="Navegação principal">
-              {navigationGroups.map((group) => (
-                <div key={group.label ?? "principal"}>
-                  {group.label && <p>{group.label}</p>}
-                  {group.items.map(({ href, label, icon }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      onClick={() => setPanel(null)}
-                      aria-current={
-                        pathname === href ||
-                        (href !== "/" && pathname.startsWith(`${href}/`))
-                          ? "page"
-                          : undefined
-                      }
-                    >
-                      {icon}
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-              ))}
-            </nav>
-          ) : (
-            accountContent
-          )}
+          <nav className={styles.navigation} aria-label="Menu">
+            {menuGroups.map((group) => (
+              <div key={group.label ?? "principal"}>
+                {group.label && <p>{group.label}</p>}
+                {group.items.map(({ href, label, icon }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={
+                      isActivePath(pathname, href) ? "page" : undefined
+                    }
+                  >
+                    {icon}
+                    {label}
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </nav>
+          {accountContent}
         </SheetContent>
       </Sheet>
     </>

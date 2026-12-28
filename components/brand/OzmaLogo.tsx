@@ -22,13 +22,13 @@ type LogoViewBox = readonly [width: number, height: number]
 
 const colors: Record<OzmaTheme, LogoColors> = {
   auto: [
-    "var(--ozma-brandmark, var(--primary, #315B40))",
-    "var(--ozma-wordmark, var(--foreground, #142019))",
+    "var(--ozma-brandmark, var(--primary, #4B47A8))",
+    "var(--ozma-wordmark, var(--foreground, #17171A))",
   ],
-  light: ["#315B40", "#142019"],
-  dark: ["#C5F36B", "#E9F2E9"],
-  inverse: ["#101512", "#101512"],
-  mineral: ["#C5F36B", "#F5F7F2"],
+  light: ["#4B47A8", "#17171A"],
+  dark: ["#A8A4F4", "#ECEBE8"],
+  inverse: ["#0E0E11", "#0E0E11"],
+  mineral: ["#A8A4F4", "#F7F6F3"],
   "mono-white": ["#FFFFFF", "#FFFFFF"],
   "mono-black": ["#000000", "#000000"],
   monochrome: ["currentColor", "currentColor"],

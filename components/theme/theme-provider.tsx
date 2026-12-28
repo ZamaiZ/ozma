@@ -85,7 +85,7 @@ function ThemeColorSync() {
       return
     }
 
-    const color = resolvedTheme === "dark" ? "#101512" : "#F5F7F2"
+    const color = resolvedTheme === "dark" ? "#0E0E11" : "#F7F6F3"
 
     document
       .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')

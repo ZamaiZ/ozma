@@ -187,7 +187,7 @@
 .orbit {
   position: absolute;
   display: block;
-  border: 1px solid rgb(233 242 233 / 13%);
+  border: 1px solid color-mix(in srgb, var(--foreground) 13%, transparent);
   border-radius: 50%;
 }
 

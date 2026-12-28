@@ -18,7 +18,7 @@ export function SidebarCollapseButton() {
         render={
           <SidebarTrigger
             aria-label="Recolher ou expandir navegação"
-            className="hidden shrink-0 rounded-lg border border-border/70 bg-background shadow-sm transition-colors duration-150 md:inline-flex"
+            className="hidden shrink-0 rounded-md border border-border bg-background transition-colors duration-150 md:inline-flex"
           />
         }
       />

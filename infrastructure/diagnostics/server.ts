@@ -3,7 +3,7 @@ import "server-only"
 import { randomUUID } from "node:crypto"
 
 export type DiagnosticContext = {
-  area: "catalog" | "workout" | "auth" | "realtime"
+  area: "catalog" | "workout" | "auth" | "realtime" | "routine"
   route: string
   stage: string
   action?: string

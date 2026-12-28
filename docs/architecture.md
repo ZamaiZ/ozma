@@ -30,6 +30,11 @@ features/
       context/               porta de API injetada pela composição app
       execution-format.ts    formatação compartilhada de tempos do executor
     validation/              validação de payloads de treino
+  routine/
+    application/             contratos, porta, políticas puras e casos de uso
+    infrastructure/supabase/ implementação do repositório de rotina
+    presentation/            tela Hoje, Ajustes, sheets e CSS Modules
+    validation/              schemas de entrada
   home/presentation/         tela preservada e seus estilos
 
 components/
@@ -69,7 +74,9 @@ app adapters → composição → application ports/use cases ← infrastructure
 
 - `components/brand/` é o ponto de entrada React para os logos reutilizados pelo shell, auth, home e páginas do app; os exports estáticos ficam em `public/brand/` e a documentação em `docs/brand/`.
 - `components/ui/sidebar.tsx` e `components/ui/mobile-back.tsx` preservam os pontos de entrada existentes e reexportam implementações divididas por contexto/provider e família de componentes/hooks.
-- `components/layout/app-shell.tsx` é visual e recebe ações de conta por `ReactNode`; ele não conhece auth ou catálogo.
+- `components/layout/app-shell.tsx` é visual e recebe ações de conta por `ReactNode`; ele não conhece auth ou catálogo. No mobile, o dock leva às telas principais e o sheet "Menu" reúne o restante e a conta.
+- A feature `routine` não importa `workouts`: a função SQL `routine_trained_on` informa se houve treino no dia. As páginas `/` e `/ajustes` leem em Server Components e passam as Server Actions de `app/actions/routine.ts` às telas como props.
+- O dia da rotina vira às 04:00 de `America/Sao_Paulo`, em `application/day.ts` e na função SQL. O servidor só aceita escrita para hoje e ontem.
 - `components/motion/` concentra tokens, política de movimento reduzido e reveals sequenciais/de viewport. Views compõem etapas semânticas em torno de hero, painéis e listas longas; listas usam chaves estáveis e não reiniciam reveals por busca, paginação ou refetch. Foco de teclado torna o conteúdo visível imediatamente.
 - `app/_composition/authenticated-shell.tsx` monta sessão, papel, shell e ações de conta. Realtime de catálogo é opt-in no layout admin.
 - `app/_composition/catalog-client.tsx` monta a porta de API de browser e injeta o serviço no workspace.

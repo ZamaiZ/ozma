@@ -15,6 +15,7 @@ import { CatalogRealtimeProvider } from "@/features/catalog/infrastructure/realt
 import { WorkoutClientComposition } from "./workout-client"
 import { getAuthService } from "./auth"
 import { AppShell } from "@/components/layout/app-shell"
+import { Toaster } from "@/components/ui/toast"
 
 export async function AuthenticatedShell({
   children,
@@ -49,27 +50,30 @@ export async function AuthenticatedShell({
     </WorkoutClientComposition>
   ) : children
   const shell = (
-    <PasskeyManagerProvider
-      userId={user.id}
-      initialPasskeys={passkeys}
-      initialError={passkeyResult.ok ? null : passkeyResult.code}
-      shouldPrompt={passkeyResult.ok && passkeys.length === 0}
-      allowedOrigins={getPasskeyAllowedOrigins()}
-    >
-      <AppShell
-        admin={admin}
-        displayName={displayName}
-        defaultOpen={defaultOpen}
-        accountActions={
-          <>
-            <PasskeyManagerTrigger />
-            <LogoutForm />
-          </>
-        }
+    // Toasts ficam acima do dock e da barra de foco.
+    <Toaster viewportClassName="bottom-[calc(var(--dock-clearance)+var(--focus-bar-clearance,0px)+0.75rem)]">
+      <PasskeyManagerProvider
+        userId={user.id}
+        initialPasskeys={passkeys}
+        initialError={passkeyResult.ok ? null : passkeyResult.code}
+        shouldPrompt={passkeyResult.ok && passkeys.length === 0}
+        allowedOrigins={getPasskeyAllowedOrigins()}
       >
-        {pageContent}
-      </AppShell>
-    </PasskeyManagerProvider>
+        <AppShell
+          admin={admin}
+          displayName={displayName}
+          defaultOpen={defaultOpen}
+          accountActions={
+            <>
+              <PasskeyManagerTrigger />
+              <LogoutForm />
+            </>
+          }
+        >
+          {pageContent}
+        </AppShell>
+      </PasskeyManagerProvider>
+    </Toaster>
   )
 
   if (!catalogRealtime) return shell

@@ -15,19 +15,18 @@
   z-index: 50;
   width: min(20rem, calc(100vw - 2rem));
   gap: 16px;
-  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--background) 94%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--popover);
   padding: 16px;
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: blur(24px);
 }
 
 .accountHeading {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 2px 2px 14px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -51,7 +50,7 @@
   place-items: center;
   margin-left: auto;
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition: opacity 150ms ease;
 }
 
 .pending[data-link-pending] {
@@ -59,14 +58,16 @@
 }
 
 .pending svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 .appContent {
   min-width: 0;
   min-height: calc(100svh - 1rem);
   border: 1px solid var(--border);
+  /* Módulo CSS não tem camada: vence o `shadow-sm` do SidebarInset. */
+  box-shadow: none;
   outline: none;
 }
 
@@ -74,7 +75,7 @@
   width: 100%;
   max-width: 1600px;
   margin: 0 auto;
-  padding: clamp(20px, 3vw, 44px);
+  padding: 24px;
 }
 
 .skipLink {
@@ -83,7 +84,7 @@
   top: 12px;
   left: 16px;
   transform: translateY(-150%);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--primary);
   padding: 12px;
   color: var(--primary-foreground);
@@ -99,23 +100,39 @@
 
 .navigation {
   display: grid;
-  gap: 8px;
-  padding: 0 20px 24px;
+  gap: 4px;
+  padding: 16px 16px 0;
+}
+
+.navigation > div {
+  display: grid;
+  gap: 4px;
 }
 
 .navigation a {
   display: flex;
-  min-height: 52px;
+  min-height: 44px;
   align-items: center;
-  gap: 14px;
-  border: 1px solid transparent;
-  border-radius: 14px;
-  padding: 12px 16px;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.navigation a svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
 }
 
 .navigation a[aria-current="page"] {
-  border-color: var(--border);
   background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.navigation a[aria-current="page"] svg {
+  color: inherit;
 }
 
 .navigation a:focus-visible {
@@ -124,17 +141,25 @@
 }
 
 .navigation p {
-  margin: 20px 16px 4px;
+  margin: 12px 12px 4px;
   color: var(--muted-foreground);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .account {
   display: grid;
-  gap: 24px;
-  padding: 0 24px 28px;
+  gap: 16px;
+  padding: 16px;
+}
+
+.accountPopover .account {
+  padding: 0;
+}
+
+.navigation + .account {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
 }
 
 .accountTheme {
@@ -142,101 +167,75 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding-bottom: 24px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
-}
-
-.shellPanel {
-  border-radius: 22px 0 0 22px;
-}
-
-.appContent :global(.ozma-home-header) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--border);
-  color: var(--muted-foreground);
-  font-size: 14px;
 }
 
 @media (max-width: 767px) {
   .appContent {
     min-height: 100svh;
     border: 0;
-    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--dock-clearance) + 16px);
   }
 
   .appPage {
-    padding: 24px 16px;
+    padding: 16px;
   }
 
   .mobileDock {
     position: fixed;
     z-index: 40;
     right: max(16px, env(safe-area-inset-right));
-    bottom: calc(14px + env(safe-area-inset-bottom));
+    bottom: calc(12px + env(safe-area-inset-bottom));
     left: max(16px, env(safe-area-inset-left));
     display: grid;
-    height: 76px;
-    grid-template-columns: 1fr 1fr 1fr;
-    align-items: center;
-    border: 1px solid var(--border);
-    border-radius: 26px;
-    background: color-mix(in srgb, var(--background) 88%, transparent);
-    padding: 8px;
-    box-shadow: var(--shadow-floating);
-    backdrop-filter: blur(22px);
-    animation: dockIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .mobileDock > button {
-    min-height: 52px;
-    flex-direction: column;
-    gap: 4px;
-    border-radius: 18px;
-  }
-
-  .mobileDock > button span {
-    font-size: 10px;
-  }
-
-  .mobileDockHome {
-    display: grid;
-    width: 56px;
     height: 56px;
-    place-items: center;
-    justify-self: center;
-    border-radius: 19px;
-    background: var(--primary);
-    color: var(--primary-foreground);
-    box-shadow: var(--shadow-surface);
-    transition: transform 0.15s;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--background) 92%, transparent);
+    padding: 4px;
+    backdrop-filter: blur(16px);
+    animation: dockIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .mobileDockHome:active {
-    transform: scale(0.96);
+  .dockItem {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 8px;
+    padding: 0;
+    color: var(--muted-foreground);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
   }
 
-  .mobileDockHome:focus-visible {
+  .dockItem svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .dockItem[aria-current="page"],
+  .dockItem[data-active] {
+    color: var(--primary);
+  }
+
+  .dockItem:focus-visible {
     outline: 2px solid var(--ring);
-    outline-offset: 4px;
-  }
-
-  .mobileDockHome svg {
-    width: 23px;
-    height: 23px;
-  }
-
-  .shellPanel {
-    border-radius: 24px 24px 0 0;
+    outline-offset: -2px;
   }
 }
 
 @keyframes dockIn {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -249,7 +248,6 @@
     animation: none;
   }
 
-  .mobileDockHome,
   .pending {
     transition: none;
   }

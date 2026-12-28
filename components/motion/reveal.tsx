@@ -13,6 +13,7 @@ type RevealSequence = {
   index: number
   mode: RevealMode
   staggerMs: number
+  durationMs?: number
   maxSlots: number
 }
 
@@ -30,12 +31,14 @@ export function RevealGroup({
   children,
   mode = "sequence",
   staggerMs = motionTokens.staggerMs,
+  durationMs,
   maxSlots = motionTokens.maxStaggerSlots,
   animatePresence = false,
 }: {
   children: React.ReactNode
   mode?: RevealMode
   staggerMs?: number
+  durationMs?: number
   maxSlots?: number
   animatePresence?: boolean
 }) {
@@ -44,7 +47,7 @@ export function RevealGroup({
   const sequencedItems = items.map((child, index) => (
     <RevealSequenceContext.Provider
       key={React.isValidElement(child) ? (child.key ?? index) : index}
-      value={{ index, mode, staggerMs, maxSlots: safeMaxSlots }}
+      value={{ index, mode, staggerMs, durationMs, maxSlots: safeMaxSlots }}
     >
       {child}
     </RevealSequenceContext.Provider>
@@ -93,9 +96,12 @@ export function RevealItem({
   const resolvedDelayMs = reduceMotion
     ? 0
     : (delayMs ?? sequenceSlot * (sequence?.staggerMs ?? 0))
-  const duration = reduceMotion
-    ? motionTokens.reducedDuration
+  const baseDuration = sequence?.durationMs
+    ? sequence.durationMs / 1000
     : motionTokens.duration
+  const duration = reduceMotion
+    ? Math.min(motionTokens.reducedDuration, baseDuration)
+    : baseDuration
   const variants: Variants = {
     hidden: reduceMotion
       ? { opacity: 0 }

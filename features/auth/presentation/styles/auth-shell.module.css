@@ -1,7 +1,9 @@
 .layout {
-  --auth-panel-background: #101512;
-  --auth-panel-foreground: #e9f2e9;
-  --auth-panel-muted: #aab8ad;
+  /* The brand panel is dark in both themes, so its accent cannot follow --primary. */
+  --auth-panel-background: #0e0e11;
+  --auth-panel-foreground: #ecebe8;
+  --auth-panel-muted: #9e9ca7;
+  --auth-panel-accent: #a8a4f4;
 }
 
 .layout {
@@ -292,7 +294,7 @@
 }
 
 .layout :global(.auth-brand-panel__eyebrow) {
-  color: var(--brand-lime);
+  color: var(--auth-panel-accent);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -351,32 +353,32 @@
 .layout :global(.auth-brand-panel__mark) {
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 0 2.5rem rgb(197 243 107 / 12%));
+  filter: drop-shadow(0 0 2.5rem rgb(168 164 244 / 12%));
 }
 
 .layout :global(.auth-orbit) {
   position: absolute;
   display: block;
-  border: 1px solid rgb(233 242 233 / 13%);
+  border: 1px solid rgb(236 235 232 / 13%);
   border-radius: 50%;
 }
 
 .layout :global(.auth-orbit--outer) {
   inset: 2%;
-  border-color: rgb(197 243 107 / 30%);
+  border-color: rgb(168 164 244 / 30%);
   animation: ozma-orbit-drift 30s ease-in-out infinite alternate;
 }
 
 .layout :global(.auth-orbit--middle) {
   inset: 17%;
   border-style: dashed;
-  border-color: rgb(233 242 233 / 18%);
+  border-color: rgb(236 235 232 / 18%);
   animation: ozma-orbit-drift 23s ease-in-out infinite alternate-reverse;
 }
 
 .layout :global(.auth-orbit--inner) {
   inset: 33%;
-  border-color: rgb(197 243 107 / 28%);
+  border-color: rgb(168 164 244 / 28%);
   animation: ozma-orbit-drift 18s ease-in-out infinite alternate;
 }
 
@@ -388,8 +390,8 @@
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: var(--brand-lime);
-  box-shadow: 0 0 1.25rem rgb(197 243 107 / 32%);
+  background: var(--auth-panel-accent);
+  box-shadow: 0 0 1.25rem rgb(168 164 244 / 32%);
   animation: ozma-orbit-drift 12s ease-in-out infinite alternate;
 }
 
