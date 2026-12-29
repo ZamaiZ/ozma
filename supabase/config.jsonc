@@ -75,8 +75,8 @@
     },
 
     "seed": {
-      // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
+      // Ainda não há dados de exemplo (supabase/seed.sql): as contas e o conteúdo entram pela interface.
+      "enabled": false,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
       "sql_paths": ["./seed.sql"]
@@ -457,7 +457,8 @@
   },
 
   "edge_runtime": {
-    "enabled": true,
+    // Sem funções do Supabase: a única função do app roda na Vercel (api/).
+    "enabled": false,
     // Supported request policies: `oneshot`, `per_worker`.
     // `per_worker` (default) — enables hot reload during local development.
     // `oneshot` — fallback mode if hot reload causes issues (e.g. in large repos or with symlinks).
@@ -472,8 +473,9 @@
     // },
   },
 
+  // Logs locais desligados: no Windows o coletor fica reiniciando e o app não precisa deles.
   "analytics": {
-    "enabled": true,
+    "enabled": false,
     "port": 57327,
     // Configure one of the supported backends: `postgres`, `bigquery`.
     "backend": "postgres"
