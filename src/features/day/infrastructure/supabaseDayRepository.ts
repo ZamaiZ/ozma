@@ -23,11 +23,11 @@ export function supabaseDayRepository(client: SupabaseClient): DayRepository {
   const realtime = userChannel(client)
 
   /** Todas as linhas, em páginas: a exportação passa do máximo por pedido em poucos meses. */
-  async function all(table: string, columns: string, order: string[], day?: string): Promise<Record<string, any>[]> {
+  async function all(table: string, columns: string, order: string[], only?: [column: string, value: string]): Promise<Record<string, any>[]> {
     const rows: Record<string, any>[] = []
     for (;;) {
       let query = client.from(table).select(columns)
-      if (day) query = query.eq('local_date', day)
+      if (only) query = query.eq(...only)
       for (const column of order) query = query.order(column)
       const { data, error } = await query.range(rows.length, rows.length + PAGE - 1)
       check(error)
@@ -43,7 +43,7 @@ export function supabaseDayRepository(client: SupabaseClient): DayRepository {
     items,
     periods,
     async read(day) {
-      const [list, essential, checked, used] = await Promise.all([items(), periods(), all('checkins', 'item_id', ['item_id'], day), all('urge_events', 'item_id', ['id'], day)])
+      const [list, essential, checked, used] = await Promise.all([items(), periods(), all('checkins', 'item_id', ['item_id'], ['local_date', day]), all('urge_events', 'item_id', ['id'], ['local_date', day])])
       return { items: list, periods: essential, checked: checked.map((r) => r.item_id), used: used.map((r) => r.item_id) }
     },
     async addItem({ time, ...item }) {
@@ -77,6 +77,15 @@ export function supabaseDayRepository(client: SupabaseClient): DayRepository {
     },
     async removeUse(id) {
       check((await client.from('urge_events').delete().eq('id', id)).error)
+    },
+    async history(itemId) {
+      const [item, checks, uses] = await Promise.all([
+        client.from('items').select('created_at').eq('id', itemId).single(),
+        all('checkins', 'local_date', ['local_date'], ['item_id', itemId]),
+        all('urge_events', 'local_date, trigger_tag', ['occurred_at', 'id'], ['item_id', itemId]),
+      ])
+      check(item.error)
+      return { createdAt: item.data!.created_at, checks: checks.map((r) => r.local_date), uses: uses.map((r) => ({ day: r.local_date, trigger: r.trigger_tag })) }
     },
     async exportAll() {
       const [itens, periodos, marcas, usos] = await Promise.all([

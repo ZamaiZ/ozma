@@ -10,16 +10,11 @@ import { useAuth } from './context'
 const label = (key: Passkey) => key.name || 'Chave sem nome'
 const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
 
-/** Chaves de acesso (digital, rosto) desta conta. */
-export function PasskeySection() {
+/** As chaves de acesso desta conta. Ficam na página, que mostra quantas são antes de abrir a gaveta. */
+export function usePasskeys() {
   const { gateway } = useAuth()
-  const toast = useToast()
   const supported = typeof window.PublicKeyCredential !== 'undefined'
   const [keys, setKeys] = useState<Passkey[] | 'error' | null>(null)
-  const [pending, setPending] = useState(false)
-  const [renaming, setRenaming] = useState<Passkey | null>(null)
-  const [name, setName] = useState('')
-  const [removing, setRemoving] = useState<Passkey | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -32,6 +27,18 @@ export function PasskeySection() {
   useEffect(() => {
     if (supported) void load()
   }, [supported, load])
+
+  return { supported, keys, load }
+}
+
+/** Chaves de acesso (digital, rosto): listar, renomear, remover e adicionar. */
+export function PasskeySection({ keys, load }: Pick<ReturnType<typeof usePasskeys>, 'keys' | 'load'>) {
+  const { gateway } = useAuth()
+  const toast = useToast()
+  const [pending, setPending] = useState(false)
+  const [renaming, setRenaming] = useState<Passkey | null>(null)
+  const [name, setName] = useState('')
+  const [removing, setRemoving] = useState<Passkey | null>(null)
 
   async function add() {
     setPending(true)
@@ -73,10 +80,10 @@ export function PasskeySection() {
     }
   }
 
-  if (!supported) return <p className="muted">Este navegador não oferece chaves de acesso.</p>
-
   return (
-    <>
+    <div className="form">
+      <p className="muted">Com uma chave você entra usando a digital ou o rosto, sem senha.</p>
+      {Array.isArray(keys) && keys.length === 0 && <p className="notice">Nenhuma chave cadastrada ainda.</p>}
       {keys === null && <p className="muted">Carregando…</p>}
       {keys === 'error' && (
         <p className="muted">
@@ -137,6 +144,6 @@ export function PasskeySection() {
         onConfirm={remove}
         onClose={() => setRemoving(null)}
       />
-    </>
+    </div>
   )
 }

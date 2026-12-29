@@ -143,8 +143,8 @@ const bar = (collapsed: boolean, onToggle = () => {}) => {
 
 it('a lista tem só as telas entregues, sob o rótulo do grupo', async () => {
   await bar(false)
-  expect([...document.querySelectorAll('nav[aria-label="Navegação"] a')].map((a) => a.textContent)).toEqual(['Hoje'])
-  expect($('nav h2').textContent).toBe('Dia')
+  expect([...document.querySelectorAll('nav[aria-label="Navegação"] a')].map((a) => a.textContent)).toEqual(['Hoje', 'Rotina'])
+  expect([...document.querySelectorAll('nav h2')].map((h) => h.textContent)).toEqual(['Dia', 'Gestão'])
   expect(document.body.textContent).not.toContain('Sair')
 })
 

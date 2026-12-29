@@ -11,11 +11,15 @@ export function essentialIdsOn(periods: Period[], day: string): Set<string> {
   return new Set(periods.filter((p) => covers(p, day)).map((p) => p.itemId))
 }
 
-/** Algum dia a partir de `from` já tem 3? A contagem só sobe onde um período começa. */
-export function essentialsFull(periods: Period[], from: string): boolean {
+/** Quantos essenciais ainda cabem a partir de `from`. A contagem só sobe onde um período começa. */
+export function essentialSlots(periods: Period[], from: string): number {
   const days = [from, ...periods.map((p) => p.validFrom).filter((day) => day > from)]
-  return days.some((day) => periods.filter((p) => covers(p, day)).length >= MAX_ESSENTIALS)
+  const busiest = Math.max(...days.map((day) => periods.filter((p) => covers(p, day)).length))
+  return Math.max(0, MAX_ESSENTIALS - busiest)
 }
+
+/** Algum dia a partir de `from` já tem 3? */
+export const essentialsFull = (periods: Period[], from: string) => essentialSlots(periods, from) === 0
 
 export type EssentialChange =
   | { type: 'none' }

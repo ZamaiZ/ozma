@@ -7,6 +7,8 @@ import { createDayService } from '../../src/features/day/application/dayService'
 import { DayProvider } from '../../src/features/day/presentation/context'
 import { Dock } from '../../src/app/shell/Dock'
 import { TodayBoard } from '../../src/features/day/presentation/TodayBoard'
+// já carregada: na tela a gaveta chega sob demanda
+import '../../src/features/day/presentation/routine/Composer'
 import { Motion } from '../../src/shared/motion/Motion'
 import { ToastProvider } from '../../src/shared/overlay/Toast'
 import { item, memoryRepo, period } from './dayFakes'
@@ -163,83 +165,50 @@ it('os sugeridos vêm por período e cartão sem item não aparece', async () =>
   expect(document.querySelector('.day-ring')).toBeNull()
 })
 
-const type = async (label: string, value: string) => {
-  const input = [...document.querySelectorAll('label')].find((l) => l.querySelector('span')?.textContent === label)!.querySelector('input')!
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-}
-
-it('a quarta ideia não marca e explica o limite', async () => {
-  await open(memoryRepo())
-  expect(text()).toContain('Comece com até 3 essenciais')
-  for (const idea of ['Acordar no horário', 'Treinar', 'Caminhar', 'Ler 10 páginas']) await click(idea)
-  expect([pressed('Caminhar'), pressed('Ler 10 páginas')]).toEqual(['true', 'false'])
-  expect(text()).toContain('São no máximo 3 essenciais.')
-})
-
-it('Começar cria as ideias marcadas e mostra a lista', async () => {
+it('o primeiro acesso abre a gaveta já em essencial; salvar mostra a lista', async () => {
   const memory = await open(memoryRepo())
-  expect(button('Começar').disabled).toBe(true)
+  expect(text()).toContain('Comece com até 3 essenciais')
+  expect(dialog()).toBeNull()
+  await click('Montar minha rotina')
+  expect(pressed('Essencial')).toBe('true')
   await click('Treinar')
-  await click('Criar o meu')
-  await type('Nome', 'Meditar')
-  await click('Adicionar')
-  expect(pressed('Meditar')).toBe('true')
-  expect(memory.db.items).toEqual([])
-  await click('Começar')
-  expect(memory.db.items.map((i) => [i.title, i.block])).toEqual([['Treinar', 'morning'], ['Meditar', 'morning']])
+  await click('Meditar')
+  await click('Salvar 2')
+  await wait(400)
+  expect(memory.db.items.map((i) => i.title)).toEqual(['Treinar', 'Meditar'])
   expect(memory.db.periods.map((p) => p.validFrom)).toEqual([TODAY, TODAY])
-  expect(ring()).toBe('0/2')
+  expect([dialog(), ring()]).toEqual([null, '0/2'])
 })
 
-it('formulário sem nome mostra "Dê um nome." e não grava', async () => {
-  const memory = await open()
-  await click('Editar')
-  await click('Adicionar em Sugeridos')
-  await click('Salvar')
-  expect(text()).toContain('Dê um nome.')
-  expect(memory.db.items).toHaveLength(3)
+it('uma recarga no meio da gravação não fecha a gaveta nem perde o aviso', async () => {
+  const memory = memoryRepo()
+  const openPeriod = memory.repo.openPeriod
+  const slow = deferred()
+  let calls = 0
+  memory.repo.openPeriod = async (id, from) => {
+    if (++calls === 2) {
+      await slow.promise
+      throw new TypeError('Failed to fetch')
+    }
+    return openPeriod(id, from)
+  }
+  await open(memory)
+  await click('Montar minha rotina')
+  await click('Treinar')
+  await click('Meditar')
+  await click('Salvar 2')
+  window.dispatchEvent(new Event('focus'))
+  await wait(200)
+  expect(dialog()).not.toBeNull()
+  await act(async () => slow.release())
+  await wait()
+  expect(dialog()?.textContent).toContain('Só parte foi salva.')
+  expect(ring()).toBe('0/1')
 })
 
-it('trocar um essencial avisa "Vale a partir de amanhã."', async () => {
-  const memory = await open()
-  await click('Editar')
-  await click('Editar Hábito a')
-  await act(async () => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click())
-  await click('Salvar')
-  expect(text()).toContain('Vale a partir de amanhã.')
-  expect(memory.db.periods.find((p) => p.itemId === 'a')?.validUntil).toBe('2026-12-29')
-  await click('Concluir')
-  expect(ring()).toBe('0/3')
-})
-
-it('o quarto essencial é recusado no formulário, sem criar o item', async () => {
-  const memory = await open()
-  await click('Editar')
-  await click('Adicionar em Essenciais')
-  await type('Nome', 'Quarto')
-  await click('Salvar')
-  expect(text()).toContain('São no máximo 3 essenciais.')
-  expect(memory.db.items).toHaveLength(3)
-})
-
-it('remover oferece Desfazer', async () => {
-  const memory = await open()
-  await click('Editar')
-  await click('Remover Hábito a')
-  expect(memory.db.items.find((i) => i.id === 'a')?.active).toBe(false)
-  expect(text()).toContain('Removido. Sai de Hoje amanhã.')
-  await click('Desfazer')
-  expect(memory.db.items.find((i) => i.id === 'a')?.active).toBe(true)
-  expect(button('Editar Hábito a')).toBeTruthy()
-})
-
-it('sem essenciais ainda dá para editar', async () => {
-  await open(memoryRepo({ items: [item('s')] }))
-  await click('Editar')
-  expect([...document.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Essenciais', 'Sugeridos', 'A reduzir'])
+it('"Editar" leva para a tela Rotina', async () => {
+  await open()
+  expect([...document.querySelectorAll('a')].find((a) => a.textContent?.includes('Editar'))?.getAttribute('href')).toBe('/rotina')
 })
 
 const vice = () => item('r', { kind: 'reduce', title: 'Nome-Real', nickname: 'Apelido', block: null })
@@ -269,8 +238,6 @@ it('a folha e o aviso mostram o apelido, nunca o nome', async () => {
   await click('Outro')
   await click('Registrar')
   expect(document.querySelector('.toast')?.textContent).toContain('Registrado: Apelido.')
-  expect(text()).not.toContain('Nome-Real')
-  await click('Editar')
   expect(text()).not.toContain('Nome-Real')
 })
 
@@ -310,7 +277,7 @@ it('+ sem itens a reduzir oferece cadastrar', async () => {
   expect(dialog()?.textContent).toContain('Nada para reduzir ainda.')
   await click('Cadastrar')
   await wait(400)
-  expect(dialog()).toBeNull()
+  expect(pressed('A reduzir')).toBe('true')
   expect([...document.querySelectorAll('label span')].map((e) => e.textContent)).toContain('Apelido')
 })
 
@@ -339,95 +306,10 @@ it('folha aberta antes das 04:00 pede para confirmar antes de gravar no dia novo
   expect(memory.db.uses).toMatchObject([{ day: '2026-12-29' }])
 })
 
-it('dois toques em "Remover" e depois "Desfazer" devolvem o essencial como estava', async () => {
-  const memory = await open()
-  await click('Editar')
-  const items = memory.repo.items
-  const slow = deferred()
-  memory.repo.items = async () => (await slow.promise, items())
-  const trash = button('Remover Hábito a')
-  await act(async () => trash.click())
-  await wait()
-  await act(async () => trash.click())
-  await wait()
-  await act(async () => slow.release())
-  await wait()
-  await click('Desfazer')
-  expect(memory.db.items.find((i) => i.id === 'a')?.active).toBe(true)
-  expect(memory.db.periods.find((p) => p.itemId === 'a')?.validUntil).toBeNull()
-})
-
-it('se o "Começar" falhar, as escolhas ficam e o aviso aparece', async () => {
-  const memory = memoryRepo()
-  memory.repo.openPeriod = async () => {
-    throw new TypeError('Failed to fetch')
-  }
-  await open(memory)
-  await click('Treinar')
-  await click('Começar')
-  expect(memory.db.items).toEqual([])
-  expect(pressed('Treinar')).toBe('true')
-  expect(text()).toContain('Não foi possível salvar. Tente de novo.')
-})
-
-it('se o "Começar" gravar só parte, avisa e não deixa item pela metade', async () => {
-  const memory = memoryRepo()
-  const openPeriod = memory.repo.openPeriod
-  let calls = 0
-  memory.repo.openPeriod = async (id, from) => {
-    if (++calls === 2) throw new TypeError('Failed to fetch')
-    return openPeriod(id, from)
-  }
-  await open(memory)
-  await click('Treinar')
-  await click('Caminhar')
-  await click('Começar')
-  expect(memory.db.items.map((i) => i.title)).toEqual(['Treinar'])
-  expect(document.querySelector('.toast')?.textContent).toContain('Só parte foi salva.')
-  expect(ring()).toBe('0/1')
-})
-
-it('uma recarga no meio do "Começar" não troca a tela', async () => {
-  const memory = memoryRepo()
-  const openPeriod = memory.repo.openPeriod
-  const slow = deferred()
-  let calls = 0
-  memory.repo.openPeriod = async (id, from) => {
-    if (++calls === 2) await slow.promise
-    return openPeriod(id, from)
-  }
-  await open(memory)
-  await click('Treinar')
-  await click('Caminhar')
-  await click('Começar')
-  window.dispatchEvent(new Event('focus'))
-  await wait(200)
-  expect(text()).toContain('Comece com até 3 essenciais')
-  expect([document.querySelector('.habits'), ring()]).toEqual([null, undefined])
-  await act(async () => slow.release())
-  await wait()
-  expect(ring()).toBe('0/2')
-})
-
-it('"Começar" tocado de novo enquanto a tela recarrega não duplica', async () => {
-  const memory = await open(memoryRepo())
-  await click('Treinar')
-  const read = memory.repo.read
-  const slow = deferred()
-  memory.repo.read = async (day) => (await slow.promise, read(day))
-  const start = button('Começar')
-  await act(async () => start.click())
-  await wait()
-  await act(async () => start.click())
-  await wait()
-  await act(async () => slow.release())
-  await wait()
-  expect(memory.db.items).toHaveLength(1)
-})
-
 it('sem nenhum item para mostrar, oferece adicionar', async () => {
   await open(memoryRepo({ items: [item('x', { active: false })] }))
   expect(text()).toContain('Nada por aqui ainda.')
   await click('Adicionar')
-  expect([...document.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Essenciais', 'Sugeridos', 'A reduzir'])
+  expect(dialog()?.getAttribute('aria-labelledby')).toBeTruthy()
+  expect(pressed('Sugerido')).toBe('true')
 })

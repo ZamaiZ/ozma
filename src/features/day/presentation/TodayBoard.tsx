@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { FaCheck, FaPen } from 'react-icons/fa6'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Reveal } from '../../../shared/motion/Reveal'
 import { useToast } from '../../../shared/overlay/Toast'
 import { progress, type Row } from '../domain/today'
 import { BLOCKS } from './blocks'
 import { DayRing } from './DayRing'
-import { EditItems, type Group } from './EditItems'
 import { FirstAccess } from './FirstAccess'
+import type { Group } from './groups'
 import { LogUseSheet, type UseDraft } from './LogUseSheet'
 import { useToday } from './useToday'
 import './day.css'
+
+const Composer = lazy(() => import('./routine/Composer'))
 
 const dateLabel = (day: string) => new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`))
 
@@ -54,13 +56,12 @@ function Suggested({ rows, onToggle }: { rows: Row[]; onToggle: Toggle }) {
 export function TodayBoard() {
   const { state, which, setWhich, toggle, logUse, dayOf, reload, retry } = useToday()
   const toast = useToast()
-  /** `null` fora da edição; `adding` abre o formulário de um cartão. */
-  const [editing, setEditing] = useState<{ adding?: Group; visit: number } | null>(null)
+  /** A gaveta de criação. `visit` troca a cada abertura, para ela nascer limpa. */
+  const [composer, setComposer] = useState<{ visit: number; group: Group; open: boolean } | null>(null)
+  const openComposer = (group: Group) => setComposer((c) => ({ visit: (c?.visit ?? 0) + 1, group, open: true }))
   const [sheet, setSheet] = useState<UseDraft | null>(null)
   /** O "+" foi tocado: a folha abre assim que o dia de hoje estiver na tela. */
   const [quick, setQuick] = useState(false)
-  /** "Começar" em andamento: uma recarga no meio não pode trocar a tela nem perder o aviso. */
-  const [beginning, setBeginning] = useState(false)
   const view = state.status === 'ready' ? state.view : null
   const { done, total } = view ? progress(view) : { done: 0, total: 0 }
   const onToggle: Toggle = (row) => view && toggle(view.day, row)
@@ -102,14 +103,13 @@ export function TodayBoard() {
     if (!undo) return setSheet((current) => current ?? draft)
     toast(label ? `Registrado: ${label}.` : 'Registrado.', undefined, { label: 'Desfazer', run: () => void undo() })
   }
-  const first = beginning || !!view?.firstAccess
-  const starting = !editing && first
-  const cards = !editing && !first ? view : null
+  const first = !!view?.firstAccess
+  const cards = first ? null : view
   const empty = !!cards && !cards.essentials.length && !cards.suggested.length && !cards.reduce.length
   const edit = (
-    <button type="button" className="link-btn day-edit" onClick={() => setEditing({ visit: 0 })}>
+    <Link to="/rotina" className="link-btn day-edit">
       <FaPen aria-hidden="true" /> Editar
-    </button>
+    </Link>
   )
 
   return (
@@ -124,15 +124,15 @@ export function TodayBoard() {
             </button>
           )}
         </div>
-        {total > 0 && !beginning && <DayRing done={done} total={total} />}
+        {total > 0 && <DayRing done={done} total={total} />}
       </Reveal>
 
-      {!editing && state.status === 'loading' && (
+      {state.status === 'loading' && (
         <p className="loading" role="status">
           Carregando…
         </p>
       )}
-      {!editing && state.status === 'error' && (
+      {state.status === 'error' && (
         <Reveal className="card empty">
           <p role="alert">Não foi possível carregar o dia.</p>
           <button type="button" className="btn btn-primary" onClick={retry}>
@@ -141,8 +141,7 @@ export function TodayBoard() {
         </Reveal>
       )}
 
-      {editing && <EditItems key={editing.visit} adding={editing.adding} onClose={() => setEditing(null)} onChanged={() => void reload()} />}
-      {starting && <FirstAccess onBusy={setBeginning} onStarted={reload} />}
+      {first && <FirstAccess onStart={() => openComposer('essential')} />}
 
       {cards && cards.essentials.length > 0 && (
         <Reveal as="section" className="card">
@@ -184,7 +183,7 @@ export function TodayBoard() {
       {empty && (
         <Reveal className="card empty">
           <p>Nada por aqui ainda.</p>
-          <button type="button" className="btn btn-primary" onClick={() => setEditing({ visit: 0 })}>
+          <button type="button" className="btn btn-primary" onClick={() => openComposer('suggested')}>
             Adicionar
           </button>
         </Reveal>
@@ -198,9 +197,14 @@ export function TodayBoard() {
         onClose={() => setSheet(null)}
         onCreate={() => {
           setSheet(null)
-          setEditing((e) => ({ adding: 'reduce', visit: (e?.visit ?? 0) + 1 }))
+          openComposer('reduce')
         }}
       />
+      {composer && (
+        <Suspense fallback={null}>
+          <Composer key={composer.visit} open={composer.open} group={composer.group} onClose={() => setComposer((c) => c && { ...c, open: false })} onSaved={() => void reload()} />
+        </Suspense>
+      )}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import type { IconType } from 'react-icons'
-import { FaCalendarDays, FaCirclePause, FaDumbbell, FaHouse, FaListUl, FaMountainSun, FaSliders, FaUser, FaUtensils } from 'react-icons/fa6'
+import { FaCalendarDays, FaCirclePause, FaDumbbell, FaHouse, FaListCheck, FaListUl, FaMountainSun, FaSliders, FaUser, FaUtensils } from 'react-icons/fa6'
 
 /** Última entrega publicada: aba ou item de menu de entrega futura não aparece. */
 export const DELIVERY = 1
@@ -14,6 +14,7 @@ export const TABS: NavItem[] = [
 ]
 
 export const MENU: NavItem[] = [
+  { to: '/rotina', label: 'Rotina', icon: FaListCheck, since: 1 },
   { to: '/conta', label: 'Conta', icon: FaUser, since: 1 },
   { to: '/ajustes', label: 'Ajustes', icon: FaSliders, since: 2 },
   { to: '/planos', label: 'Planos', icon: FaCalendarDays, since: 3 },
@@ -24,7 +25,7 @@ export const MENU: NavItem[] = [
 export const availableAt = (items: NavItem[], delivery: number) => items.filter((item) => item.since <= delivery)
 
 /** Ordem do grupo "Gestão" na barra lateral; o menu do celular segue a ordem de `MENU`. */
-const MANAGE = ['/planos', '/pausa', '/admin/catalogo', '/ajustes']
+const MANAGE = ['/rotina', '/planos', '/pausa', '/admin/catalogo', '/ajustes']
 
 /** A barra lateral em grupos. "Conta" fica no perfil; grupo sem tela entregue some. */
 export function sidebarGroups(delivery: number): { label: string; items: NavItem[] }[] {
@@ -35,8 +36,4 @@ export function sidebarGroups(delivery: number): { label: string; items: NavItem
   ].filter((group) => group.items.length > 0)
 }
 
-export function initials(email: string): string {
-  const parts = (email.split('@')[0] ?? '').split(/[._\-+\s]+/).filter(Boolean)
-  if (parts.length === 0) return 'EU'
-  return (parts[0][0] + (parts[1]?.[0] ?? parts[0][1] ?? '')).toUpperCase()
-}
+export { initials } from '../../shared/lib/initials'

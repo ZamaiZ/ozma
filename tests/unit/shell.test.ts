@@ -8,7 +8,7 @@ it('só aparece o que já foi entregue', () => {
   expect(labels(1)).toEqual(['Hoje'])
   expect(labels(2)).toEqual(['Hoje', 'Refeições', 'Jornada'])
   expect(labels(3)).toEqual(['Hoje', 'Treino', 'Refeições', 'Jornada'])
-  expect(availableAt(MENU, 1).map((t) => t.label)).toEqual(['Conta'])
+  expect(availableAt(MENU, 1).map((t) => t.label)).toEqual(['Rotina', 'Conta'])
 })
 
 it('a lente só desloca na borda', () => {
@@ -29,9 +29,12 @@ it('iniciais saem do e-mail', () => {
 
 it('a barra agrupa o que foi entregue, sem Conta e sem grupo vazio', () => {
   const view = (d: number) => sidebarGroups(d).map((g) => [g.label, g.items.map((i) => i.label)])
-  expect(view(1)).toEqual([['Dia', ['Hoje']]])
+  expect(view(1)).toEqual([
+    ['Dia', ['Hoje']],
+    ['Gestão', ['Rotina']],
+  ])
   expect(view(4)).toEqual([
     ['Dia', ['Hoje', 'Treino', 'Refeições', 'Jornada']],
-    ['Gestão', ['Planos', 'Pausa', 'Catálogo', 'Ajustes']],
+    ['Gestão', ['Rotina', 'Planos', 'Pausa', 'Catálogo', 'Ajustes']],
   ])
 })

@@ -1,6 +1,8 @@
+import { dateToISO } from '../../../shared/lib/mask'
+
 export type Profile = { name: string; birthDate: string | null; heightCm: number | null }
 
-/** O que foi digitado, como está nos campos. */
+/** O que foi digitado, como está nos campos: a data em `dd/mm/aaaa`, a altura em metros. */
 export type ProfileInput = { name: string; birthDate: string; height: string }
 
 /** Anos completos; datas em `AAAA-MM-DD`. */
@@ -30,7 +32,10 @@ export function validateProfile(profile: Profile, today: string): string | null 
 }
 
 export function readProfileForm(input: ProfileInput, today: string): { profile: Profile; problem: string | null } {
-  const profile = { name: input.name.trim(), birthDate: input.birthDate || null, heightCm: parseHeight(input.height) }
-  const unreadable = input.height.trim() !== '' && profile.heightCm === null
-  return { profile, problem: unreadable ? 'Informe a altura em metros, como 1,75.' : validateProfile(profile, today) }
+  const typed = input.birthDate.trim()
+  const profile = { name: input.name.trim(), birthDate: typed ? dateToISO(typed) : null, heightCm: parseHeight(input.height) }
+  const badHeight = input.height.trim() !== '' && profile.heightCm === null
+  const badDate = typed !== '' && profile.birthDate === null
+  const problem = badHeight ? 'Informe a altura em metros, como 1,75.' : badDate ? 'Informe a data como 31/12/1990.' : validateProfile(profile, today)
+  return { profile, problem }
 }

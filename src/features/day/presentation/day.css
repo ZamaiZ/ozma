@@ -25,16 +25,9 @@
 .pill:active:not(:disabled) { transform: scale(0.95); }
 .pill[aria-pressed='true'] { border-color: var(--pri); background: var(--pas); }
 .pill svg { flex: none; color: var(--pri); }
-.edit-row { display: flex; align-items: center; gap: 8px; min-height: 56px; }
-.edit-row .habit-title { display: grid; }
-.item-form { padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-field); background: var(--card); }
-.check-field { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.check-field input { width: 22px; height: 22px; accent-color: var(--pri); }
-.form-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 .first { justify-items: center; padding: 32px 20px; text-align: center; }
 .first .pills { justify-content: center; }
-.first .item-form { justify-self: stretch; text-align: left; }
 
 .log { display: grid; gap: 16px; }
 

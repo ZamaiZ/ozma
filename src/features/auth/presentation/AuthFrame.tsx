@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Reveal } from '../../../shared/motion/Reveal'
-import { RingsMark } from '../../../shared/ui/RingsMark'
+import { BrandMark } from '../../../shared/ui/BrandMark'
+import { Wordmark } from '../../../shared/ui/Wordmark'
 import './auth.css'
 
 /** Moldura das telas sem sessão: um cartão pequeno no meio da névoa. Sem `title`, a marca é o título. */
@@ -10,8 +11,10 @@ export function AuthFrame({ title, children }: { title?: string; children?: Reac
     <main className="auth">
       <Reveal className="card auth-card" y={24}>
         <Reveal className="auth-brand">
-          <RingsMark size={44} />
-          <Brand>Ozma</Brand>
+          <BrandMark size={56} />
+          <Brand>
+            <Wordmark height={28} />
+          </Brand>
         </Reveal>
         {title && <Reveal as="h1">{title}</Reveal>}
         {children}

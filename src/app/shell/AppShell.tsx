@@ -3,7 +3,8 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/presentation/context'
 import { getTheme } from '../../shared/theme/theme'
 import { transitionTheme } from '../../shared/theme/transitionTheme'
-import { RingsMark } from '../../shared/ui/RingsMark'
+import { BrandMark } from '../../shared/ui/BrandMark'
+import { Wordmark } from '../../shared/ui/Wordmark'
 import { LoadBoundary } from '../LoadBoundary'
 import { AvatarMenu } from './AvatarMenu'
 import { Dock } from './Dock'
@@ -85,8 +86,8 @@ export function AppShell() {
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} email={email} onSignOut={signOut} />
       <header className="topbar">
         <div className="brand">
-          <RingsMark size={28} />
-          <span>Ozma</span>
+          <BrandMark size={30} />
+          <Wordmark height={21} />
         </div>
         <AvatarMenu email={email} onSignOut={signOut} />
       </header>

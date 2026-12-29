@@ -2,13 +2,24 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { FaCheck } from 'react-icons/fa6'
 import { useToast } from '../../../shared/overlay/Toast'
 import { localDay } from '../../../shared/lib/day'
+import { isoToDate, maskDate, maskHeight } from '../../../shared/lib/mask'
 import type { Profile } from '../application/ports'
 import { ageOn, formatHeight, readProfileForm, type ProfileInput } from '../domain/profile'
 import { useAuth } from './context'
 
-const toInput = (p: Profile): ProfileInput => ({ name: p.name, birthDate: p.birthDate ?? '', height: formatHeight(p.heightCm) })
+const toInput = (p: Profile): ProfileInput => ({ name: p.name, birthDate: isoToDate(p.birthDate), height: formatHeight(p.heightCm) })
 
-export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (profile: Profile) => void }) {
+type Props = {
+  profile: Profile
+  onSaved: (profile: Profile) => void
+  /** Campo que recebe o foco quando o formulário abre numa gaveta. */
+  focus?: keyof ProfileInput
+  /** Gravou e não sobrou nada digitado por salvar. */
+  onDone?: () => void
+  onDirtyChange?: (dirty: boolean) => void
+}
+
+export function ProfileForm({ profile, onSaved, focus, onDone, onDirtyChange }: Props) {
   const { profiles } = useAuth()
   const toast = useToast()
   const [input, setInput] = useState(() => toInput(profile))
@@ -22,6 +33,10 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
   useEffect(() => {
     if (!dirty) setInput(toInput(profile))
   }, [profile, dirty])
+
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
 
   function change(field: keyof ProfileInput, value: string) {
     edits.current++
@@ -41,8 +56,10 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
       await profiles.save(next)
       onSaved(next)
       // se digitou durante a gravação, o que está na tela continua valendo
-      if (edits.current === at) setDirty(false)
+      const clean = edits.current === at
+      if (clean) setDirty(false)
       toast('Perfil salvo.')
+      if (clean) onDone?.()
     } catch {
       toast('Não foi possível salvar. O que você digitou continua aqui.', 'error')
     } finally {
@@ -56,16 +73,16 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (
     <form className="form" onSubmit={(e) => void submit(e)}>
       <label className="field">
         <span>Nome</span>
-        <input type="text" autoComplete="given-name" maxLength={60} value={input.name} onChange={(e) => change('name', e.target.value)} />
+        <input type="text" data-autofocus={focus === 'name' || undefined} autoComplete="given-name" maxLength={60} value={input.name} onChange={(e) => change('name', e.target.value)} />
       </label>
       <label className="field">
         <span>Data de nascimento</span>
-        <input type="date" min="1900-01-01" max={today} value={input.birthDate} onChange={(e) => change('birthDate', e.target.value)} />
+        <input type="text" data-autofocus={focus === 'birthDate' || undefined} inputMode="numeric" autoComplete="bday" placeholder="dd/mm/aaaa" maxLength={10} value={input.birthDate} onChange={(e) => change('birthDate', maskDate(e.target.value))} />
         {birth.profile.birthDate && !birth.problem && <small>{ageOn(birth.profile.birthDate, today)} anos</small>}
       </label>
       <label className="field">
         <span>Altura (m)</span>
-        <input type="text" inputMode="decimal" placeholder="1,75" value={input.height} onChange={(e) => change('height', e.target.value)} />
+        <input type="text" data-autofocus={focus === 'height' || undefined} inputMode="numeric" placeholder="1,73" value={input.height} onChange={(e) => change('height', maskHeight(e.target.value))} />
       </label>
       {error && (
         <p role="alert" className="alert">

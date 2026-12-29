@@ -49,7 +49,7 @@ function Panel({ onClose, title, subtitle, variant = 'full', tools, head, footer
   // só a alça e o cabeçalho arrastam: o conteúdo continua rolando normalmente
   const startDrag = (e: PointerEvent) => {
     if (!phone && e.pointerType === 'mouse') return
-    if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return
+    if ((e.target as HTMLElement).closest('button, a, input, select, textarea, .tray')) return
     controls.start(e)
   }
   const onDragEnd = (_: unknown, info: PanInfo) => {

@@ -5,6 +5,7 @@ import { useToast } from '../../../shared/overlay/Toast'
 import { localDay } from '../../../shared/lib/day'
 import { buildExport } from '../domain/export'
 import { useAuth } from './context'
+import { SettingsRow } from './SettingsRow'
 
 function download(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
@@ -15,10 +16,9 @@ function download(name: string, content: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function DataSection() {
-  const { gateway, profiles, exportParts } = useAuth()
+export function ExportRow() {
+  const { profiles, exportParts } = useAuth()
   const toast = useToast()
-  const [confirming, setConfirming] = useState(false)
 
   async function exportData() {
     try {
@@ -28,6 +28,15 @@ export function DataSection() {
       toast('Não foi possível exportar. Tente de novo.', 'error')
     }
   }
+
+  return <SettingsRow icon={FaDownload} title="Exportar" hint="Tudo o que é seu, num arquivo" value="JSON" onClick={() => void exportData()} />
+}
+
+/** O que não tem volta fica separado do resto. */
+export function WipeCard() {
+  const { gateway, profiles } = useAuth()
+  const toast = useToast()
+  const [confirming, setConfirming] = useState(false)
 
   async function wipe() {
     try {
@@ -41,12 +50,9 @@ export function DataSection() {
 
   return (
     <>
-      <button type="button" className="btn btn-ghost btn-block" onClick={() => void exportData()}>
-        <FaDownload aria-hidden="true" /> Exportar
-      </button>
-      <button type="button" className="btn btn-ghost btn-block" onClick={() => setConfirming(true)}>
-        <FaTrash aria-hidden="true" /> Apagar os dados e sair
-      </button>
+      <ul className="set-list">
+        <SettingsRow icon={FaTrash} title="Apagar os dados e sair" hint="Apaga tudo o que você registrou, sem volta" danger onClick={() => setConfirming(true)} />
+      </ul>
       <Confirm
         open={confirming}
         title="Apagar os dados"

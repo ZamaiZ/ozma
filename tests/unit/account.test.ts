@@ -3,7 +3,7 @@ import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import { AuthProvider } from '../../src/features/auth/presentation/context'
-import { DataSection } from '../../src/features/auth/presentation/DataSection'
+import { ExportRow } from '../../src/features/auth/presentation/DataSection'
 import { buildExport } from '../../src/features/auth/domain/export'
 import { ageOn, formatHeight, parseHeight, readProfileForm, validateProfile } from '../../src/features/auth/domain/profile'
 import { coalesce } from '../../src/shared/lib/coalesce'
@@ -43,7 +43,10 @@ it('o formulário não transforma texto inválido em campo vazio', () => {
     problem: null,
   })
   expect(readProfileForm({ name: '', birthDate: '', height: 'um e oitenta' }, today).problem).toBe('Informe a altura em metros, como 1,75.')
-  expect(readProfileForm({ name: '', birthDate: '2027-01-01', height: '' }, today).problem).toBe('A data de nascimento está no futuro.')
+  expect(readProfileForm({ name: '', birthDate: '01/01/2027', height: '' }, today).problem).toBe('A data de nascimento está no futuro.')
+  expect(readProfileForm({ name: '', birthDate: '10/03/1990', height: '' }, today).profile.birthDate).toBe('1990-03-10')
+  expect(readProfileForm({ name: '', birthDate: '31/02/1990', height: '' }, today).problem).toBe('Informe a data como 31/12/1990.')
+  expect(readProfileForm({ name: '', birthDate: '10/03', height: '' }, today).problem).toBe('Informe a data como 31/12/1990.')
 })
 
 it('o dia é o de São Paulo', () => {
@@ -82,7 +85,7 @@ it('o arquivo exportado tem perfil e habitos', async () => {
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   const profiles = { load: async () => empty } as never
   const root = createRoot(document.body.appendChild(document.createElement('div')))
-  await act(async () => root.render(h(AuthProvider, { gateway: {} as never, profiles, exportParts: async () => ({ habitos: { itens: [1] } }), children: h(DataSection) })))
+  await act(async () => root.render(h(AuthProvider, { gateway: {} as never, profiles, exportParts: async () => ({ habitos: { itens: [1] } }), children: h(ExportRow) })))
   await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Exportar'))!.click())
   const content = await new Promise<string>((done) => {
     const reader = new FileReader()

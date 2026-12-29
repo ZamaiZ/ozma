@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DayRepository } from '../../src/features/day/application/ports'
 import type { Period } from '../../src/features/day/domain/essentials'
-import type { Item } from '../../src/features/day/domain/item'
+import type { Item, Trigger } from '../../src/features/day/domain/item'
 import { userChannel } from '../../src/shared/infra/userChannel'
 
 export function fakeClient() {
@@ -41,6 +41,8 @@ export function memoryRepo(seed: { items?: Item[]; periods?: Period[] } = {}) {
     items: [...(seed.items ?? [])],
     periods: [...(seed.periods ?? [])],
     checks: new Set<string>(),
+    /** Quando cada item nasceu; sem registro aqui, hoje. */
+    created: new Map<string, string>(),
     uses: [] as { id: string; itemId: string; day: string; trigger: string; note: string | null }[],
   }
   let next = 0
@@ -83,6 +85,13 @@ export function memoryRepo(seed: { items?: Item[]; periods?: Period[] } = {}) {
     },
     async removeUse(useId) {
       db.uses = db.uses.filter((u) => u.id !== useId)
+    },
+    async history(itemId) {
+      return {
+        createdAt: db.created.get(itemId) ?? '2026-12-28T12:00:00Z',
+        checks: [...db.checks].filter((k) => k.endsWith(`:${itemId}`)).map((k) => k.slice(0, 10)),
+        uses: db.uses.filter((u) => u.itemId === itemId).map((u) => ({ day: u.day, trigger: u.trigger as Trigger })),
+      }
     },
     exportAll: async () => ({ itens: db.items }),
     watch: realtime.watch,

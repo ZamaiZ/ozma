@@ -101,7 +101,7 @@ Funcionalidades: `auth`, `catalog`, `workouts`, `execution`, `day`, `nutrition`,
 
 ## 9. Identidade "Névoa"
 
-Névoa verde ao fundo, vidro nos pontos certos, cantos amplos e **anéis concêntricos** como marca. O anel aparece no logo, no progresso do dia e nos ciclos concluídos.
+Névoa verde ao fundo, vidro nos pontos certos, cantos amplos e **anéis concêntricos** no progresso do dia e nos ciclos concluídos. A marca é o anel aberto com um Z: ver [`2026-12-29-marca-design.md`](2026-12-29-marca-design.md).
 
 | Token | Claro | Escuro |
 | --- | --- | --- |
@@ -136,11 +136,11 @@ Névoa verde ao fundo, vidro nos pontos certos, cantos amplos e **anéis concên
 
 - **Celular:** menu flutuante com Hoje, Treino, **+**, Refeições e Jornada.
 - **+:** registro rápido de água, refeição, peso, uso ou bloco de foco.
-- **Avatar no topo** (abre o menu): Planos, Pausa, Catálogo (admin), Ajustes e Conta.
+- **Avatar no topo** (abre o menu): Rotina, Planos, Pausa, Catálogo (admin), Ajustes e Conta.
 - **Desktop:** barra lateral recolhível (`Ctrl+B`, costura na divisa) com as telas em grupos; Conta, tema e sair no perfil, no rodapé. `Ctrl+Alt+T` alterna o tema.
 - Aba cuja entrega ainda não saiu não aparece. Até a entrega 4, a aba Jornada mostra só o Corpo.
 
-Rotas: `/login`, `/registro`, `/nova-senha`, `/`, `/refeicoes`, `/treino`, `/treino/:sessao`, `/planos`, `/planos/:id`, `/jornada`, `/corpo`, `/pausa`, `/ajustes`, `/admin/catalogo`.
+Rotas: `/login`, `/registro`, `/nova-senha`, `/`, `/rotina`, `/refeicoes`, `/treino`, `/treino/:sessao`, `/planos`, `/planos/:id`, `/jornada`, `/corpo`, `/pausa`, `/ajustes`, `/admin/catalogo`.
 
 ## 11. Funcionalidades
 

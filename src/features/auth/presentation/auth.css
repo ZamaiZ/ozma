@@ -1,7 +1,7 @@
 .auth { display: grid; place-items: center; min-height: 100dvh; padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom)); }
 .auth-card { width: min(360px, 100%); gap: 16px; padding: 24px 20px; }
 .auth-card h1 { font-size: 1.5rem; text-align: center; }
-.auth-brand { display: grid; justify-items: center; gap: 6px; }
-.auth-brand p, .auth-brand h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: 0.01em; }
+.auth-brand { display: grid; justify-items: center; gap: 10px; }
+.auth-brand p, .auth-brand h1 { display: flex; margin: 0; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
 .auth-links > :only-child { margin-inline: auto; }

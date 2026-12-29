@@ -2,16 +2,7 @@ import { useRef } from 'react'
 import { Overlay } from '../../../shared/overlay/Overlay'
 import { TRIGGERS, type Trigger } from '../domain/item'
 import type { TodayView } from '../domain/today'
-
-const TRIGGER_LABELS: Record<Trigger, string> = {
-  message: 'Mensagem',
-  meetup: 'Encontro',
-  alone: 'Sozinho em casa',
-  boredom: 'Tédio',
-  anxiety: 'Ansiedade',
-  tired: 'Cansaço',
-  other: 'Outro',
-}
+import { TRIGGER_LABELS } from './groups'
 
 /** O registro sendo escrito. `day` é o dia da tela em que a folha abriu. */
 export type UseDraft = { day: string; yesterday: boolean; itemId: string | null; trigger: Trigger | null; note: string }

@@ -1,5 +1,5 @@
 .shell { min-height: 100dvh; }
-.brand { display: flex; align-items: center; gap: 8px; font-size: 1.2rem; font-weight: 600; letter-spacing: 0.01em; }
+.brand { display: flex; align-items: center; gap: 8px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; width: min(720px, 100%); margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px 0; }
 .avatar { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--edge); border-radius: 50%; background: var(--pas); font-size: 0.85rem; font-weight: 500; transition: transform 0.3s var(--spring); }
 .avatar:active { transform: scale(0.92); }

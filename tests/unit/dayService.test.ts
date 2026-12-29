@@ -43,16 +43,18 @@ it('registra o uso com a nota aparada, e desfaz', async () => {
   await expect(service.logUse('r', TODAY, 'other', 'x'.repeat(501))).rejects.toThrow('Use até 500 caracteres.')
 })
 
+const entry = (title: string, essential = false, over: Partial<ItemDraft> = {}) => ({ key: title, draft: draft(title, over), essential })
+
 it('quarto essencial é recusado antes de criar o item', async () => {
   const { service, repo } = setup(three())
-  await expect(service.saveItem(null, draft('Quarto'), true)).rejects.toThrow('São no máximo 3 essenciais.')
+  await expect(service.saveMany([entry('Sugerido'), entry('Quarto', true)])).rejects.toThrow('São no máximo 3 essenciais.')
   expect(await repo.items()).toHaveLength(3)
 })
 
 it('trocar um essencial vale a partir de amanhã', async () => {
   const { service, db } = setup(three())
   expect(await service.saveItem('a', draft('A'), false)).toBe('tomorrow')
-  expect(await service.saveItem(null, draft('  Novo  '), true)).toBe('tomorrow')
+  expect(await service.saveMany([entry('  Novo  ', true)])).toMatchObject({ tomorrow: true, error: null })
   const made = db.items.at(-1)!
   expect(made).toMatchObject({ title: 'Novo', position: 1 })
   expect(essentialIdsOn(db.periods, TODAY)).toEqual(new Set(['a', 'b', 'c']))
@@ -70,10 +72,11 @@ it('tirar e devolver no mesmo dia não muda nada', async () => {
 
 it('item a reduzir guarda só nome e apelido e nunca vira essencial', async () => {
   const { service, db } = setup()
-  expect(await service.saveItem(null, draft('Real', { kind: 'reduce', nickname: ' Ap ', block: 'night', time: '22:00' }), true)).toBeNull()
+  expect(await service.saveMany([entry('Real', true, { kind: 'reduce', nickname: ' Ap ', block: 'night', time: '22:00' })])).toEqual({ saved: ['Real'], error: null, tomorrow: false })
   expect(db.items[0]).toMatchObject({ kind: 'reduce', nickname: 'Ap', block: null, time: null })
   expect(db.periods).toEqual([])
-  await expect(service.saveItem(null, draft(''), false)).rejects.toThrow('Dê um nome.')
+  await expect(service.saveMany([entry('ok'), entry('')])).rejects.toThrow('Dê um nome.')
+  expect(db.items).toHaveLength(1)
 })
 
 it('arquivar essencial fecha o período amanhã, e o Desfazer reabre', async () => {
@@ -92,21 +95,47 @@ it('a lista de edição diz quem é essencial daqui em diante', async () => {
   expect((await service.list()).map((i) => [i.id, i.essential])).toEqual([['a', false], ['b', true]])
 })
 
-it('primeiro acesso cria até 3 essenciais valendo hoje', async () => {
+it('salvar em massa no primeiro dia cria os itens na ordem, com os essenciais valendo hoje', async () => {
   const { service, db } = setup()
-  const four = ['A', 'B', 'C', 'D'].map((t) => draft(t))
-  await expect(service.start(four)).rejects.toThrow('São no máximo 3 essenciais.')
+  const four = ['A', 'B', 'C', 'D'].map((t) => entry(t, true))
+  await expect(service.saveMany(four)).rejects.toThrow('São no máximo 3 essenciais.')
   expect(db.items).toEqual([])
-  await service.start(four.slice(0, 3))
-  expect(db.items.map((i) => [i.title, i.position])).toEqual([['A', 0], ['B', 1], ['C', 2]])
+  expect(await service.saveMany([...four.slice(0, 3), entry('E')])).toEqual({ saved: ['A', 'B', 'C', 'E'], error: null, tomorrow: false })
+  expect(db.items.map((i) => [i.title, i.position])).toEqual([['A', 0], ['B', 1], ['C', 2], ['E', 3]])
   expect(essentialIdsOn(db.periods, TODAY).size).toBe(3)
 })
 
-it('se o essencial não gravar, o item novo não fica pela metade', async () => {
+it('falha no meio devolve o que salvou e não deixa item pela metade', async () => {
   const { service, repo, db } = setup()
-  repo.openPeriod = async () => {
-    throw new Error('sem rede')
+  const openPeriod = repo.openPeriod
+  let calls = 0
+  repo.openPeriod = async (id, from) => {
+    if (++calls === 2) throw new Error('sem rede')
+    return openPeriod(id, from)
   }
-  await expect(service.saveItem(null, draft('A'), true)).rejects.toThrow('sem rede')
-  expect(db.items).toEqual([])
+  const result = await service.saveMany([entry('A', true), entry('B', true), entry('C')])
+  expect(result).toMatchObject({ saved: ['A'], error: new Error('sem rede') })
+  expect(db.items.map((i) => i.title)).toEqual(['A'])
+})
+
+it('a lista avisa a troca que só vale amanhã', async () => {
+  const { service } = setup({ items: [item('a'), item('b'), item('c')], periods: [period('a', '2026-12-01'), period('b', TOMORROW), period('c', '2026-12-01', TOMORROW)] })
+  expect((await service.list()).map((i) => [i.id, i.essential, i.change])).toEqual([['a', true, null], ['b', true, 'enters'], ['c', false, 'leaves']])
+})
+
+it('reordenar grava só as posições que mudaram', async () => {
+  const { service, repo } = setup({ items: [item('a', { position: 0 }), item('b', { position: 1 }), item('c', { position: 2 })] })
+  const written: string[] = []
+  const update = repo.updateItem
+  repo.updateItem = async (id, patch) => (written.push(id), update(id, patch))
+  await service.reorder(['b', 'a', 'c'])
+  expect(written).toEqual(['b', 'a'])
+  expect((await service.list()).map((i) => i.id)).toEqual(['b', 'a', 'c'])
+})
+
+it('o histórico conta a partir do dia em que o item foi criado', async () => {
+  const { service } = setup({ items: [item('a')] })
+  await service.setDone('a', TODAY, true)
+  const history = await service.history({ id: 'a', kind: 'do' })
+  expect([history.marked, history.counted, history.total]).toEqual([1, 1, 1])
 })

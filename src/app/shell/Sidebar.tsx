@@ -1,6 +1,7 @@
 import { FaAngleLeft } from 'react-icons/fa6'
 import { Link, NavLink } from 'react-router-dom'
-import { RingsMark } from '../../shared/ui/RingsMark'
+import { BrandMark } from '../../shared/ui/BrandMark'
+import { Wordmark } from '../../shared/ui/Wordmark'
 import { AccountMenu } from './AccountMenu'
 import { DELIVERY, sidebarGroups } from './nav'
 import './sidebar.css'
@@ -13,8 +14,10 @@ export function Sidebar({ collapsed, onToggle, email, onSignOut }: Props) {
   return (
     <aside className={collapsed ? 'sb is-rail' : 'sb'}>
       <Link to="/" className="sb-brand" aria-label="Ozma: hoje">
-        <RingsMark size={24} />
-        <span className="sb-lbl">Ozma</span>
+        <BrandMark size={28} />
+        <span className="sb-lbl">
+          <Wordmark height={19} />
+        </span>
       </Link>
       <nav className="sb-nav" aria-label="Navegação">
         {sidebarGroups(DELIVERY).map((group) => (
