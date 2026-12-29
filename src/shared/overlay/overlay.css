@@ -1,0 +1,45 @@
+/* Nível 3 do vidro: painéis que sobem. O fundo só escurece, para o painel desfocar a página. */
+.ov { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; }
+.ov-backdrop { position: absolute; inset: 0; background: rgba(6, 22, 16, 0.28); }
+.ov-panel { position: relative; display: flex; flex-direction: column; min-height: 0; width: 100%; border: 1px solid var(--edge); background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(7px) saturate(180%); backdrop-filter: blur(7px) saturate(180%); color: var(--ink); outline: none; }
+.ov-full .ov-panel { height: 100dvh; }
+.ov-confirm .ov-panel { width: min(440px, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); border-radius: var(--radius-card); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.55); }
+.ov-drawer { justify-content: flex-end; align-items: stretch; }
+.ov-drawer .ov-panel { width: min(480px, 100%); height: 100dvh; border-width: 0 0 0 1px; border-radius: var(--radius-card) 0 0 var(--radius-card); box-shadow: -40px 0 80px -40px rgba(0, 0, 0, 0.55); }
+.ov-head { display: flex; align-items: center; gap: 1rem; padding: max(1rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 2.5rem) 0.9rem; border-bottom: 1px solid var(--line); }
+.ov-titles { flex: 1; min-width: 0; }
+.ov-titles h2 { font-size: 1.6rem; font-weight: 300; overflow-wrap: anywhere; }
+.ov-titles p { color: var(--mu); font-size: 0.9rem; }
+.ov-custom { flex: 1; min-width: 0; }
+.ov-tools { display: flex; gap: 0.5rem; align-items: center; }
+.ov-handle { display: none; }
+.ov-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ov-inner { width: min(880px, 100%); margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2rem) 2rem; }
+.ov-foot { display: flex; align-items: center; justify-content: flex-end; gap: 0.7rem; padding: 0.8rem clamp(1rem, 4vw, 2.5rem) max(0.8rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.ov-foot .spacer { flex: 1; min-width: 0; }
+.ov-confirm .ov-head { padding-inline: 1.3rem; border-bottom: 0; }
+.ov-confirm .ov-inner { padding: 0 1.3rem 1.3rem; }
+.ov-confirm .ov-foot { padding-inline: 1.3rem; }
+.ov-drawer .ov-head { padding: max(0.8rem, env(safe-area-inset-top)) 1.1rem 0.7rem; }
+.ov-drawer .ov-inner { padding: 0.9rem 1.1rem 1.1rem; }
+.ov-drawer .ov-foot { gap: 0.5rem; padding-inline: 1.1rem; }
+
+@media (max-width: 719px) {
+  .ov { align-items: flex-end; }
+  /* cobre o vão que aparece quando o arraste passa do limite */
+  .ov-panel::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 50vh; background: var(--bg); }
+  .ov-full .ov-panel { height: calc(100dvh - max(10px, env(safe-area-inset-top))); border-width: 1px 0 0; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+  .ov-drawer { align-items: flex-end; }
+  .ov-drawer .ov-panel { width: 100%; height: auto; max-height: calc(100dvh - max(10px, env(safe-area-inset-top))); border-width: 1px 0 0; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+  .ov-drawer .ov-head { padding-top: 1.4rem; }
+  .ov-drawer .ov-foot .spacer { flex: 0; }
+  .ov-confirm .ov-panel { width: 100%; max-height: 90dvh; border-width: 1px 0 0; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+  .ov-head { position: relative; flex: none; padding-top: 1.4rem; touch-action: none; }
+  .ov-handle { display: block; position: absolute; left: 50%; top: 8px; width: 42px; height: 5px; margin-left: -21px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+  .ov-foot .btn { flex: 1; }
+}
+
+/* ---------- aviso ---------- */
+.toast-host { position: fixed; z-index: 120; left: 0; right: 0; bottom: calc(6.4rem + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 0.7rem; max-width: min(92vw, 460px); padding: 0.85rem 1.2rem; border-radius: var(--radius-field); background: var(--ink); color: var(--bg); font-size: 0.92rem; font-weight: 500; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.5); }
+.toast svg { flex: none; }

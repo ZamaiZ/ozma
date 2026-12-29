@@ -1,0 +1,42 @@
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { Guard } from '../features/auth/presentation/Guard'
+import LoginPage from '../features/auth/presentation/LoginPage'
+import { LoadBoundary } from './LoadBoundary'
+import TodayPage from './pages/TodayPage'
+import { AppShell } from './shell/AppShell'
+
+const AccountPage = lazy(() => import('../features/auth/presentation/AccountPage'))
+const RegisterPage = lazy(() => import('../features/auth/presentation/RegisterPage'))
+const NewPasswordPage = lazy(() => import('../features/auth/presentation/NewPasswordPage'))
+
+const loading = (
+  <p className="loading" role="status">
+    Carregando…
+  </p>
+)
+
+export default function App() {
+  return (
+    <LoadBoundary>
+      <Suspense fallback={loading}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/registro" element={<RegisterPage />} />
+          <Route path="/nova-senha" element={<NewPasswordPage />} />
+          <Route
+            element={
+              <Guard>
+                <AppShell />
+              </Guard>
+            }
+          >
+            <Route path="/" element={<TodayPage />} />
+            <Route path="/conta" element={<AccountPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </LoadBoundary>
+  )
+}

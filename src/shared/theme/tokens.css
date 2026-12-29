@@ -1,0 +1,41 @@
+/* Identidade Névoa. Valores: seção 9 do documento de design. */
+:root {
+  --bg: #eaf4ee;
+  --card: rgba(255, 255, 255, 0.4);
+  --ink: #112820;
+  --mu: #4b675b;
+  --pri: #1d7357;
+  --on: #ffffff;
+  --pas: #c6eeda;
+  --line: rgba(17, 40, 32, 0.08);
+  --edge: rgba(255, 255, 255, 0.95);
+  --glass: rgba(255, 255, 255, 0.52);
+  --danger: #9a3b26;
+  --mist-1: #a9e6c8;
+  --mist-2: #bfe3ee;
+  --mist-3: #dcefba;
+  --mist: 85%;
+  --shadow: 0 14px 40px -18px rgba(20, 90, 68, 0.35);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.3, 1.8, 0.5, 1);
+  --radius-card: 28px;
+  --radius-field: 16px;
+  --font: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #08100e;
+  --card: rgba(255, 255, 255, 0.06);
+  --ink: #e4f4ec;
+  --mu: #8fb0a2;
+  --pri: #95e0bd;
+  --on: #07241a;
+  --pas: #143a2c;
+  --line: rgba(255, 255, 255, 0.08);
+  --edge: rgba(255, 255, 255, 0.17);
+  --glass: rgba(24, 52, 42, 0.62);
+  --danger: #ef9a80;
+  --mist: 20%;
+  --shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
