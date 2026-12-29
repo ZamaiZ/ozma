@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { createDayService } from '../../src/features/day/application/dayService'
+import { createSleepService } from '../../src/features/day/application/sleepService'
+import { createWaterService } from '../../src/features/day/application/waterService'
 import { DayProvider } from '../../src/features/day/presentation/context'
 import { Dock } from '../../src/app/shell/Dock'
 import { TodayBoard } from '../../src/features/day/presentation/TodayBoard'
@@ -11,7 +13,7 @@ import { TodayBoard } from '../../src/features/day/presentation/TodayBoard'
 import '../../src/features/day/presentation/routine/Composer'
 import { Motion } from '../../src/shared/motion/Motion'
 import { ToastProvider } from '../../src/shared/overlay/Toast'
-import { item, memoryRepo, period } from './dayFakes'
+import { item, memoryRepo, memorySleep, memoryWater, period } from './dayFakes'
 
 const TODAY = '2026-12-28'
 const YESTERDAY = '2026-12-27'
@@ -34,10 +36,12 @@ afterEach(() => {
 const wait = (ms = 30) => act(async () => new Promise((r) => setTimeout(r, ms)))
 const three = () => ({ items: ['a', 'b', 'c'].map((id, position) => item(id, { position })), periods: ['a', 'b', 'c'].map((id) => period(id, '2026-12-01')) })
 
-async function open(memory = memoryRepo(three()), route: string | { pathname: string; state: unknown } = '/') {
+async function open(memory = memoryRepo(three()), route: string | { pathname: string; state: unknown } = '/', water = memoryWater()) {
   const service = createDayService(memory.repo, () => clock)
+  const waterService = createWaterService(water.repo, () => clock)
+  const sleepService = createSleepService(memorySleep().repo, () => clock)
   root = createRoot(document.body.appendChild(document.createElement('div')))
-  const tree = h(MemoryRouter, { initialEntries: [route] }, h(Motion, { load: () => Promise.reject(new Error('sem animação')), children: h(ToastProvider, null, h(DayProvider, { service, children: h('div', null, h(TodayBoard), h(Dock)) })) }))
+  const tree = h(MemoryRouter, { initialEntries: [route] }, h(Motion, { load: () => Promise.reject(new Error('sem animação')), children: h(ToastProvider, null, h(DayProvider, { service, water: waterService, sleep: sleepService, children: h('div', null, h(TodayBoard), h(Dock)) })) }))
   await act(async () => root.render(tree))
   await wait()
   return memory
@@ -159,7 +163,7 @@ it('erro ao carregar mostra "Tentar de novo"', async () => {
 
 it('os sugeridos vêm por período e cartão sem item não aparece', async () => {
   await open(memoryRepo({ items: [item('n', { block: 'night' }), item('m', { time: '07:30' })] }))
-  expect([...document.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Sugeridos'])
+  expect([...document.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Água', 'Sono', 'Sugeridos'])
   expect([...document.querySelectorAll('h3')].map((e) => e.textContent)).toEqual(['Manhã', 'Noite'])
   expect(button('Hábito m').textContent).toContain('07:30')
   expect(document.querySelector('.day-ring')).toBeNull()
@@ -260,7 +264,7 @@ it('se o registro não gravar, o contador volta e a folha reabre como estava', a
 it('+ abre o registro de hoje, mesmo vendo ontem, e não abre de novo ao fechar', async () => {
   const memory = await open(memoryRepo({ items: [vice(), item('s', { kind: 'reduce', nickname: 'Outra', block: null })] }))
   await click('Ver ontem')
-  await click('Registrar uso')
+  await click('Registro rápido')
   expect(document.querySelector('h1')?.textContent).toBe('Hoje')
   expect(dialog()).not.toBeNull()
   // com dois itens, nenhum vem escolhido
@@ -312,4 +316,40 @@ it('sem nenhum item para mostrar, oferece adicionar', async () => {
   await click('Adicionar')
   expect(dialog()?.getAttribute('aria-labelledby')).toBeTruthy()
   expect(pressed('Sugerido')).toBe('true')
+})
+
+const inSheet = (label: string) => [...dialog()!.querySelectorAll('button')].find((b) => b.textContent === label)
+
+it('+ soma água em hoje, mesmo vendo ontem, e o Desfazer tira', async () => {
+  const water = memoryWater()
+  await open(memoryRepo(three()), '/', water)
+  await click('Ver ontem')
+  await click('Registro rápido')
+  await act(async () => inSheet('+1 L')!.click())
+  await wait(400)
+  expect(water.db.logs).toMatchObject([{ day: TODAY, ml: 1000 }])
+  expect(dialog()).toBeNull()
+  expect(document.querySelector('.toast')?.textContent).toContain('+1 L de água.')
+  await click('Desfazer')
+  expect(water.db.logs).toEqual([])
+})
+
+it('pelo + o registro de uso continua em três toques', async () => {
+  const memory = await open(memoryRepo({ items: [vice()] }))
+  await click('Registro rápido')
+  expect(inSheet('Gole')).toBeTruthy()
+  await click('Tédio')
+  await click('Registrar')
+  expect(memory.db.uses).toHaveLength(1)
+})
+
+it('pelo apelido a folha não mostra água', async () => {
+  await open(memoryRepo({ items: [vice()] }))
+  await click('Apelido')
+  expect(inSheet('+1 L')).toBeUndefined()
+})
+
+it('no primeiro acesso o + não mostra água', async () => {
+  await open(memoryRepo(), { pathname: '/', state: { registrar: true } })
+  expect(inSheet('+1 L')).toBeUndefined()
 })

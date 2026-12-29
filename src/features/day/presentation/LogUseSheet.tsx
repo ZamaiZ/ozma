@@ -1,11 +1,11 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Overlay } from '../../../shared/overlay/Overlay'
 import { TRIGGERS, type Trigger } from '../domain/item'
 import type { TodayView } from '../domain/today'
 import { TRIGGER_LABELS } from './groups'
 
-/** O registro sendo escrito. `day` é o dia da tela em que a folha abriu. */
-export type UseDraft = { day: string; yesterday: boolean; itemId: string | null; trigger: Trigger | null; note: string }
+/** O registro sendo escrito. `day` é o dia da tela em que a folha abriu; `quick`, que abriu pelo "+". */
+export type UseDraft = { day: string; yesterday: boolean; quick: boolean; itemId: string | null; trigger: Trigger | null; note: string }
 
 type Props = {
   draft: UseDraft | null
@@ -15,9 +15,11 @@ type Props = {
   onSubmit: (draft: UseDraft) => void
   onCreate: () => void
   onClose: () => void
+  /** O que vem antes do registro de uso quando a folha abre pelo "+". */
+  quickTop?: ReactNode
 }
 
-export function LogUseSheet({ draft, items, onChange, onSubmit, onCreate, onClose }: Props) {
+export function LogUseSheet({ draft, items, onChange, onSubmit, onCreate, onClose, quickTop }: Props) {
   // enquanto a folha sai da tela, continua mostrando o que tinha
   const last = useRef(draft)
   if (draft) last.current = draft
@@ -28,7 +30,7 @@ export function LogUseSheet({ draft, items, onChange, onSubmit, onCreate, onClos
     <Overlay
       open={!!draft}
       onClose={onClose}
-      title="Registrar uso"
+      title={shown?.quick ? 'Registrar' : 'Registrar uso'}
       subtitle={shown?.yesterday ? 'Ontem' : undefined}
       variant="drawer"
       footer={
@@ -39,6 +41,7 @@ export function LogUseSheet({ draft, items, onChange, onSubmit, onCreate, onClos
         )
       }
     >
+      {shown?.quick && quickTop}
       {shown && items.length === 0 && (
         <div className="log">
           <p>Nada para reduzir ainda.</p>
@@ -49,12 +52,15 @@ export function LogUseSheet({ draft, items, onChange, onSubmit, onCreate, onClos
       )}
       {shown && items.length > 0 && (
         <div className="log form">
-          <div className="pills" role="group" aria-label="O que foi">
-            {items.map((item) => (
-              <button key={item.id} type="button" className="pill" aria-pressed={shown.itemId === item.id} onClick={() => onChange({ ...shown, itemId: item.id })}>
-                {item.label}
-              </button>
-            ))}
+          <div className="block" role="group" aria-label="O que foi">
+            {shown.quick && quickTop && <h3 className="muted">Uso</h3>}
+            <div className="pills">
+              {items.map((item) => (
+                <button key={item.id} type="button" className="pill" aria-pressed={shown.itemId === item.id} onClick={() => onChange({ ...shown, itemId: item.id })}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="block" role="group" aria-label="O que veio antes">
             <h3 className="muted">O que veio antes?</h3>

@@ -4,7 +4,11 @@ import { supabaseAuthGateway } from '../features/auth/infrastructure/supabaseAut
 import { supabaseProfileRepository } from '../features/auth/infrastructure/supabaseProfileRepository'
 import { AuthProvider } from '../features/auth/presentation/context'
 import { createDayService } from '../features/day/application/dayService'
+import { createSleepService } from '../features/day/application/sleepService'
+import { createWaterService } from '../features/day/application/waterService'
 import { supabaseDayRepository } from '../features/day/infrastructure/supabaseDayRepository'
+import { supabaseSleepRepository } from '../features/day/infrastructure/supabaseSleepRepository'
+import { supabaseWaterRepository } from '../features/day/infrastructure/supabaseWaterRepository'
 import { DayProvider } from '../features/day/presentation/context'
 import { Motion } from '../shared/motion/Motion'
 import { ToastProvider } from '../shared/overlay/Toast'
@@ -15,14 +19,18 @@ const auth = supabaseAuthGateway(supabase)
 const profiles = supabaseProfileRepository(supabase)
 const habits = supabaseDayRepository(supabase)
 const day = createDayService(habits, () => new Date())
-const exportParts = async () => ({ habitos: await habits.exportAll() })
+const waterLogs = supabaseWaterRepository(supabase)
+const water = createWaterService(waterLogs, () => new Date())
+const nights = supabaseSleepRepository(supabase)
+const sleep = createSleepService(nights, () => new Date())
+const exportParts = async () => ({ habitos: await habits.exportAll(), agua: await waterLogs.exportAll(), sono: await nights.exportAll() })
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <BrowserRouter>
       <Motion>
         <AuthProvider gateway={auth} profiles={profiles} exportParts={exportParts}>
-          <DayProvider service={day}>
+          <DayProvider service={day} water={water} sleep={sleep}>
             <ToastProvider>{children}</ToastProvider>
           </DayProvider>
         </AuthProvider>

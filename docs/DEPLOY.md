@@ -73,9 +73,22 @@ Depois ela cria a conta em `/registro`. Para tirar o acesso, apague a linha.
 1. Criar a conta administradora.
 2. Outro e-mail em `/registro` é recusado.
 3. O gesto de voltar fecha cada painel: menu, trocar senha, renomear chave e confirmar apagar.
-4. Instalar como app e alternar os três temas.
+4. Instalar como app e alternar entre claro e escuro.
 5. Cadastrar a digital, sair e entrar com ela.
 6. O perfil salvo aparece em outro aparelho.
+
+## Publicar água e sono
+
+O app novo lê tabelas que só existem depois da migration `0003_agua_sono.sql`. Aplique a migration **antes** de publicar:
+
+1. No terminal, dentro do repositório já ligado ao projeto:
+
+   ```powershell
+   pnpm exec supabase db push
+   ```
+
+2. Só depois envie o código (ou faça o deploy na Vercel).
+3. No celular, conferir: somar uma garrafa, "Fui dormir" e "Acordei".
 
 ## Manutenção
 

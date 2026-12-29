@@ -4,10 +4,12 @@ import { createRoot } from 'react-dom/client'
 import { createElement as h } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { createDayService } from '../../src/features/day/application/dayService'
+import { createSleepService } from '../../src/features/day/application/sleepService'
+import { createWaterService } from '../../src/features/day/application/waterService'
 import { DayProvider } from '../../src/features/day/presentation/context'
 import { Motion } from '../../src/shared/motion/Motion'
 import { ToastProvider } from '../../src/shared/overlay/Toast'
-import type { memoryRepo } from './dayFakes'
+import { memorySleep, memoryWater, type memoryRepo } from './dayFakes'
 
 export function setupDom() {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -24,10 +26,12 @@ export function unmount() {
 
 export const wait = (ms = 30) => act(async () => new Promise((r) => setTimeout(r, ms)))
 
-export async function mount(memory: ReturnType<typeof memoryRepo>, node: ReactNode, now = () => new Date('2026-12-28T15:00:00Z')) {
+export async function mount(memory: ReturnType<typeof memoryRepo>, node: ReactNode, now = () => new Date('2026-12-28T15:00:00Z'), body: { water?: ReturnType<typeof memoryWater>; sleep?: ReturnType<typeof memorySleep> } = {}) {
   const service = createDayService(memory.repo, now)
+  const water = createWaterService((body.water ?? memoryWater()).repo, now)
+  const sleep = createSleepService((body.sleep ?? memorySleep()).repo, now)
   root = createRoot(document.body.appendChild(document.createElement('div')))
-  const tree = h(MemoryRouter, null, h(Motion, { load: () => Promise.reject(new Error('sem animação')), children: h(ToastProvider, null, h(DayProvider, { service, children: node })) }))
+  const tree = h(MemoryRouter, null, h(Motion, { load: () => Promise.reject(new Error('sem animação')), children: h(ToastProvider, null, h(DayProvider, { service, water, sleep, children: node })) }))
   await act(async () => root!.render(tree))
   await wait()
 }

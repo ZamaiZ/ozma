@@ -20,7 +20,7 @@ export function Dock() {
           <span>{label}</span>
         </NavLink>
       ))}
-      <button type="button" className="dock-add" aria-label="Registrar uso" onClick={register}>
+      <button type="button" className="dock-add" aria-label="Registro rápido" onClick={register}>
         <FaPlus aria-hidden="true" />
       </button>
     </nav>

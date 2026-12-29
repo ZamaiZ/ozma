@@ -1,11 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { allRows } from '../../../shared/infra/rows'
 import { userChannel } from '../../../shared/infra/userChannel'
 import { DayError, type DayRepository } from '../application/ports'
 import type { Period } from '../domain/essentials'
 import type { Item } from '../domain/item'
-
-/** O máximo que o PostgREST devolve por pedido. */
-const PAGE = 1000
 
 const ITEM = 'id, kind, title, nickname, block, time_of_day, position, active'
 const PERIOD = 'id, item_id, valid_from, valid_until'
@@ -22,19 +20,7 @@ const toPeriod = (row: Record<string, any>): Period => ({ id: row.id, itemId: ro
 export function supabaseDayRepository(client: SupabaseClient): DayRepository {
   const realtime = userChannel(client)
 
-  /** Todas as linhas, em páginas: a exportação passa do máximo por pedido em poucos meses. */
-  async function all(table: string, columns: string, order: string[], only?: [column: string, value: string]): Promise<Record<string, any>[]> {
-    const rows: Record<string, any>[] = []
-    for (;;) {
-      let query = client.from(table).select(columns)
-      if (only) query = query.eq(...only)
-      for (const column of order) query = query.order(column)
-      const { data, error } = await query.range(rows.length, rows.length + PAGE - 1)
-      check(error)
-      rows.push(...(data as unknown as Record<string, any>[]))
-      if (data!.length < PAGE) return rows
-    }
-  }
+  const all = (table: string, columns: string, order: string[], only?: [column: string, value: string]) => allRows(client, table, columns, order, only)
 
   const items = async () => (await all('items', ITEM, ['position', 'id'])).map(toItem)
   const periods = async () => (await all('essential_periods', PERIOD, ['valid_from', 'id'])).map(toPeriod)

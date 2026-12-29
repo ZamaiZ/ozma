@@ -5,8 +5,9 @@ import { checkItem, compareItems, type Item, type ItemDraft, type Trigger } from
 import { reorderPositions } from '../domain/order'
 import { buildToday, type TodayView } from '../domain/today'
 import { DayError, type DayRepository } from './ports'
+import { assertWritable, dayFor, type Which } from './writable'
 
-export type Which = 'today' | 'yesterday'
+export type { Which }
 /** Na edição, `essential` vale daqui em diante (período em aberto); `change` é a troca que só vale amanhã. */
 export type EditItem = Item & { essential: boolean; change: 'enters' | 'leaves' | null }
 /** Um item da gaveta de criação. `key` é o que volta em `saved`. */
@@ -27,12 +28,8 @@ function clean(draft: ItemDraft): ItemDraft {
 
 export function createDayService(repo: DayRepository, now: () => Date) {
   const today = () => appDay(now())
-  const dayOf = (which: Which) => (which === 'today' ? today() : addDays(today(), -1))
-
-  function writable(day: string) {
-    const current = today()
-    if (day !== current && day !== addDays(current, -1)) throw new DayError('Só dá para editar hoje e ontem.')
-  }
+  const dayOf = (which: Which) => dayFor(which, now())
+  const writable = (day: string) => assertWritable(day, now())
 
   const nextPosition = (items: Item[]) => items.reduce((max, i) => Math.max(max, i.position + 1), 0)
 

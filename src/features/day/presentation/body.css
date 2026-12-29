@@ -1,0 +1,22 @@
+/* Cartões de água e sono no Hoje. */
+.water-total { font-weight: 500; font-variant-numeric: tabular-nums; }
+.bottles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.bottle { display: grid; place-items: center; min-width: 44px; padding: 2px 4px; border: 0; background: none; transition: transform 0.3s var(--spring); }
+.bottle:active:not(:disabled) { transform: scale(0.94); }
+.bottle:disabled { cursor: default; }
+.bottle svg { width: auto; height: 76px; }
+.bottle-water { fill: var(--water); transform-box: fill-box; transform-origin: bottom; transition: transform 0.6s var(--spring); }
+.bottle-glass { fill: none; stroke: var(--water); stroke-width: 2.5; }
+.bottle-cap { fill: var(--pri); }
+.water-over { text-align: center; }
+.water-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.water-adjust { margin-left: auto; }
+.sleep .card-head { flex-wrap: wrap; }
+.sleep-targets { font-size: 0.85rem; }
+.night { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-field); background: var(--card); font-variant-numeric: tabular-nums; transition: transform 0.3s var(--spring); }
+.night:active { transform: scale(0.98); }
+.night svg { flex: none; color: var(--pri); }
+.night-line { flex: 1; min-width: 16px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--water), var(--pas)); }
+.night strong { margin-left: 4px; font-weight: 500; }
+.sleep-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quick-water { margin-bottom: 16px; }

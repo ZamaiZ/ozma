@@ -9,7 +9,12 @@ import { DayRing } from './DayRing'
 import { FirstAccess } from './FirstAccess'
 import type { Group } from './groups'
 import { LogUseSheet, type UseDraft } from './LogUseSheet'
+import { QuickWater } from './QuickWater'
+import { SleepCard } from './SleepCard'
+import { useSleep } from './useSleep'
 import { useToday } from './useToday'
+import { useWater } from './useWater'
+import { WaterCard } from './WaterCard'
 import './day.css'
 
 const Composer = lazy(() => import('./routine/Composer'))
@@ -63,12 +68,14 @@ export function TodayBoard() {
   /** O "+" foi tocado: a folha abre assim que o dia de hoje estiver na tela. */
   const [quick, setQuick] = useState(false)
   const view = state.status === 'ready' ? state.view : null
+  const water = useWater(view?.day ?? null, which, () => void reload())
+  const sleep = useSleep(view?.day ?? null, which, () => void reload())
   const { done, total } = view ? progress(view) : { done: 0, total: 0 }
   const onToggle: Toggle = (row) => view && toggle(view.day, row)
 
   // com um item só, ele já vem escolhido; com mais, escolher evita registrar no errado
-  const openSheet = (itemId: string | null) =>
-    view && setSheet({ day: view.day, yesterday: which === 'yesterday', itemId: itemId ?? (view.reduce.length === 1 ? view.reduce[0].id : null), trigger: null, note: '' })
+  const openSheet = (itemId: string | null, quick = false) =>
+    view && setSheet({ day: view.day, yesterday: which === 'yesterday', quick, itemId: itemId ?? (view.reduce.length === 1 ? view.reduce[0].id : null), trigger: null, note: '' })
 
   const location = useLocation()
   const navigate = useNavigate()
@@ -85,7 +92,7 @@ export function TodayBoard() {
   useEffect(() => {
     if (!quick || which !== 'today' || !view) return
     setQuick(false)
-    openSheet(null)
+    openSheet(null, true)
   }, [quick, which, view])
 
   async function register(draft: UseDraft) {
@@ -156,6 +163,8 @@ export function TodayBoard() {
           </ul>
         </Reveal>
       )}
+      {cards && <WaterCard water={water} which={which} />}
+      {cards && <SleepCard sleep={sleep} which={which} />}
       {cards && cards.suggested.length > 0 && (
         <Reveal as="section" className="card">
           <div className="card-head">
@@ -195,6 +204,7 @@ export function TodayBoard() {
         onChange={setSheet}
         onSubmit={(draft) => void register(draft)}
         onClose={() => setSheet(null)}
+        quickTop={first ? null : <QuickWater water={water} onDone={() => setSheet(null)} />}
         onCreate={() => {
           setSheet(null)
           openComposer('reduce')
