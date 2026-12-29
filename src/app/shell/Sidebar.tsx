@@ -1,47 +1,41 @@
-import { FaAngleLeft, FaAngleRight, FaArrowRightFromBracket, FaCircleHalfStroke } from 'react-icons/fa6'
-import { NavLink } from 'react-router-dom'
-import { ThemePicker } from '../../shared/theme/ThemePicker'
-import { getTheme } from '../../shared/theme/theme'
-import { anchorOf, transitionTheme } from '../../shared/theme/transitionTheme'
+import { FaAngleLeft } from 'react-icons/fa6'
+import { Link, NavLink } from 'react-router-dom'
 import { RingsMark } from '../../shared/ui/RingsMark'
-import { availableAt, DELIVERY, MENU, TABS } from './nav'
+import { AccountMenu } from './AccountMenu'
+import { DELIVERY, sidebarGroups } from './nav'
+import './sidebar.css'
 
-type Props = { collapsed: boolean; onToggle: () => void; onSignOut: () => void }
+type Props = { collapsed: boolean; onToggle: () => void; email: string; onSignOut: () => void }
 
-/** Navegação do computador, com os mesmos itens do celular. */
-export function Sidebar({ collapsed, onToggle, onSignOut }: Props) {
+/** Navegação do computador: telas em grupos, perfil no rodapé e a costura na divisa. */
+export function Sidebar({ collapsed, onToggle, email, onSignOut }: Props) {
+  const action = collapsed ? 'Expandir' : 'Recolher'
   return (
-    <aside className="sidebar">
-      <div className="brand">
-        <RingsMark size={28} />
-        <span className="side-label">Ozma</span>
-      </div>
-      <nav aria-label="Navegação">
-        {[...availableAt(TABS, DELIVERY), ...availableAt(MENU, DELIVERY)].map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === '/'} className="side-item" title={collapsed ? label : undefined}>
-            <Icon aria-hidden="true" />
-            <span className="side-label">{label}</span>
-          </NavLink>
+    <aside className={collapsed ? 'sb is-rail' : 'sb'}>
+      <Link to="/" className="sb-brand" aria-label="Ozma: hoje">
+        <RingsMark size={24} />
+        <span className="sb-lbl">Ozma</span>
+      </Link>
+      <nav className="sb-nav" aria-label="Navegação">
+        {sidebarGroups(DELIVERY).map((group) => (
+          <div className="sb-group" key={group.label}>
+            <h2>{group.label}</h2>
+            {group.items.map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} end={to === '/'} className="sb-link" aria-label={label} data-tip={collapsed ? label : undefined}>
+                <Icon aria-hidden="true" />
+                <span className="sb-lbl">{label}</span>
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
-      <div className="side-foot">
-        {collapsed ? (
-          <button type="button" className="side-item" title="Alternar tema (Ctrl+Alt+T)" onClick={(e) => transitionTheme(getTheme() === 'dark' ? 'light' : 'dark', anchorOf(e.currentTarget))}>
-            <FaCircleHalfStroke aria-hidden="true" />
-            <span className="side-label">Tema</span>
-          </button>
-        ) : (
-          <ThemePicker />
-        )}
-        <button type="button" className="side-item" title={collapsed ? 'Sair' : undefined} onClick={onSignOut}>
-          <FaArrowRightFromBracket aria-hidden="true" />
-          <span className="side-label">Sair</span>
-        </button>
-        <button type="button" className="side-item" aria-expanded={!collapsed} title={`${collapsed ? 'Expandir' : 'Recolher'} (Ctrl+B)`} onClick={onToggle}>
-          {collapsed ? <FaAngleRight aria-hidden="true" /> : <FaAngleLeft aria-hidden="true" />}
-          <span className="side-label">Recolher</span>
-        </button>
+      <div className="sb-foot">
+        <AccountMenu email={email} collapsed={collapsed} onSignOut={onSignOut} />
       </div>
+      <button type="button" className="sb-toggle" aria-label={`${action} menu`} aria-expanded={!collapsed} title={`${action} (Ctrl+B)`} onClick={onToggle}>
+        <FaAngleLeft aria-hidden="true" />
+      </button>
+      <span className="sb-seam" aria-hidden="true" />
     </aside>
   )
 }

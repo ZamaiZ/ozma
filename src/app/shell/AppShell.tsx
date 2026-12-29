@@ -82,7 +82,7 @@ export function AppShell() {
       <a className="skip-link" href="#conteudo">
         Ir para o conteúdo
       </a>
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} onSignOut={signOut} />
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} email={email} onSignOut={signOut} />
       <header className="topbar">
         <div className="brand">
           <RingsMark size={28} />

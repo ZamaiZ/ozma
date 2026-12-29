@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement as h, useEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { Motion } from '../../src/shared/motion/Motion'
 import { Confirm } from '../../src/shared/overlay/Confirm'
 import { Overlay } from '../../src/shared/overlay/Overlay'
@@ -54,4 +54,19 @@ it('em confirmação perigosa o foco começa em Cancelar; nas outras, no botão 
   start()
   await render(tela(false))
   expect(document.activeElement?.textContent).toBe('Apagar e sair')
+})
+
+it('aviso com ação mostra o botão e chama run', async () => {
+  const run = vi.fn()
+  function AvisaComAcao() {
+    const toast = useToast()
+    useEffect(() => toast('Removido.', undefined, { label: 'Desfazer', run }), [toast])
+    return null
+  }
+  start()
+  await render(h(Motion, { load: semRede, children: h(ToastProvider, null, h(AvisaComAcao)) }))
+  const button = document.querySelector<HTMLButtonElement>('.toast button')!
+  expect(button.textContent).toBe('Desfazer')
+  await act(async () => button.click())
+  expect(run).toHaveBeenCalledTimes(1)
 })

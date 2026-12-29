@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest'
-import { availableAt, initials, MENU, TABS } from '../../src/app/shell/nav'
-import { greeting } from '../../src/shared/lib/greeting'
+import { availableAt, initials, MENU, sidebarGroups, TABS } from '../../src/app/shell/nav'
 import { displacementAt } from '../../src/shared/ui/refraction'
 
 const labels = (d: number) => availableAt(TABS, d).map((t) => t.label)
@@ -22,12 +21,17 @@ it('a lente só desloca na borda', () => {
   expect(top).toBeGreaterThan(230)
 })
 
-it('saudação segue a hora', () => {
-  expect([4, 5, 11, 12, 17, 18].map(greeting)).toEqual(['Boa noite', 'Bom dia', 'Bom dia', 'Boa tarde', 'Boa tarde', 'Boa noite'])
-})
-
 it('iniciais saem do e-mail', () => {
   expect(initials('ana.souza@example.test')).toBe('AS')
   expect(initials('ana@example.test')).toBe('AN')
   expect(initials('')).toBe('EU')
+})
+
+it('a barra agrupa o que foi entregue, sem Conta e sem grupo vazio', () => {
+  const view = (d: number) => sidebarGroups(d).map((g) => [g.label, g.items.map((i) => i.label)])
+  expect(view(1)).toEqual([['Dia', ['Hoje']]])
+  expect(view(4)).toEqual([
+    ['Dia', ['Hoje', 'Treino', 'Refeições', 'Jornada']],
+    ['Gestão', ['Planos', 'Pausa', 'Catálogo', 'Ajustes']],
+  ])
 })

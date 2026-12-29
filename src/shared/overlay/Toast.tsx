@@ -5,19 +5,23 @@ import { FaCircleCheck, FaCircleExclamation } from 'react-icons/fa6'
 import { useEntrance } from '../motion/Motion'
 import './overlay.css'
 
-const Ctx = createContext<(message: string, tone?: 'error') => void>(() => {})
+type Action = { label: string; run: () => void }
+type Show = (message: string, tone?: 'error', action?: Action) => void
+
+const Ctx = createContext<Show>(() => {})
 
 export const useToast = () => useContext(Ctx)
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<{ id: number; message: string; tone?: 'error' } | null>(null)
-  const show = useCallback((message: string, tone?: 'error') => setToast({ id: Date.now(), message, tone }), [])
+  const [toast, setToast] = useState<{ id: number; message: string; tone?: 'error'; action?: Action } | null>(null)
+  const show = useCallback<Show>((message, tone, action) => setToast({ id: Date.now(), message, tone, action }), [])
 
   const enter = useEntrance({ opacity: 0, y: 18, scale: 0.96 })
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 4000)
+    // com botão fica mais tempo: dá para ler e ainda tocar
+    const t = setTimeout(() => setToast(null), toast.action ? 6000 : 4000)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -30,6 +34,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {toast && (
               <m.div key={toast.id} className="toast" initial={enter} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
                 {toast.tone ? <FaCircleExclamation aria-hidden="true" /> : <FaCircleCheck aria-hidden="true" />} {toast.message}
+                {toast.action && (
+                  <button
+                    type="button"
+                    className="toast-action"
+                    onClick={() => {
+                      setToast(null)
+                      toast.action!.run()
+                    }}
+                  >
+                    {toast.action.label}
+                  </button>
+                )}
               </m.div>
             )}
           </AnimatePresence>

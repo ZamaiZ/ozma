@@ -1,0 +1,43 @@
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.day-head .page-head { min-width: 0; justify-items: start; }
+.day-head .link-btn { padding-inline: 0; }
+
+.day-ring { position: relative; display: grid; place-items: center; width: 76px; height: 76px; flex: none; font-size: 1.1rem; font-weight: 500; }
+.day-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 7; }
+.day-ring circle { stroke: var(--pas); }
+.day-ring .fill { stroke: var(--pri); stroke-linecap: round; transition: stroke-dashoffset 0.6s var(--ease); }
+
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+
+.habits { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.habit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-field); background: var(--card); text-align: left; transition: background-color 0.25s ease, transform 0.3s var(--spring); }
+.habit:active { transform: scale(0.98); }
+.habit[aria-pressed='true'] { background: var(--pas); }
+.habit-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tick { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border: 2px solid var(--pri); border-radius: 50%; color: transparent; font-size: 0.8rem; transition: background-color 0.2s ease, transform 0.35s var(--spring); }
+.habit[aria-pressed='true'] .tick { background: var(--pri); color: var(--on); transform: scale(1.08); }
+
+.block { display: grid; gap: 8px; }
+.block h3 { font-size: 0.8rem; font-weight: 500; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); overflow-wrap: anywhere; text-align: left; transition: background-color 0.25s ease, transform 0.3s var(--spring); }
+.pill > * { min-width: 0; }
+.pill:active:not(:disabled) { transform: scale(0.95); }
+.pill[aria-pressed='true'] { border-color: var(--pri); background: var(--pas); }
+.pill svg { flex: none; color: var(--pri); }
+.edit-row { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+.edit-row .habit-title { display: grid; }
+.item-form { padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-field); background: var(--card); }
+.check-field { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check-field input { width: 22px; height: 22px; accent-color: var(--pri); }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.first { justify-items: center; padding: 32px 20px; text-align: center; }
+.first .pills { justify-content: center; }
+.first .item-form { justify-self: stretch; text-align: left; }
+
+.log { display: grid; gap: 16px; }
+
+.count { display: grid; place-items: center; min-width: 24px; height: 24px; flex: none; padding: 0 6px; border-radius: 99px; background: var(--pas); font-size: 0.8rem; font-weight: 500; }
+.card-head .link-btn, .first .link-btn, .day-edit { gap: 6px; }
+.day-edit { justify-self: center; }

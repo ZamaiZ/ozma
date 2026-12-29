@@ -3,7 +3,7 @@ import { FaArrowRightFromBracket, FaKey } from 'react-icons/fa6'
 import { Reveal } from '../../../shared/motion/Reveal'
 import { Overlay } from '../../../shared/overlay/Overlay'
 import { useToast } from '../../../shared/overlay/Toast'
-import { ThemePicker } from '../../../shared/theme/ThemePicker'
+import { ThemeSwitch } from '../../../shared/theme/ThemeSwitch'
 import { useAuth } from './context'
 import { DataSection } from './DataSection'
 import { PasskeySection } from './PasskeySection'
@@ -42,7 +42,10 @@ export default function AccountPage() {
       </Reveal>
       <Reveal as="section" className="card">
         <h2>Aparência</h2>
-        <ThemePicker />
+        <div className="theme-row">
+          <span>Tema</span>
+          <ThemeSwitch />
+        </div>
       </Reveal>
       <Reveal as="section" className="card">
         <h2>Segurança</h2>

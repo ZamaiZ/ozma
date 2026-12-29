@@ -11,9 +11,9 @@ importers:
 
   .:
     dependencies:
-      '@fontsource-variable/outfit':
-        specifier: ^6.0.0
-        version: 6.0.0
+      '@fontsource-variable/source-sans-3':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@supabase/supabase-js':
         specifier: ^2.120.1
         version: 2.121.0
@@ -321,8 +321,8 @@ packages:
     resolution: {integrity: sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA==}
     engines: {node: '>=14'}
 
-  '@fontsource-variable/outfit@6.0.0':
-    resolution: {integrity: sha512-hwzsy4fgMO65Rmb3brRQT2LE3EhrgPX7iK+gHWy/hoqcOCPSWXjHmKgtbR0Of690AaCdJ8p0WN6NxHqRHr1T9A==}
+  '@fontsource-variable/source-sans-3@6.0.1':
+    resolution: {integrity: sha512-5bfe9YT3MvsDi9LvHMcdn3PtMjNrGPrV89g8k0+H39kuEr8n6hRVCd+LI21mY0FiVUKiSyBIOOWQolWzGbA22Q==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2087,7 +2087,7 @@ snapshots:
 
   '@fastify/busboy@2.1.1': {}
 
-  '@fontsource-variable/outfit@6.0.0': {}
+  '@fontsource-variable/source-sans-3@6.0.1': {}
 
   '@img/colour@1.1.0': {}
 

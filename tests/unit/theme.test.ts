@@ -12,3 +12,8 @@ it('escolha salva vale; sistema e valor estranho seguem o aparelho', () => {
 it('armazenamento bloqueado não quebra', () => {
   expect(readChoice({ getItem: () => { throw new Error('blocked') } })).toBeNull()
 })
+
+it('o "sistema" salvo antes conta como sem escolha', () => {
+  expect(readChoice({ getItem: () => 'system' })).toBeNull()
+  expect(readChoice({ getItem: () => 'dark' })).toBe('dark')
+})

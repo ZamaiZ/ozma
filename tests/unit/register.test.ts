@@ -11,7 +11,7 @@ it('com o app já tendo dono, quem foi liberado ainda vê o formulário: quem ba
   const gateway = { signupOpen: async () => false } as never
   const host = document.createElement('div')
   const root = createRoot(host)
-  await act(async () => root.render(h(MemoryRouter, null, h(AuthProvider, { gateway, profiles: {} as never, children: h(RegisterPage) }))))
+  await act(async () => root.render(h(MemoryRouter, null, h(AuthProvider, { gateway, profiles: {} as never, exportParts: async () => ({}), children: h(RegisterPage) }))))
   expect(host.querySelector('input[type="email"]')).not.toBeNull()
   expect(host.textContent).toContain('Só e-mails liberados conseguem criar a conta.')
   act(() => root.unmount())

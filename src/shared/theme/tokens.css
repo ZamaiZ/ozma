@@ -20,7 +20,7 @@
   --spring: cubic-bezier(0.3, 1.8, 0.5, 1);
   --radius-card: 28px;
   --radius-field: 16px;
-  --font: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Source Sans 3 Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
 }
 :root[data-theme='dark'] {

@@ -1,0 +1,84 @@
+/* ---------- perfil ---------- */
+.sb-account { position: relative; }
+.sb-who { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 7px; border: 0; border-radius: 14px; background: none; text-align: left; transition: background-color 0.18s ease; }
+.sb-who:hover, .sb-who[aria-expanded='true'] { background: var(--card); }
+.sb-account .avatar { width: 32px; height: 32px; font-size: 0.72rem; font-weight: 600; }
+.sb-account .avatar:active { transform: none; }
+.sb-id { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
+.sb-id b, .sb-id small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sb-id b { font-size: 0.85rem; font-weight: 500; }
+.sb-id small { color: var(--mu); font-size: 0.72rem; }
+.sb-chev { flex: none; width: 11px; height: 11px; color: var(--mu); transition: transform 0.25s var(--ease); }
+.sb-who[aria-expanded='true'] .sb-chev { transform: rotate(180deg); }
+.sb.is-rail .sb-who { justify-content: center; padding: 0; }
+.sb.is-rail .sb-who .sb-id, .sb.is-rail .sb-chev { display: none; }
+
+/* ---------- popover ---------- */
+.sb-pop { position: absolute; z-index: 30; left: 0; bottom: calc(100% + 8px); width: 260px; padding: 6px; border: 1px solid var(--edge); border-radius: 18px; background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--line), var(--shadow); transform-origin: bottom left; animation: sb-pop-in 0.26s var(--ease); }
+.sb.is-rail .sb-pop { left: calc(100% + 16px); bottom: 0; }
+@keyframes sb-pop-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+.sb-pop-head { display: flex; align-items: center; gap: 11px; margin-bottom: 5px; padding: 9px 9px 11px; border-bottom: 1px solid var(--line); }
+.sb-pop-head .avatar { width: 40px; height: 40px; font-size: 0.85rem; }
+.sb-pop-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 11px; background: none; font-size: 0.87rem; text-align: left; text-decoration: none; }
+.sb-pop-row > svg { flex: none; width: 13px; height: 13px; color: var(--mu); }
+.sb-pop-row > span { flex: 1; }
+a.sb-pop-row:hover, button.sb-pop-row:hover { background: var(--card); }
+.sb-pop-row.is-danger, .sb-pop-row.is-danger > svg { color: var(--danger); }
+.sb-pop-row kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--mu); font: 500 0.66rem var(--font); }
+.sb-sep { height: 1px; margin: 5px 8px; background: var(--line); }
+
+/* ---------- barra ---------- */
+.sb { display: none; }
+
+@media (min-width: 900px) {
+  .sb { position: sticky; top: 0; z-index: 20; display: flex; flex-direction: column; gap: 22px; min-width: 0; height: 100dvh; padding: 20px 12px 12px; border-right: 1px solid var(--line); }
+}
+
+.sb-brand { display: flex; align-items: center; gap: 10px; flex: none; height: 32px; padding: 0 8px; font-size: 1.05rem; font-weight: 300; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; text-decoration: none; }
+.sb-brand svg { flex: none; }
+.sb-lbl { max-width: 180px; overflow: hidden; white-space: nowrap; transition: opacity 0.18s ease, max-width 0.34s var(--ease); }
+
+/* a rolagem vai de borda a borda, para o traço do item atual não ser cortado */
+.sb-nav { display: grid; align-content: start; gap: 18px; flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px 4px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.sb.is-rail .sb-nav { scrollbar-width: none; }
+.sb-group { display: grid; gap: 2px; }
+.sb-group h2 { position: relative; height: 14px; margin: 0 0 4px; padding: 0 11px; overflow: hidden; color: var(--mu); font-size: 0.64rem; font-weight: 500; line-height: 14px; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; }
+.sb-link { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 11px; border-radius: 11px; color: var(--mu); white-space: nowrap; text-decoration: none; transition: background-color 0.18s ease, color 0.18s ease; }
+.sb-link > svg { flex: none; width: 15px; height: 15px; }
+.sb-link:hover { background: var(--card); color: var(--ink); }
+.sb-link[aria-current='page'] { position: relative; color: var(--ink); font-weight: 500; }
+.sb-link[aria-current='page'] > svg { color: var(--pri); }
+.sb-link[aria-current='page']::before { content: ''; position: absolute; top: 10px; bottom: 10px; left: -12px; width: 2px; border-radius: 0 2px 2px 0; background: var(--pri); }
+.sb-foot { flex: none; padding-top: 8px; border-top: 1px solid var(--line); }
+
+/* ---------- recolhida ---------- */
+.sb.is-rail .sb-lbl { max-width: 0; opacity: 0; }
+.sb.is-rail .sb-brand, .sb.is-rail .sb-link { justify-content: center; gap: 0; padding: 0; }
+.sb.is-rail .sb-group h2 { color: transparent; }
+.sb.is-rail .sb-group h2::after { content: ''; position: absolute; top: 7px; left: 16px; right: 16px; height: 1px; background: var(--line); }
+/* dica: `fixed` sem top/left fica centrada no item pelo flex e escapa da rolagem */
+.sb.is-rail [data-tip]::after { position: fixed; z-index: 40; transform: translateX(calc(50% + 34px)); padding: 5px 10px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 0.75rem; font-weight: 400; white-space: nowrap; pointer-events: none; }
+.sb.is-rail [data-tip]:focus-visible::after { content: attr(data-tip); }
+/* no toque o :hover fica preso depois do toque: só com ponteiro que passa por cima */
+@media (hover: hover) {
+  .sb.is-rail [data-tip]:hover::after { content: attr(data-tip); }
+}
+.sb.is-rail .sb-who[aria-expanded='true']::after { content: none; }
+
+/* ---------- costura (recolher e expandir) ---------- */
+.sb-toggle { position: absolute; z-index: 5; top: calc(50% - 19px); right: -19.5px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--pri); }
+.sb-toggle::before { content: ''; position: absolute; inset: 8px; border: 1px solid var(--edge); border-radius: 50%; background: var(--glass); -webkit-backdrop-filter: blur(8px) saturate(180%); backdrop-filter: blur(8px) saturate(180%); box-shadow: 0 0 0 1px var(--line); }
+.sb-toggle::after { content: ''; position: absolute; top: 17px; left: 17px; width: 4px; height: 4px; border-radius: 50%; background: var(--pri); opacity: 0.6; transition: opacity 0.2s ease; }
+.sb-toggle svg { position: relative; width: 11px; height: 11px; opacity: 0; transform: scale(0.4); transition: opacity 0.2s ease, transform 0.4s var(--ease); }
+.sb-toggle:hover::after, .sb-toggle:focus-visible::after { opacity: 0; }
+.sb-toggle:hover svg, .sb-toggle:focus-visible svg { opacity: 1; transform: none; }
+.sb.is-rail .sb-toggle:hover svg, .sb.is-rail .sb-toggle:focus-visible svg { transform: rotate(180deg); }
+.sb-seam { position: absolute; z-index: 4; top: 50%; right: -1.5px; width: 2px; height: 120px; transform: translateY(-50%); pointer-events: none; background: radial-gradient(circle, var(--pri) 1px, transparent 1.5px) center top / 2px 7px repeat-y; -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); opacity: 0.45; transition: height 0.45s var(--ease), opacity 0.25s ease; }
+.sb-toggle:hover + .sb-seam, .sb-toggle:focus-visible + .sb-seam { height: 100%; opacity: 0.9; }
+
+/* sem ponteiro de passar por cima (tablet): a seta fica sempre à vista */
+@media (hover: none) {
+  .sb-toggle::after { opacity: 0; }
+  .sb-toggle svg { opacity: 1; transform: none; }
+  .sb.is-rail .sb-toggle svg { transform: rotate(180deg); }
+}

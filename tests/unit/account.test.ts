@@ -1,4 +1,9 @@
+// @vitest-environment jsdom
+import { act, createElement as h } from 'react'
+import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
+import { AuthProvider } from '../../src/features/auth/presentation/context'
+import { DataSection } from '../../src/features/auth/presentation/DataSection'
 import { buildExport } from '../../src/features/auth/domain/export'
 import { ageOn, formatHeight, parseHeight, readProfileForm, validateProfile } from '../../src/features/auth/domain/profile'
 import { coalesce } from '../../src/shared/lib/coalesce'
@@ -67,4 +72,24 @@ it('exportação', () => {
     exportadoEm: '2026-12-28T12:00:00Z',
     perfil: empty,
   })
+})
+
+it('o arquivo exportado tem perfil e habitos', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  let file: Blob | undefined
+  URL.createObjectURL = (blob) => ((file = blob as Blob), 'blob:x')
+  URL.revokeObjectURL = () => {}
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const profiles = { load: async () => empty } as never
+  const root = createRoot(document.body.appendChild(document.createElement('div')))
+  await act(async () => root.render(h(AuthProvider, { gateway: {} as never, profiles, exportParts: async () => ({ habitos: { itens: [1] } }), children: h(DataSection) })))
+  await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Exportar'))!.click())
+  const content = await new Promise<string>((done) => {
+    const reader = new FileReader()
+    reader.onload = () => done(reader.result as string)
+    reader.readAsText(file!)
+  })
+  expect(JSON.parse(content)).toMatchObject({ app: 'ozma', perfil: empty, habitos: { itens: [1] } })
+  act(() => root.unmount())
+  click.mockRestore()
 })

@@ -16,14 +16,14 @@ function download(name: string, content: string) {
 }
 
 export function DataSection() {
-  const { gateway, profiles } = useAuth()
+  const { gateway, profiles, exportParts } = useAuth()
   const toast = useToast()
   const [confirming, setConfirming] = useState(false)
 
   async function exportData() {
     try {
       const now = new Date()
-      download(`ozma-dados-${localDay(now)}.json`, buildExport({ perfil: await profiles.load() }, now.toISOString()))
+      download(`ozma-dados-${localDay(now)}.json`, buildExport({ perfil: await profiles.load(), ...(await exportParts()) }, now.toISOString()))
     } catch {
       toast('Não foi possível exportar. Tente de novo.', 'error')
     }

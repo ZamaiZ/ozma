@@ -1,21 +1,20 @@
 import { useSyncExternalStore } from 'react'
 
-export type ThemeChoice = 'light' | 'dark' | 'system'
 export type Theme = 'light' | 'dark'
 
 const KEY = 'ozma-theme'
 const COLORS: Record<Theme, string> = { light: '#eaf4ee', dark: '#08100e' }
 
-/** A escolha salva vale; `system`, nada ou um valor estranho seguem o aparelho. */
+/** A escolha salva vale; nada ou um valor estranho (como o antigo `system`) seguem o aparelho. */
 export function resolveTheme(saved: string | null, prefersDark: boolean): Theme {
   if (saved === 'light' || saved === 'dark') return saved
   return prefersDark ? 'dark' : 'light'
 }
 
-export function readChoice(storage: Pick<Storage, 'getItem'> | null): ThemeChoice | null {
+export function readChoice(storage: Pick<Storage, 'getItem'> | null): Theme | null {
   try {
     const saved = storage?.getItem(KEY)
-    return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : null
+    return saved === 'light' || saved === 'dark' ? saved : null
   } catch {
     return null // armazenamento bloqueado: segue o sistema
   }
@@ -31,7 +30,7 @@ function storage(): Storage | null {
 
 const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
 const listeners = new Set<() => void>()
-let choice: ThemeChoice = 'system'
+let choice: Theme | null = null // sem escolha: segue o aparelho
 let theme: Theme = 'light'
 
 /** Marca o <html> e a cor da barra do navegador. */
@@ -44,7 +43,7 @@ function apply() {
   listeners.forEach((l) => l())
 }
 
-export function setThemeChoice(next: ThemeChoice) {
+export function setThemeChoice(next: Theme) {
   choice = next
   try {
     storage()?.setItem(KEY, next)
@@ -62,11 +61,10 @@ const subscribe = (l: () => void) => {
 }
 
 export const useTheme = (): Theme => useSyncExternalStore(subscribe, getTheme, () => 'light')
-export const useThemeChoice = (): ThemeChoice => useSyncExternalStore(subscribe, () => choice, () => 'system')
 
 // Aplica no carregamento, antes do primeiro render (a CSP não permite script solto no HTML).
 if (media) {
-  choice = readChoice(storage()) ?? 'system'
+  choice = readChoice(storage())
   apply()
   media.addEventListener('change', apply)
 }

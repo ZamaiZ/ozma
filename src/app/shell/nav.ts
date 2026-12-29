@@ -23,6 +23,18 @@ export const MENU: NavItem[] = [
 
 export const availableAt = (items: NavItem[], delivery: number) => items.filter((item) => item.since <= delivery)
 
+/** Ordem do grupo "Gestão" na barra lateral; o menu do celular segue a ordem de `MENU`. */
+const MANAGE = ['/planos', '/pausa', '/admin/catalogo', '/ajustes']
+
+/** A barra lateral em grupos. "Conta" fica no perfil; grupo sem tela entregue some. */
+export function sidebarGroups(delivery: number): { label: string; items: NavItem[] }[] {
+  const manage = availableAt(MENU, delivery).filter((item) => MANAGE.includes(item.to))
+  return [
+    { label: 'Dia', items: availableAt(TABS, delivery) },
+    { label: 'Gestão', items: manage.sort((a, b) => MANAGE.indexOf(a.to) - MANAGE.indexOf(b.to)) },
+  ].filter((group) => group.items.length > 0)
+}
+
 export function initials(email: string): string {
   const parts = (email.split('@')[0] ?? '').split(/[._\-+\s]+/).filter(Boolean)
   if (parts.length === 0) return 'EU'

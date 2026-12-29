@@ -3,7 +3,7 @@ import { FaArrowRightFromBracket } from 'react-icons/fa6'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Reveal } from '../../shared/motion/Reveal'
 import { Overlay } from '../../shared/overlay/Overlay'
-import { ThemePicker } from '../../shared/theme/ThemePicker'
+import { ThemeSwitch } from '../../shared/theme/ThemeSwitch'
 import { availableAt, DELIVERY, initials, MENU } from './nav'
 
 /** O avatar do topo (celular) e o menu que ele abre. */
@@ -38,7 +38,10 @@ export function AvatarMenu({ email, onSignOut }: { email: string; onSignOut: () 
             </Reveal>
           ))}
           <Reveal>
-            <ThemePicker />
+            <div className="theme-row">
+              <span>Tema</span>
+              <ThemeSwitch />
+            </div>
           </Reveal>
           <Reveal>
             <button type="button" className="btn btn-ghost btn-block" onClick={onSignOut}>

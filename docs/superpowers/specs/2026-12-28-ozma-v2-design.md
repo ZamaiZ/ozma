@@ -68,7 +68,7 @@ Para depois: editar o cardápio (alimentos e opções próprios), importar a tab
 
 ## 7. Stack
 
-Vite, React 19, TypeScript, React Router, Motion, Zod, `react-icons/fa6`, `@supabase/supabase-js`, `tus-js-client` (envio retomável de mídia), Vitest e pnpm, nas versões do wishlist. CSS puro com tokens, sem Tailwind e sem biblioteca de componentes. Fonte Outfit hospedada no app (`@fontsource-variable/outfit`). Supabase (Postgres, Auth, Realtime, Storage, Edge Functions, `pg_cron`) e funções da Vercel em `api/`.
+Vite, React 19, TypeScript, React Router, Motion, Zod, `react-icons/fa6`, `@supabase/supabase-js`, `tus-js-client` (envio retomável de mídia), Vitest e pnpm, nas versões do wishlist. CSS puro com tokens, sem Tailwind e sem biblioteca de componentes. Fonte Source Sans 3 hospedada no app (`@fontsource-variable/source-sans-3`). Supabase (Postgres, Auth, Realtime, Storage, Edge Functions, `pg_cron`) e funções da Vercel em `api/`.
 
 ## 8. Arquitetura
 
@@ -117,11 +117,11 @@ Névoa verde ao fundo, vidro nos pontos certos, cantos amplos e **anéis concên
 | vidro flutuante | `rgba(255,255,255,.52)` | `rgba(24,52,42,.62)` |
 | manchas da névoa | `#a9e6c8`, `#bfe3ee`, `#dcefba` | as mesmas, a 20% |
 
-- **Fonte:** Outfit. Título de tela 31 px, peso 300; corpo 14 a 15 px.
+- **Fonte:** Source Sans 3. Título de tela 31 px, peso 600, com `letter-spacing: -.02em`; corpo 16 px.
 - **Raios:** cartão 28 px, campo 16 px, menu em pílula.
 - **Ícones:** Font Awesome 6.
 - **Ilustrações de comida:** as do cardápio, recoloridas para a paleta, em WebP, carregadas só nas telas que as usam.
-- **Temas:** claro, escuro e do sistema.
+- **Temas:** claro e escuro. Sem escolha salva, segue o aparelho.
 
 **Vidro em quatro níveis, sem vidro dentro de vidro:**
 
@@ -137,7 +137,7 @@ Névoa verde ao fundo, vidro nos pontos certos, cantos amplos e **anéis concên
 - **Celular:** menu flutuante com Hoje, Treino, **+**, Refeições e Jornada.
 - **+:** registro rápido de água, refeição, peso, uso ou bloco de foco.
 - **Avatar no topo** (abre o menu): Planos, Pausa, Catálogo (admin), Ajustes e Conta.
-- **Desktop:** barra lateral recolhível (`Ctrl+B`) com os mesmos itens; `Ctrl+Alt+T` alterna o tema.
+- **Desktop:** barra lateral recolhível (`Ctrl+B`, costura na divisa) com as telas em grupos; Conta, tema e sair no perfil, no rodapé. `Ctrl+Alt+T` alterna o tema.
 - Aba cuja entrega ainda não saiu não aparece. Até a entrega 4, a aba Jornada mostra só o Corpo.
 
 Rotas: `/login`, `/registro`, `/nova-senha`, `/`, `/refeicoes`, `/treino`, `/treino/:sessao`, `/planos`, `/planos/:id`, `/jornada`, `/corpo`, `/pausa`, `/ajustes`, `/admin/catalogo`.

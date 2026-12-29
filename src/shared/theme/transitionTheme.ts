@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom'
-import { setThemeChoice, type ThemeChoice } from './theme'
+import { setThemeChoice, type Theme } from './theme'
 
 export type Anchor = { x: number; y: number }
 
@@ -14,7 +14,7 @@ export const anchorOf = (el: Pick<HTMLElement, 'getBoundingClientRect'>): Anchor
  * Troca o tema com uma revelação circular a partir de `anchor` (View Transitions API).
  * Sem suporte: fade curto de cores. Com movimento reduzido: troca direta.
  */
-export function transitionTheme(next: ThemeChoice, anchor?: Anchor) {
+export function transitionTheme(next: Theme, anchor?: Anchor) {
   const root = document.documentElement
   const doc = document as ViewTransitionDocument
   const apply = () => setThemeChoice(next)
