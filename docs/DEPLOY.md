@@ -109,6 +109,22 @@ O app antigo mostra erro no Hoje depois que a migration é aplicada. Faça os do
 
 Depois da `0004`, voltar para a versão anterior na Vercel não funciona: o app antigo procura o que foi apagado. Se algo der errado, a correção é publicar uma versão nova.
 
+## Publicar o catálogo
+
+Esta publicação leva duas migrations: `0006_catalogo.sql` (tabelas, regras de acesso e o bucket privado das mídias) e `0007_biblioteca.sql` (os exercícios prontos).
+
+1. No terminal, dentro do repositório já ligado ao projeto:
+
+   ```powershell
+   pnpm exec supabase db push
+   ```
+
+2. Só depois envie o código (ou faça o deploy na Vercel).
+3. No computador, com a sua conta: abrir **Catálogo**, conferir a lista e anexar uma imagem a um exercício.
+4. No celular: abrir **Treino**, tocar num grupo e num músculo.
+
+O plano gratuito do Supabase tem pouco espaço de arquivos; prefira imagens e vídeos curtos.
+
 ## Manutenção
 
 - O cron diário `/api/keepalive` evita que o Supabase gratuito pause o projeto. Confira em **Vercel → Cron Jobs**.

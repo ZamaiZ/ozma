@@ -12,6 +12,8 @@ export interface AuthGateway {
   onSessionChange(listener: (event: 'in' | 'out' | 'recovery') => void): () => void
   /** Lança quando a rede falha. */
   isMember(): Promise<boolean>
+  /** A conta que administra o catálogo. Lança quando a rede falha. */
+  isAdmin(): Promise<boolean>
   signupOpen(): Promise<boolean>
   signIn(email: string, password: string): Promise<void>
   signUp(email: string, password: string): Promise<'signed-in' | 'confirm-email'>

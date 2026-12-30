@@ -1,9 +1,10 @@
 import { FaAngleLeft } from 'react-icons/fa6'
 import { Link, NavLink } from 'react-router-dom'
+import { useAdmin } from '../../features/auth/presentation/useAdmin'
 import { BrandMark } from '../../shared/ui/BrandMark'
 import { Wordmark } from '../../shared/ui/Wordmark'
 import { AccountMenu } from './AccountMenu'
-import { sidebarGroups } from './nav'
+import { readyRoutes, sidebarGroups } from './nav'
 import './sidebar.css'
 
 type Props = { collapsed: boolean; onToggle: () => void; email: string; onSignOut: () => void }
@@ -11,6 +12,7 @@ type Props = { collapsed: boolean; onToggle: () => void; email: string; onSignOu
 /** Navegação do computador: telas em grupos, perfil no rodapé e a costura na divisa. */
 export function Sidebar({ collapsed, onToggle, email, onSignOut }: Props) {
   const action = collapsed ? 'Expandir' : 'Recolher'
+  const admin = useAdmin() === true
   return (
     <aside className={collapsed ? 'sb is-rail' : 'sb'}>
       <Link to="/" className="sb-brand" aria-label="Ozma: hoje">
@@ -20,7 +22,7 @@ export function Sidebar({ collapsed, onToggle, email, onSignOut }: Props) {
         </span>
       </Link>
       <nav className="sb-nav" aria-label="Navegação">
-        {sidebarGroups().map((group) => (
+        {sidebarGroups(readyRoutes(admin)).map((group) => (
           <div className="sb-group" key={group.label}>
             <h2>{group.label}</h2>
             {group.items.map(({ to, label, icon: Icon }) => (

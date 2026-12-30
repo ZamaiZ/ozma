@@ -122,6 +122,16 @@ it('apagar os dados confirma antes e sai', async () => {
   expect(gateway.signOut).toHaveBeenCalled()
 })
 
+it('Créditos conta de onde vem a figura, com as licenças', async () => {
+  await open()
+  await click('Créditos')
+  const panel = dialog('Créditos')!
+  expect(panel.textContent).toContain(
+    'Figura do corpo feita a partir de BodyParts3D, © DBCLS, CC BY-SA 2.1 JP, e de Z-Anatomy, CC BY-SA 4.0. As imagens geradas são compartilhadas sob CC BY-SA 4.0.',
+  )
+  expect([...panel.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toContain('https://creativecommons.org/licenses/by-sa/2.1/jp/')
+})
+
 it('sair', async () => {
   const { gateway } = await open()
   await click('Sair')

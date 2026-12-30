@@ -1,0 +1,35 @@
+/* Treino · Músculos. No celular: figura, grupos e lista; no computador, figura ao lado da lista. */
+.muscles { display: grid; gap: 14px; }
+.muscle-figure { display: grid; gap: 10px; min-width: 0; }
+.muscle-stage { position: relative; height: min(62dvh, 540px); scroll-margin-top: 8px; }
+.muscle-view { position: absolute; top: 4px; left: 0; padding: 4px 12px; border: 1px solid var(--edge); border-radius: 99px; background: var(--glass); font-size: 0.8rem; color: var(--mu); pointer-events: none; }
+.muscle-tools { display: flex; justify-content: center; gap: 8px; }
+.muscle-tools .btn[aria-pressed='true'] { border-color: var(--pri); background: var(--pas); }
+.muscle-side { display: grid; align-content: start; gap: 14px; min-width: 0; }
+
+.muscle-list, .muscle-suggestions { display: grid; margin: 0; padding: 0; list-style: none; }
+.muscle-list li + li, .muscle-suggestions li + li { border-top: 1px solid var(--line); }
+.muscle-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 4px 2px; border: 0; background: none; text-align: left; }
+.muscle-list .muted { flex: none; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+.muscle-sheet { display: grid; gap: 12px; }
+.muscle-week { display: flex; align-items: center; gap: 14px; }
+.muscle-week svg { flex: none; fill: none; stroke: var(--line); stroke-width: 7; }
+.muscle-week strong { display: block; font-size: 1.9rem; font-weight: 600; line-height: 1; }
+.muscle-suggestions li { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.muscle-suggestions li > span:last-child { display: grid; min-width: 0; }
+.muscle-suggestions b { font-weight: 600; overflow-wrap: anywhere; }
+.muscle-thumb { flex: none; width: 34px; height: 80px; }
+.muscle-error { display: grid; justify-items: start; gap: 10px; }
+
+@media (max-width: 719px) {
+  /* a folha não passa da metade: o músculo continua à vista acima dela */
+  .ov-drawer .ov-panel:has(.muscle-sheet) { max-height: 56dvh; }
+}
+@media (min-width: 720px) {
+  .muscles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .muscles > .page-head { grid-column: 1 / -1; }
+  .muscle-figure { position: sticky; top: 16px; }
+  .muscle-stage { height: min(74dvh, 720px); }
+  .ov-drawer .ov-panel:has(.muscle-sheet) { width: min(400px, 100%); }
+}

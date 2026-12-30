@@ -12,6 +12,8 @@ const NewPasswordPage = lazy(() => import('../features/auth/presentation/NewPass
 const RoutinePage = lazy(() => import('../features/day/presentation/routine/RoutinePage'))
 const MealsPage = lazy(() => import('../features/nutrition/presentation/MealsPage'))
 const KitchenPage = lazy(() => import('../features/nutrition/presentation/KitchenPage'))
+const MusclesRoute = lazy(() => import('./pages/MusclesRoute'))
+const CatalogRoute = lazy(() => import('./pages/CatalogRoute'))
 
 const loading = (
   <p className="loading" role="status">
@@ -38,6 +40,9 @@ export default function App() {
             <Route path="/rotina" element={<RoutinePage />} />
             <Route path="/refeicoes" element={<MealsPage />} />
             <Route path="/refeicoes/cozinha" element={<KitchenPage />} />
+            <Route path="/treino" element={<Navigate to="/treino/musculos" replace />} />
+            <Route path="/treino/musculos" element={<MusclesRoute />} />
+            <Route path="/admin/catalogo" element={<CatalogRoute />} />
             <Route path="/conta" element={<AccountPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

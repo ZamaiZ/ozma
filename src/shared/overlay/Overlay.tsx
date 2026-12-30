@@ -16,6 +16,8 @@ export type OverlayProps = {
   subtitle?: ReactNode
   /** `full` ocupa a tela; `drawer` é a gaveta à direita; `confirm` é um painel pequeno. No celular todos sobem de baixo. */
   variant?: 'full' | 'drawer' | 'confirm'
+  /** `clear` não escurece a página: o que está atrás continua sendo lido. O toque fora ainda fecha. */
+  backdrop?: 'dim' | 'clear'
   tools?: ReactNode
   /** Ocupa o lugar do título no cabeçalho; o `title` continua valendo para leitor de tela. */
   head?: ReactNode
@@ -31,7 +33,7 @@ export function Overlay({ open, ...rest }: OverlayProps) {
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
-function Panel({ onClose, title, subtitle, variant = 'full', tools, head, footer, canClose, children }: Omit<OverlayProps, 'open'>) {
+function Panel({ onClose, title, subtitle, variant = 'full', backdrop = 'dim', tools, head, footer, canClose, children }: Omit<OverlayProps, 'open'>) {
   const ref = useRef<HTMLDivElement>(null)
   const controls = useDragControls()
   const reduced = useReducedMotion() ?? false
@@ -64,7 +66,7 @@ function Panel({ onClose, title, subtitle, variant = 'full', tools, head, footer
 
   return (
     <div className={`ov ov-${variant}`} style={{ pointerEvents: present ? 'auto' : 'none' }}>
-      <m.div className="ov-backdrop" initial={enterBackdrop} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0.1 : 0.28 }} onClick={close} />
+      <m.div className={backdrop === 'clear' ? 'ov-backdrop is-clear' : 'ov-backdrop'} initial={enterBackdrop} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0.1 : 0.28 }} onClick={close} />
       <m.div
         ref={ref}
         role="dialog"

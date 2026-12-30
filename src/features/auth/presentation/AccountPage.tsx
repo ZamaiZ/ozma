@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FaArrowRightFromBracket, FaCircleHalfStroke, FaFingerprint, FaKey } from 'react-icons/fa6'
+import { FaArrowRightFromBracket, FaCircleHalfStroke, FaCircleInfo, FaFingerprint, FaKey } from 'react-icons/fa6'
 import { Reveal } from '../../../shared/motion/Reveal'
 import { Confirm } from '../../../shared/overlay/Confirm'
 import { Overlay } from '../../../shared/overlay/Overlay'
@@ -7,6 +7,7 @@ import { useToast } from '../../../shared/overlay/Toast'
 import { ThemeSwitch } from '../../../shared/theme/ThemeSwitch'
 import type { ProfileInput } from '../domain/profile'
 import { useAuth } from './context'
+import { Credits } from './Credits'
 import { ExportRow, WipeCard } from './DataSection'
 import { PasskeySection, usePasskeys } from './PasskeySection'
 import { PasswordForm } from './PasswordForm'
@@ -16,7 +17,7 @@ import { SettingsRow } from './SettingsRow'
 import { useProfile } from './useProfile'
 import './account.css'
 
-type Drawer = { name: 'profile'; focus?: keyof ProfileInput } | { name: 'password' } | { name: 'keys' }
+type Drawer = { name: 'profile'; focus?: keyof ProfileInput } | { name: 'password' } | { name: 'keys' } | { name: 'credits' }
 
 export default function AccountPage() {
   const { gateway } = useAuth()
@@ -83,6 +84,7 @@ export default function AccountPage() {
         <ul className="set-list">
           <SettingsRow icon={FaCircleHalfStroke} title="Tema escuro" value={<ThemeSwitch />} />
           <ExportRow />
+          <SettingsRow icon={FaCircleInfo} title="Créditos" onClick={() => setDrawer({ name: 'credits' })} />
         </ul>
       </Reveal>
 
@@ -124,6 +126,10 @@ export default function AccountPage() {
 
       <Overlay open={drawer?.name === 'keys'} onClose={close} title="Chaves de acesso" variant="drawer">
         <PasskeySection keys={passkeys.keys} load={passkeys.load} />
+      </Overlay>
+
+      <Overlay open={drawer?.name === 'credits'} onClose={close} title="Créditos" variant="drawer">
+        <Credits />
       </Overlay>
     </>
   )

@@ -1,21 +1,28 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import { coalesce } from '../lib/coalesce'
 
-type UserChannel = { watch(onChange: () => void): () => void }
+type Channel = { watch(onChange: () => void): () => void }
+type Shared = WeakMap<SupabaseClient, Channel>
 
-const shared = new WeakMap<SupabaseClient, UserChannel>()
+const users: Shared = new WeakMap()
+const catalogs: Shared = new WeakMap()
+
+function once(shared: Shared, client: SupabaseClient, topic: (owner: string) => string): Channel {
+  let channel = shared.get(client)
+  if (!channel) shared.set(client, (channel = create(client, topic)))
+  return channel
+}
 
 /**
  * O canal privado `user:<id>`, um por conta e dividido por todos os repositórios: o cliente reaproveita
  * canais pelo nome, e fechar e abrir de novo a cada troca de tela devolveria o canal que está saindo.
  */
-export function userChannel(client: SupabaseClient): UserChannel {
-  let channel = shared.get(client)
-  if (!channel) shared.set(client, (channel = create(client)))
-  return channel
-}
+export const userChannel = (client: SupabaseClient): Channel => once(users, client, (owner) => `user:${owner}`)
 
-function create(client: SupabaseClient): UserChannel {
+/** O canal privado `catalog`, igual para todas as contas membro. */
+export const catalogChannel = (client: SupabaseClient): Channel => once(catalogs, client, () => 'catalog')
+
+function create(client: SupabaseClient, topic: (owner: string) => string): Channel {
   const listeners = new Set<() => void>()
   const notify = () => listeners.forEach((listener) => listener())
   let channel: { owner: string; ref: RealtimeChannel } | null = null
@@ -31,7 +38,7 @@ function create(client: SupabaseClient): UserChannel {
     await client.realtime.setAuth()
     if (channel?.owner === owner) return
     close()
-    const ref = client.channel(`user:${owner}`, { config: { private: true } }).on('broadcast', { event: '*' }, notify)
+    const ref = client.channel(topic(owner), { config: { private: true } }).on('broadcast', { event: '*' }, notify)
     channel = { owner, ref }
     ref.subscribe((status) => status === 'SUBSCRIBED' && notify())
   }

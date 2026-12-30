@@ -8,7 +8,7 @@ import { WATER_DEFAULTS, type WaterLog, type WaterSettings } from '../../src/fea
 import { userChannel } from '../../src/shared/infra/userChannel'
 
 export function fakeClient() {
-  const calls = { channels: [] as string[], removed: 0 }
+  const calls = { channels: [] as string[], configs: [] as unknown[], removed: 0 }
   let auth: (event: string) => void = () => {}
   let broadcast: () => void = () => {}
   const channel = {
@@ -29,8 +29,9 @@ export function fakeClient() {
       },
     },
     realtime: { setAuth: async () => {} },
-    channel: (name: string) => {
+    channel: (name: string, config: unknown) => {
       calls.channels.push(name)
+      calls.configs.push(config)
       return channel
     },
     removeChannel: async () => void calls.removed++,

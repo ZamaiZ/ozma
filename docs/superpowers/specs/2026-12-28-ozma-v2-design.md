@@ -145,6 +145,8 @@ Rotas: `/login`, `/registro`, `/nova-senha`, `/`, `/rotina`, `/refeicoes`, `/ref
 
 ## 11. Funcionalidades
 
+Em 29/12/2026 o Treino passou à frente do que falta de Dia e Corpo. O [desenho de Treino e mapa muscular](2026-12-29-treino-design.md) detalha as seções 11.2 a 11.4 e 11.7 e, onde divergir, vale ele.
+
 ### 11.1 Conta e acesso
 
 - A primeira conta confirmada vira admin. Depois disso, o banco recusa cadastro de e-mail fora de `allowed_emails` (preenchida pelo SQL Editor).

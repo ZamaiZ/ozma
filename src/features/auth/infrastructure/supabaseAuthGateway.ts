@@ -28,6 +28,11 @@ export function supabaseAuthGateway(client: SupabaseClient): AuthGateway {
       if (error) throw error
       return data === true
     },
+    async isAdmin() {
+      const { data, error } = await client.rpc('is_admin')
+      if (error) throw error
+      return data === true
+    },
     async signupOpen() {
       const { data, error } = await client.rpc('signup_open')
       if (error) throw error

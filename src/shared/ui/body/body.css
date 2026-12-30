@@ -1,0 +1,9 @@
+/* A figura do corpo. A aproximação é um `transform` na caixa que tem o tamanho do palco. */
+.body-figure { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+.body-figure__frame { position: absolute; inset: 0; display: flex; justify-content: center; transform-origin: 0 0; transition: transform 0.55s var(--ease); }
+.body-figure__frame[hidden] { display: none; }
+.body-figure canvas { flex: none; width: auto; height: 100%; }
+.body-figure canvas.is-pickable { cursor: pointer; }
+.body-figure__error { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; color: var(--mu); text-align: center; }
+.body-thumb { display: block; width: 100%; height: 100%; object-fit: contain; }
+.body-figure__wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--mu); pointer-events: none; }
