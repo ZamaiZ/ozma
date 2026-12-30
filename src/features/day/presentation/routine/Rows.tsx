@@ -3,13 +3,12 @@ import { Reorder } from 'motion/react-m'
 import { FaChevronRight, FaGripVertical } from 'react-icons/fa6'
 import { useEntrance } from '../../../../shared/motion/Motion'
 import type { EditItem } from '../../application/dayService'
-import { iconOf } from '../groups'
-import { labelOf } from './labels'
+import { blockOf } from '../blocks'
 
 type Open = (item: EditItem) => void
 
 function Line({ item, onOpen }: { item: EditItem; onOpen: Open }) {
-  const Icon = iconOf(item.kind, item.block)
+  const { Icon } = blockOf(item.block)
   const note = item.change === 'enters' ? 'Entra amanhã' : item.change === 'leaves' ? 'Sai de Hoje amanhã' : null
   return (
     <button type="button" className="line-open" onClick={() => onOpen(item)}>
@@ -17,7 +16,7 @@ function Line({ item, onOpen }: { item: EditItem; onOpen: Open }) {
         <Icon />
       </span>
       <span className="line-text">
-        <span className="line-title">{labelOf(item)}</span>
+        <span className="line-title">{item.title}</span>
         {(item.time || note) && (
           <small>
             {item.time}
@@ -41,7 +40,7 @@ function Movable({ item, onOpen, movable }: { item: EditItem; onOpen: Open; mova
       className="line"
       dragListener={false}
       dragControls={controls}
-      aria-label={movable ? `${labelOf(item)}. Espaço pega, setas movem.` : undefined}
+      aria-label={movable ? `${item.title}. Espaço pega, setas movem.` : undefined}
       tabIndex={movable ? undefined : -1}
       initial={from}
       animate={{ opacity: 1, height: 'auto' }}

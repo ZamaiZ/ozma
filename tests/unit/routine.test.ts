@@ -4,7 +4,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import RoutinePage from '../../src/features/day/presentation/routine/RoutinePage'
 import '../../src/features/day/presentation/routine/Composer'
 import { item, memoryRepo, period } from './dayFakes'
-import { button, click, field, mount, setupDom, text, type, unmount, wait } from './screen'
+import { button, click, mount, setupDom, text, type, unmount, wait } from './screen'
 
 beforeAll(setupDom)
 afterEach(unmount)
@@ -17,10 +17,11 @@ const lines = (name: string) => [...card(name).querySelectorAll('.line-title')].
 const dialog = () => document.querySelector('[role="dialog"]')
 const vacancies = () => card('Essenciais').querySelectorAll('.vacancy').length
 
-it('separa em três cartões, mostra as vagas e só o apelido do que é a reduzir', async () => {
-  const items = [item('a'), item('s', { block: 'night', time: '22:00' }), item('r', { kind: 'reduce', title: 'Nome-Real', nickname: 'Apelido', block: null })]
+it('separa em dois cartões e mostra as vagas', async () => {
+  const items = [item('a'), item('s', { block: 'night', time: '22:00' })]
   await open(memoryRepo({ items, periods: [period('a', '2026-12-01')] }))
-  expect([lines('Essenciais'), lines('Sugeridos'), lines('A reduzir')]).toEqual([['Hábito a'], ['Hábito s'], ['Apelido']])
+  expect([lines('Essenciais'), lines('Sugeridos')]).toEqual([['Hábito a'], ['Hábito s']])
+  expect(text()).not.toContain('A reduzir')
   expect(vacancies()).toBe(2)
   expect(card('Sugeridos').textContent).toContain('22:00')
   expect(text()).not.toContain('Nome-Real')
@@ -38,17 +39,6 @@ it('tocar numa linha abre o detalhe com o histórico', async () => {
   expect(dialog()?.querySelectorAll('.dots li[data-level="1"]')).toHaveLength(2)
 })
 
-it('o detalhe de algo a reduzir mostra o que veio antes, sem o nome real', async () => {
-  const memory = memoryRepo({ items: [item('r', { kind: 'reduce', title: 'Nome-Real', nickname: 'Apelido', block: null })] })
-  memory.db.uses.push({ id: 'u1', itemId: 'r', day: '2026-12-28', trigger: 'boredom', note: null })
-  await open(memory)
-  await click('Apelido')
-  expect(dialog()?.textContent).toContain('Tédio')
-  expect(dialog()?.textContent).not.toContain('Nome-Real')
-  await click('Editar')
-  expect(field('Nome').value).toBe('Nome-Real')
-})
-
 it('trocar um essencial na edição avisa que vale amanhã e marca a linha', async () => {
   const memory = await open()
   await click('Hábito a')
@@ -60,7 +50,7 @@ it('trocar um essencial na edição avisa que vale amanhã e marca a linha', asy
   expect(card('Sugeridos').textContent).toContain('Sai de Hoje amanhã')
 })
 
-it('a edição não transforma hábito em "a reduzir", e pergunta antes de descartar', async () => {
+it('a edição pergunta antes de descartar', async () => {
   const memory = await open()
   await click('Hábito a')
   await click('Editar')

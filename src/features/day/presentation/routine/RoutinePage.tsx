@@ -112,9 +112,8 @@ export default function RoutinePage() {
     if (items && detail?.open && !found) setDetail((d) => d && { ...d, open: false })
   }, [items, detail, found])
 
-  const essentials = items?.filter((i) => i.kind === 'do' && i.essential) ?? []
-  const suggested = items?.filter((i) => i.kind === 'do' && !i.essential) ?? []
-  const reduce = items?.filter((i) => i.kind === 'reduce') ?? []
+  const essentials = items?.filter((i) => i.essential) ?? []
+  const suggested = items?.filter((i) => !i.essential) ?? []
   const open = (item: EditItem) => setDetail({ id: item.id, open: true })
   const add = (group: Group, label: string) => (
     <button type="button" className="vacancy" onClick={() => openComposer(group)}>
@@ -184,14 +183,6 @@ export default function RoutinePage() {
               )
             })}
             {add('suggested', 'Adicionar sugerido')}
-          </Reveal>
-
-          <Reveal as="section" className="card">
-            <div className="card-head">
-              <h2>A reduzir</h2>
-            </div>
-            <Rows items={reduce} onOpen={open} onReorder={(ids) => reorder('reduce', ids)} />
-            {add('reduce', 'Adicionar algo a reduzir')}
           </Reveal>
         </>
       )}

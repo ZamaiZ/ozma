@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { BrandMark } from '../../shared/ui/BrandMark'
 import { Wordmark } from '../../shared/ui/Wordmark'
 import { AccountMenu } from './AccountMenu'
-import { DELIVERY, sidebarGroups } from './nav'
+import { sidebarGroups } from './nav'
 import './sidebar.css'
 
 type Props = { collapsed: boolean; onToggle: () => void; email: string; onSignOut: () => void }
@@ -20,7 +20,7 @@ export function Sidebar({ collapsed, onToggle, email, onSignOut }: Props) {
         </span>
       </Link>
       <nav className="sb-nav" aria-label="Navegação">
-        {sidebarGroups(DELIVERY).map((group) => (
+        {sidebarGroups().map((group) => (
           <div className="sb-group" key={group.label}>
             <h2>{group.label}</h2>
             {group.items.map(({ to, label, icon: Icon }) => (

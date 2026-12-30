@@ -19,7 +19,7 @@ beforeEach(() => {
 afterEach(unmount)
 
 const habits = () =>
-  memoryRepo({ items: [item('a'), item('s'), item('r', { kind: 'reduce', title: 'Nome-Real', nickname: 'Apelido', block: null })], periods: [period('a', '2026-12-01')] })
+  memoryRepo({ items: [item('a'), item('s')], periods: [period('a', '2026-12-01')] })
 const open = async (sleep = memorySleep(), memory = habits()) => {
   await mount(memory, h(TodayBoard), () => clock, { sleep })
   return sleep
@@ -129,7 +129,7 @@ it('se o sono não carregar, o resto fica', async () => {
 
 it('ordem dos cartões e nada de sono no primeiro acesso', async () => {
   await open()
-  expect([...document.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Essenciais', 'Água', 'Sono', 'Sugeridos', 'A reduzir'])
+  expect([...document.querySelectorAll('h2')].map((e) => e.textContent)).toEqual(['Essenciais', 'Água', 'Sono', 'Sugeridos'])
   unmount()
   await open(memorySleep(), memoryRepo())
   expect(document.querySelector('.sleep')).toBeNull()

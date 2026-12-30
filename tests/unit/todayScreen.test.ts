@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 import { createDayService } from '../../src/features/day/application/dayService'
 import { createSleepService } from '../../src/features/day/application/sleepService'
@@ -9,11 +9,21 @@ import { createWaterService } from '../../src/features/day/application/waterServ
 import { DayProvider } from '../../src/features/day/presentation/context'
 import { Dock } from '../../src/app/shell/Dock'
 import { TodayBoard } from '../../src/features/day/presentation/TodayBoard'
+import TodayPage from '../../src/app/pages/TodayPage'
+import { createMealService } from '../../src/features/nutrition/application/mealService'
+import { BASE_MENU } from '../../src/features/nutrition/domain/baseMenu'
+import { chosen, suggestion } from '../../src/features/nutrition/domain/meals'
+import { SLOTS } from '../../src/features/nutrition/domain/menu'
+import { MealProvider } from '../../src/features/nutrition/presentation/context'
+// já carregadas: na tela o cartão e o "+" das refeições chegam sob demanda
+import '../../src/features/nutrition/presentation/NextMealCard'
+import '../../src/features/nutrition/presentation/QuickMeal'
 // já carregada: na tela a gaveta chega sob demanda
 import '../../src/features/day/presentation/routine/Composer'
 import { Motion } from '../../src/shared/motion/Motion'
 import { ToastProvider } from '../../src/shared/overlay/Toast'
 import { item, memoryRepo, memorySleep, memoryWater, period } from './dayFakes'
+import { memoryMeals } from './mealFakes'
 
 const TODAY = '2026-12-28'
 const YESTERDAY = '2026-12-27'
@@ -36,12 +46,20 @@ afterEach(() => {
 const wait = (ms = 30) => act(async () => new Promise((r) => setTimeout(r, ms)))
 const three = () => ({ items: ['a', 'b', 'c'].map((id, position) => item(id, { position })), periods: ['a', 'b', 'c'].map((id) => period(id, '2026-12-01')) })
 
-async function open(memory = memoryRepo(three()), route: string | { pathname: string; state: unknown } = '/', water = memoryWater()) {
+/** Onde a navegação parou, para conferir de fora. */
+function Where() {
+  const { pathname, state } = useLocation()
+  return h('output', null, `${pathname} ${JSON.stringify(state)}`)
+}
+
+async function open(memory = memoryRepo(three()), route: string | { pathname: string; state: unknown } = '/', water = memoryWater(), meals?: ReturnType<typeof memoryMeals>) {
   const service = createDayService(memory.repo, () => clock)
   const waterService = createWaterService(water.repo, () => clock)
   const sleepService = createSleepService(memorySleep().repo, () => clock)
   root = createRoot(document.body.appendChild(document.createElement('div')))
-  const tree = h(MemoryRouter, { initialEntries: [route] }, h(Motion, { load: () => Promise.reject(new Error('sem animação')), children: h(ToastProvider, null, h(DayProvider, { service, water: waterService, sleep: sleepService, children: h('div', null, h(TodayBoard), h(Dock)) })) }))
+  const tree = h(MemoryRouter, { initialEntries: [route] }, h(Motion, { load: () => Promise.reject(new Error('sem animação')), children: h(ToastProvider, null, h(DayProvider, { service, water: waterService, sleep: sleepService, children: meals
+    ? h(MealProvider, { load: async () => createMealService(meals.repo, BASE_MENU, () => clock), water: waterService, children: h('div', null, h(TodayPage), h(Dock), h(Where)) })
+    : h('div', null, h(TodayBoard), h(Dock)) })) }))
   await act(async () => root.render(tree))
   await wait()
   return memory
@@ -215,74 +233,27 @@ it('"Editar" leva para a tela Rotina', async () => {
   expect([...document.querySelectorAll('a')].find((a) => a.textContent?.includes('Editar'))?.getAttribute('href')).toBe('/rotina')
 })
 
-const vice = () => item('r', { kind: 'reduce', title: 'Nome-Real', nickname: 'Apelido', block: null })
-const uses = () => document.querySelector('.count')?.textContent
 const dialog = () => document.querySelector('[role="dialog"]')
 
-it('registrar em 3 toques sobe o contador; Desfazer volta', async () => {
-  const memory = await open(memoryRepo({ items: [vice()] }))
-  expect(uses()).toBe('0')
-  await click('Apelido')
-  expect(button('Registrar').disabled).toBe(true)
-  await click('Tédio')
-  await click('Registrar')
-  expect(uses()).toBe('1')
-  expect(memory.db.uses).toMatchObject([{ itemId: 'r', day: TODAY, trigger: 'boredom', note: null }])
-  expect(dialog()).toBeNull()
-  await click('Desfazer')
-  expect(uses()).toBe('0')
-  expect(memory.db.uses).toEqual([])
+it('não mostra nada de "a reduzir"', async () => {
+  await open()
+  expect(text()).not.toMatch(/A reduzir|Registrar uso/)
 })
 
-it('a folha e o aviso mostram o apelido, nunca o nome', async () => {
-  await open(memoryRepo({ items: [vice()] }))
-  await click('Apelido')
-  expect(dialog()?.textContent).toContain('Apelido')
-  expect(text()).not.toContain('Nome-Real')
-  await click('Outro')
-  await click('Registrar')
-  expect(document.querySelector('.toast')?.textContent).toContain('Registrado: Apelido.')
-  expect(text()).not.toContain('Nome-Real')
+it('o + abre a folha com a água', async () => {
+  await open(memoryRepo(three()), { pathname: '/', state: { registrar: true } })
+  expect(dialog()?.textContent).toMatch(/Registrar.*Água/s)
 })
 
-it('se o registro não gravar, o contador volta e a folha reabre como estava', async () => {
-  const memory = memoryRepo({ items: [vice()] })
-  memory.repo.addUse = async () => {
-    throw new TypeError('Failed to fetch')
-  }
-  await open(memory)
-  await click('Apelido')
-  await click('Ansiedade')
-  await click('Registrar')
-  await wait(200)
-  expect(uses()).toBe('0')
-  expect(text()).toContain('Não foi possível salvar. Tente de novo.')
-  expect(dialog()).not.toBeNull()
-  expect(pressed('Ansiedade')).toBe('true')
-})
-
-it('+ abre o registro de hoje, mesmo vendo ontem, e não abre de novo ao fechar', async () => {
-  const memory = await open(memoryRepo({ items: [vice(), item('s', { kind: 'reduce', nickname: 'Outra', block: null })] }))
+it('+ abre a folha em hoje, mesmo vendo ontem, e não abre de novo ao fechar', async () => {
+  await open()
   await click('Ver ontem')
   await click('Registro rápido')
   expect(document.querySelector('h1')?.textContent).toBe('Hoje')
   expect(dialog()).not.toBeNull()
-  // com dois itens, nenhum vem escolhido
-  await click('Tédio')
-  expect(button('Registrar').disabled).toBe(true)
   await click('Fechar')
   await wait(400)
   expect(dialog()).toBeNull()
-  expect(memory.db.uses).toEqual([])
-})
-
-it('+ sem itens a reduzir oferece cadastrar', async () => {
-  await open(memoryRepo(three()), { pathname: '/', state: { registrar: true } })
-  expect(dialog()?.textContent).toContain('Nada para reduzir ainda.')
-  await click('Cadastrar')
-  await wait(400)
-  expect(pressed('A reduzir')).toBe('true')
-  expect([...document.querySelectorAll('label span')].map((e) => e.textContent)).toContain('Apelido')
 })
 
 it('depois das 04:00, o toque na tela do dia anterior não grava; o segundo grava no dia novo', async () => {
@@ -294,20 +265,6 @@ it('depois das 04:00, o toque na tela do dia anterior não grava; o segundo grav
   expect(text()).toContain('29 de dezembro')
   await click('Hábito a')
   expect([...memory.db.checks]).toEqual(['2026-12-29:a'])
-})
-
-it('folha aberta antes das 04:00 pede para confirmar antes de gravar no dia novo', async () => {
-  const memory = await open(memoryRepo({ items: [vice()] }))
-  await click('Apelido')
-  await click('Tédio')
-  clock = new Date('2026-12-29T15:00:00Z')
-  await click('Registrar')
-  expect(memory.db.uses).toEqual([])
-  expect(text()).toContain('O dia virou. Confira e registre de novo.')
-  expect(dialog()).not.toBeNull()
-  expect(pressed('Tédio')).toBe('true')
-  await click('Registrar')
-  expect(memory.db.uses).toMatchObject([{ day: '2026-12-29' }])
 })
 
 it('sem nenhum item para mostrar, oferece adicionar', async () => {
@@ -334,22 +291,96 @@ it('+ soma água em hoje, mesmo vendo ontem, e o Desfazer tira', async () => {
   expect(water.db.logs).toEqual([])
 })
 
-it('pelo + o registro de uso continua em três toques', async () => {
-  const memory = await open(memoryRepo({ items: [vice()] }))
-  await click('Registro rápido')
-  expect(inSheet('Gole')).toBeTruthy()
-  await click('Tédio')
-  await click('Registrar')
-  expect(memory.db.uses).toHaveLength(1)
-})
-
-it('pelo apelido a folha não mostra água', async () => {
-  await open(memoryRepo({ items: [vice()] }))
-  await click('Apelido')
-  expect(inSheet('+1 L')).toBeUndefined()
-})
-
 it('no primeiro acesso o + não mostra água', async () => {
   await open(memoryRepo(), { pathname: '/', state: { registrar: true } })
   expect(inSheet('+1 L')).toBeUndefined()
+})
+
+const where = () => document.querySelector('output')?.textContent ?? ''
+const card = () => document.querySelector('.next-meal')?.textContent ?? ''
+const headings = () => [...document.querySelectorAll('h2')].map((e) => e.textContent).filter((t) => t !== 'Registrar')
+const openWithMeals = async (meals = memoryMeals(), memory = memoryRepo(three())) => {
+  await open(memory, '/', memoryWater(), meals)
+  return meals
+}
+
+it('o cartão da próxima refeição vem depois da água', async () => {
+  await openWithMeals()
+  expect(headings()).toEqual(['Essenciais', 'Água', 'Próxima refeição', 'Sono'])
+  for (const part of ['Café da manhã', '07:45', 'Ovos no pão']) expect(card()).toContain(part)
+})
+
+it('"Comi" no Hoje marca e passa para o almoço; "Desfazer" volta', async () => {
+  const { db } = await openWithMeals()
+  await click('Comi')
+  expect(db.logs).toMatchObject([{ day: TODAY, slot: 'breakfast' }])
+  expect(card()).toContain('Frango + arroz')
+  await click('Desfazer')
+  expect(db.logs).toEqual([])
+  expect(card()).toContain('Ovos no pão')
+})
+
+it('com as quatro marcadas, o cartão some', async () => {
+  const logs = SLOTS.map((slot) => ({ ...chosen(BASE_MENU, slot, suggestion(BASE_MENU, TODAY, slot), clock.toISOString()), day: TODAY }))
+  await openWithMeals(memoryMeals({ logs }))
+  expect(card()).toBe('')
+  expect(headings()).not.toContain('Próxima refeição')
+})
+
+it('tocar no cartão abre Refeições', async () => {
+  await openWithMeals()
+  await act(async () => document.querySelector<HTMLAnchorElement>('.next-meal-open')!.click())
+  await wait()
+  expect(where()).toContain('/refeicoes')
+})
+
+it('pelo +, "Comi" marca a próxima pelo nome e o cartão acompanha', async () => {
+  const { db } = await openWithMeals()
+  await click('Registro rápido')
+  await act(async () => inSheet('Comi: Ovos no pão')!.click())
+  await wait(400)
+  expect(db.logs).toMatchObject([{ day: TODAY, slot: 'breakfast' }])
+  expect(dialog()).toBeNull()
+  expect(card()).toContain('Frango + arroz')
+})
+
+it('pelo +, "Comi fora" leva a Refeições com o campo pedido', async () => {
+  await openWithMeals()
+  await click('Registro rápido')
+  await act(async () => inSheet('Comi fora')!.click())
+  await wait(400)
+  expect(where()).toBe('/refeicoes {"fora":true}')
+})
+
+it('no primeiro acesso não há cartão; o + mostra a refeição e não a água', async () => {
+  await openWithMeals(memoryMeals(), memoryRepo())
+  expect(card()).toBe('')
+  await click('Registro rápido')
+  expect(inSheet('Comi: Ovos no pão')).toBeTruthy()
+  expect(inSheet('+1 L')).toBeUndefined()
+})
+
+it('se as refeições não carregarem, o resto fica e dá para tentar de novo', async () => {
+  const meals = memoryMeals()
+  const logs = meals.repo.logs
+  let fail = true
+  meals.repo.logs = async (day) => {
+    if (fail) throw new TypeError('Failed to fetch')
+    return logs(day)
+  }
+  await openWithMeals(meals)
+  expect(headings()).toEqual(['Essenciais', 'Água', 'Próxima refeição', 'Sono'])
+  expect(text()).toContain('Não foi possível carregar as refeições.')
+  expect(ring()).toBe('0/3')
+  fail = false
+  await click('Tentar de novo')
+  expect(card()).toContain('Ovos no pão')
+})
+
+it('vendo ontem, o cartão é o de ontem', async () => {
+  const { db } = await openWithMeals()
+  await click('Ver ontem')
+  expect(card()).toContain('Pote')
+  await click('Comi')
+  expect(db.logs).toMatchObject([{ day: YESTERDAY, slot: 'breakfast' }])
 })

@@ -9,7 +9,8 @@ import type { EditItem } from '../../application/dayService'
 import { MAX_ESSENTIALS } from '../../domain/essentials'
 import { parseList } from '../../domain/paste'
 import { useDay } from '../context'
-import { iconOf, type Group } from '../groups'
+import { blockOf } from '../blocks'
+import type { Group } from '../groups'
 import { failure } from '../useToday'
 import { countEssentials, emptyDraft, fitEssentials, isBlank, MAX_DRAFTS, statusOf, toEntry, type Draft } from './drafts'
 import { fly } from './fly'
@@ -100,10 +101,10 @@ export default function Composer({ open, group = 'suggested', onClose, onSaved }
 
   function pickIdea(title: string, orb: Element) {
     let target = active.key
-    if (isBlank(active)) patch({ title, group: active.group === 'reduce' ? groupFor('suggested') : active.group })
+    if (isBlank(active)) patch({ title })
     else if (drafts.length >= MAX_DRAFTS) return setError(`Cabem ${MAX_DRAFTS} itens por vez.`)
     else {
-      const draft = { ...emptyDraft(groupFor(active.group === 'reduce' ? 'suggested' : active.group), active.block), title }
+      const draft = { ...emptyDraft(groupFor(active.group), active.block), title }
       target = draft.key
       insert(draft)
     }
@@ -173,9 +174,8 @@ export default function Composer({ open, group = 'suggested', onClose, onSaved }
           <Tray
             items={drafts.map((d, i) => ({
               key: d.key,
-              // o nome real de algo a reduzir não vai para a bandeja
-              label: (d.group === 'reduce' ? d.nickname : d.title).trim() || `Item ${i + 1}`,
-              Icon: iconOf(d.group === 'reduce' ? 'reduce' : 'do', d.block),
+              label: d.title.trim() || `Item ${i + 1}`,
+              Icon: blockOf(d.block).Icon,
               status: statusOf(d),
               essential: d.group === 'essential',
             }))}
@@ -230,7 +230,7 @@ export default function Composer({ open, group = 'suggested', onClose, onSaved }
           <m.div key={active.key} initial={slideIn} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
             <ItemSheet value={active} used={used} onChange={patch} onLines={importLines} />
           </m.div>
-          {active.group !== 'reduce' && <Ideas block={active.block} taken={[...drafts.map((d) => d.title), ...existing.map((i) => i.title)]} onPick={pickIdea} />}
+          <Ideas block={active.block} taken={[...drafts.map((d) => d.title), ...existing.map((i) => i.title)]} onPick={pickIdea} />
         </div>
       </Overlay>
 

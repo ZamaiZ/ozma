@@ -1,10 +1,10 @@
 import type { Period } from '../domain/essentials'
-import type { Item, ItemDraft, Trigger } from '../domain/item'
+import type { Item, ItemDraft } from '../domain/item'
 import type { Night, Targets } from '../domain/sleep'
 import type { DayRecords } from '../domain/today'
 import type { WaterLog, WaterSettings } from '../domain/water'
 
-/** A mensagem vai para a tela: nunca leva título, apelido ou nota. */
+/** A mensagem vai para a tela: nunca leva título. */
 export class DayError extends Error {
   name = 'DayError'
 }
@@ -23,10 +23,8 @@ export interface DayRepository {
   /** Marcar o que já está marcado não é erro. */
   check(itemId: string, day: string): Promise<void>
   uncheck(itemId: string, day: string): Promise<void>
-  addUse(use: { itemId: string; day: string; trigger: Trigger; note: string | null }): Promise<string>
-  removeUse(id: string): Promise<void>
-  /** Tudo o que já foi marcado ou registrado num item. `createdAt` é um instante ISO. */
-  history(itemId: string): Promise<{ createdAt: string; checks: string[]; uses: { day: string; trigger: Trigger }[] }>
+  /** Tudo o que já foi marcado num item. `createdAt` é um instante ISO. */
+  history(itemId: string): Promise<{ createdAt: string; checks: string[] }>
   exportAll(): Promise<Record<string, unknown>>
   /** Avisa quando algo mudou, aqui ou em outro aparelho. Devolve como parar de ouvir. */
   watch(onChange: () => void): () => void

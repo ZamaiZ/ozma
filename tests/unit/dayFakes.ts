@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DayRepository, SleepRepository, WaterRepository } from '../../src/features/day/application/ports'
 import type { Period } from '../../src/features/day/domain/essentials'
-import type { Item, Trigger } from '../../src/features/day/domain/item'
+import type { Item } from '../../src/features/day/domain/item'
 import { nightDate, type Night, type Targets } from '../../src/features/day/domain/sleep'
 import { WATER_DEFAULTS, type WaterLog, type WaterSettings } from '../../src/features/day/domain/water'
 import { userChannel } from '../../src/shared/infra/userChannel'
@@ -45,7 +45,6 @@ export function memoryRepo(seed: { items?: Item[]; periods?: Period[] } = {}) {
     checks: new Set<string>(),
     /** Quando cada item nasceu; sem registro aqui, hoje. */
     created: new Map<string, string>(),
-    uses: [] as { id: string; itemId: string; day: string; trigger: string; note: string | null }[],
   }
   let next = 0
   const id = () => `n${++next}`
@@ -56,7 +55,6 @@ export function memoryRepo(seed: { items?: Item[]; periods?: Period[] } = {}) {
         items: db.items.map((i) => ({ ...i })),
         periods: db.periods.map((p) => ({ ...p })),
         checked: [...db.checks].filter((k) => k.startsWith(`${day}:`)).map((k) => k.slice(day.length + 1)),
-        used: db.uses.filter((u) => u.day === day).map((u) => u.itemId),
       }
     },
     items: async () => db.items.map((i) => ({ ...i })),
@@ -80,19 +78,10 @@ export function memoryRepo(seed: { items?: Item[]; periods?: Period[] } = {}) {
     },
     check: async (itemId, day) => void db.checks.add(`${day}:${itemId}`),
     uncheck: async (itemId, day) => void db.checks.delete(`${day}:${itemId}`),
-    async addUse(use) {
-      const made = { id: id(), ...use }
-      db.uses.push(made)
-      return made.id
-    },
-    async removeUse(useId) {
-      db.uses = db.uses.filter((u) => u.id !== useId)
-    },
     async history(itemId) {
       return {
         createdAt: db.created.get(itemId) ?? '2026-12-28T12:00:00Z',
         checks: [...db.checks].filter((k) => k.endsWith(`:${itemId}`)).map((k) => k.slice(0, 10)),
-        uses: db.uses.filter((u) => u.itemId === itemId).map((u) => ({ day: u.day, trigger: u.trigger as Trigger })),
       }
     },
     exportAll: async () => ({ itens: db.items }),
@@ -141,5 +130,5 @@ export function memorySleep(seed: { nights?: Night[]; targets?: Targets } = {}) 
   return { repo, db }
 }
 
-export const item = (itemId: string, over: Partial<Item> = {}): Item =>({ id: itemId, kind: 'do', title: `Hábito ${itemId}`, nickname: null, block: 'morning', time: null, position: 0, active: true, ...over })
+export const item = (itemId: string, over: Partial<Item> = {}): Item =>({ id: itemId, title: `Hábito ${itemId}`, block: 'morning', time: null, position: 0, active: true, ...over })
 export const period = (itemId: string, validFrom: string, validUntil: string | null = null): Period => ({ id: `p-${itemId}`, itemId, validFrom, validUntil })

@@ -1,14 +1,14 @@
 import { expect, it } from 'vitest'
-import { availableAt, initials, MENU, sidebarGroups, TABS } from '../../src/app/shell/nav'
+import { available, initials, MENU, READY, sidebarGroups, TABS } from '../../src/app/shell/nav'
 import { displacementAt } from '../../src/shared/ui/refraction'
 
-const labels = (d: number) => availableAt(TABS, d).map((t) => t.label)
+const labels = (ready?: string[]) => available(TABS, ready).map((t) => t.label)
 
-it('só aparece o que já foi entregue', () => {
-  expect(labels(1)).toEqual(['Hoje'])
-  expect(labels(2)).toEqual(['Hoje', 'Refeições', 'Jornada'])
-  expect(labels(3)).toEqual(['Hoje', 'Treino', 'Refeições', 'Jornada'])
-  expect(availableAt(MENU, 1).map((t) => t.label)).toEqual(['Rotina', 'Conta'])
+it('só aparece o que já tem tela', () => {
+  expect(labels()).toEqual(['Hoje', 'Refeições'])
+  expect(labels(['/'])).toEqual(['Hoje'])
+  expect(available(MENU).map((t) => t.label)).toEqual(['Rotina', 'Conta'])
+  expect(READY).toEqual(['/', '/rotina', '/conta', '/refeicoes'])
 })
 
 it('a lente só desloca na borda', () => {
@@ -27,14 +27,15 @@ it('iniciais saem do e-mail', () => {
   expect(initials('')).toBe('EU')
 })
 
-it('a barra agrupa o que foi entregue, sem Conta e sem grupo vazio', () => {
-  const view = (d: number) => sidebarGroups(d).map((g) => [g.label, g.items.map((i) => i.label)])
-  expect(view(1)).toEqual([
-    ['Dia', ['Hoje']],
+it('a barra agrupa o que já tem tela, sem Conta e sem grupo vazio', () => {
+  const view = (ready?: string[]) => sidebarGroups(ready).map((g) => [g.label, g.items.map((i) => i.label)])
+  expect(view()).toEqual([
+    ['Dia', ['Hoje', 'Refeições']],
     ['Gestão', ['Rotina']],
   ])
-  expect(view(4)).toEqual([
+  expect(view(['/'])).toEqual([['Dia', ['Hoje']]])
+  expect(view([...TABS, ...MENU].map((i) => i.to))).toEqual([
     ['Dia', ['Hoje', 'Treino', 'Refeições', 'Jornada']],
-    ['Gestão', ['Rotina', 'Planos', 'Pausa', 'Catálogo', 'Ajustes']],
+    ['Gestão', ['Rotina', 'Planos', 'Catálogo', 'Ajustes']],
   ])
 })

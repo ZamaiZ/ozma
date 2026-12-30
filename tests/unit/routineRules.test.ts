@@ -39,30 +39,18 @@ it('número que não é horário fica no nome, e o nome é cortado em 60', () =>
 })
 
 it('o histórico de um hábito cobre 30 dias e não conta os de antes de ele existir', () => {
-  const h = buildHistory('do', { since: '2026-12-26', checks: ['2026-12-25', '2026-12-26', '2026-12-28', '2026-10-01'], uses: [] }, TODAY)
+  const h = buildHistory({ since: '2026-12-26', checks: ['2026-12-25', '2026-12-26', '2026-12-28', '2026-10-01'] }, TODAY)
   expect(h.days).toHaveLength(30)
   expect([h.days[0].day, h.days[29].day]).toEqual(['2026-11-29', TODAY])
-  expect(h.days.slice(-5).map((d) => [d.count, d.before])).toEqual([
-    [0, true],
-    [1, false],
-    [1, false],
-    [0, false],
-    [1, false],
+  expect(h.days.slice(-5).map((d) => [d.done, d.before])).toEqual([
+    [false, true],
+    [true, false],
+    [true, false],
+    [false, false],
+    [true, false],
   ])
   // o dia 25 foi marcado antes de o item existir (marca de "ontem"): conta
-  expect([h.marked, h.counted, h.total, h.triggers]).toEqual([3, 4, 4, []])
-})
-
-it('o histórico de algo a reduzir soma os usos e ordena o que veio antes', () => {
-  const uses = (['tired', 'boredom', 'boredom', 'anxiety', 'anxiety', 'anxiety', 'other'] as const).map((trigger, i) => ({ day: i < 3 ? '2026-12-27' : TODAY, trigger }))
-  const h = buildHistory('reduce', { since: '2026-12-01', checks: [], uses: [...uses, { day: '2026-10-01', trigger: 'tired' }] }, TODAY)
-  expect(h.days.slice(-2).map((d) => d.count)).toEqual([3, 4])
-  expect([h.marked, h.counted, h.total]).toEqual([2, 28, 8])
-  expect(h.triggers).toEqual([
-    { trigger: 'anxiety', count: 3 },
-    { trigger: 'tired', count: 2 },
-    { trigger: 'boredom', count: 2 },
-  ])
+  expect([h.marked, h.counted, h.total]).toEqual([3, 4, 4])
 })
 
 it('reordenar reusa os números que os itens já tinham', () => {

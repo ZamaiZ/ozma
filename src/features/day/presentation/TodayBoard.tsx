@@ -1,14 +1,14 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { FaCheck, FaPen } from 'react-icons/fa6'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Reveal } from '../../../shared/motion/Reveal'
-import { useToast } from '../../../shared/overlay/Toast'
+import type { Which } from '../application/dayService'
 import { progress, type Row } from '../domain/today'
 import { BLOCKS } from './blocks'
 import { DayRing } from './DayRing'
 import { FirstAccess } from './FirstAccess'
 import type { Group } from './groups'
-import { LogUseSheet, type UseDraft } from './LogUseSheet'
+import { QuickSheet } from './QuickSheet'
 import { QuickWater } from './QuickWater'
 import { SleepCard } from './SleepCard'
 import { useSleep } from './useSleep'
@@ -58,13 +58,19 @@ function Suggested({ rows, onToggle }: { rows: Row[]; onToggle: Toggle }) {
   })
 }
 
-export function TodayBoard() {
-  const { state, which, setWhich, toggle, logUse, dayOf, reload, retry } = useToday()
-  const toast = useToast()
+type Props = {
+  /** O cartão de refeição, depois da água: vem de outra funcionalidade, ligado em `app/`. */
+  meal?: (which: Which) => ReactNode
+  /** A refeição na folha do "+". */
+  quickMeal?: (close: () => void) => ReactNode
+}
+
+export function TodayBoard({ meal, quickMeal }: Props) {
+  const { state, which, setWhich, toggle, reload, retry } = useToday()
   /** A gaveta de criação. `visit` troca a cada abertura, para ela nascer limpa. */
   const [composer, setComposer] = useState<{ visit: number; group: Group; open: boolean } | null>(null)
   const openComposer = (group: Group) => setComposer((c) => ({ visit: (c?.visit ?? 0) + 1, group, open: true }))
-  const [sheet, setSheet] = useState<UseDraft | null>(null)
+  const [sheet, setSheet] = useState(false)
   /** O "+" foi tocado: a folha abre assim que o dia de hoje estiver na tela. */
   const [quick, setQuick] = useState(false)
   const view = state.status === 'ready' ? state.view : null
@@ -72,10 +78,6 @@ export function TodayBoard() {
   const sleep = useSleep(view?.day ?? null, which, () => void reload())
   const { done, total } = view ? progress(view) : { done: 0, total: 0 }
   const onToggle: Toggle = (row) => view && toggle(view.day, row)
-
-  // com um item só, ele já vem escolhido; com mais, escolher evita registrar no errado
-  const openSheet = (itemId: string | null, quick = false) =>
-    view && setSheet({ day: view.day, yesterday: which === 'yesterday', quick, itemId: itemId ?? (view.reduce.length === 1 ? view.reduce[0].id : null), trigger: null, note: '' })
 
   const location = useLocation()
   const navigate = useNavigate()
@@ -92,27 +94,12 @@ export function TodayBoard() {
   useEffect(() => {
     if (!quick || which !== 'today' || !view) return
     setQuick(false)
-    openSheet(null, true)
+    setSheet(true)
   }, [quick, which, view])
 
-  async function register(draft: UseDraft) {
-    // a folha ficou aberta além da virada: quem registra confirma o dia antes
-    const day = dayOf(draft.yesterday ? 'yesterday' : 'today')
-    if (draft.day !== day) {
-      setSheet({ ...draft, day })
-      toast('O dia virou. Confira e registre de novo.', 'error')
-      return void reload()
-    }
-    const label = view?.reduce.find((i) => i.id === draft.itemId)?.label
-    setSheet(null)
-    const undo = await logUse(draft.day, draft.itemId!, draft.trigger!, draft.note)
-    // não gravou: a folha volta com o que foi escrito
-    if (!undo) return setSheet((current) => current ?? draft)
-    toast(label ? `Registrado: ${label}.` : 'Registrado.', undefined, { label: 'Desfazer', run: () => void undo() })
-  }
   const first = !!view?.firstAccess
   const cards = first ? null : view
-  const empty = !!cards && !cards.essentials.length && !cards.suggested.length && !cards.reduce.length
+  const empty = !!cards && !cards.essentials.length && !cards.suggested.length
   const edit = (
     <Link to="/rotina" className="link-btn day-edit">
       <FaPen aria-hidden="true" /> Editar
@@ -164,6 +151,7 @@ export function TodayBoard() {
         </Reveal>
       )}
       {cards && <WaterCard water={water} which={which} />}
+      {cards && meal?.(which)}
       {cards && <SleepCard sleep={sleep} which={which} />}
       {cards && cards.suggested.length > 0 && (
         <Reveal as="section" className="card">
@@ -171,21 +159,6 @@ export function TodayBoard() {
             <h2>Sugeridos</h2>
           </div>
           <Suggested rows={cards.suggested} onToggle={onToggle} />
-        </Reveal>
-      )}
-      {cards && cards.reduce.length > 0 && (
-        <Reveal as="section" className="card">
-          <div className="card-head">
-            <h2>A reduzir</h2>
-          </div>
-          <div className="pills">
-            {cards.reduce.map((item) => (
-              <button key={item.id} type="button" className="pill" aria-haspopup="dialog" onClick={() => openSheet(item.id)}>
-                <span>{item.label}</span>
-                <span className="count">{item.uses}</span>
-              </button>
-            ))}
-          </div>
         </Reveal>
       )}
       {cards && !empty && cards.essentials.length === 0 && edit}
@@ -198,18 +171,10 @@ export function TodayBoard() {
         </Reveal>
       )}
 
-      <LogUseSheet
-        draft={sheet}
-        items={view?.reduce ?? []}
-        onChange={setSheet}
-        onSubmit={(draft) => void register(draft)}
-        onClose={() => setSheet(null)}
-        quickTop={first ? null : <QuickWater water={water} onDone={() => setSheet(null)} />}
-        onCreate={() => {
-          setSheet(null)
-          openComposer('reduce')
-        }}
-      />
+      <QuickSheet open={sheet} onClose={() => setSheet(false)}>
+        {!first && <QuickWater water={water} onDone={() => setSheet(false)} />}
+        {quickMeal?.(() => setSheet(false))}
+      </QuickSheet>
       {composer && (
         <Suspense fallback={null}>
           <Composer key={composer.visit} open={composer.open} group={composer.group} onClose={() => setComposer((c) => c && { ...c, open: false })} onSaved={() => void reload()} />

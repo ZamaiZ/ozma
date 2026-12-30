@@ -9,7 +9,7 @@ import { failure } from '../useToday'
 import { statusOf, toItem, type Draft } from './drafts'
 import { ItemSheet } from './ItemSheet'
 
-const toDraft = (i: EditItem): Draft => ({ key: i.id, group: groupOf(i), title: i.title, nickname: i.nickname ?? '', block: i.block ?? 'morning', time: i.time ?? '' })
+const toDraft = (i: EditItem): Draft => ({ key: i.id, group: groupOf(i), title: i.title, block: i.block, time: i.time ?? '' })
 
 type Props = {
   item: EditItem
@@ -90,7 +90,7 @@ export function ItemEditor({ item, held, open, onClose, onSaved }: Props) {
               {error}
             </p>
           )}
-          <ItemSheet value={draft} kind={item.kind} used={held + (draft.group === 'essential' ? 1 : 0)} onChange={(patch) => (setError(null), setDraft((d) => ({ ...d, ...patch })))} />
+          <ItemSheet value={draft} used={held + (draft.group === 'essential' ? 1 : 0)} onChange={(patch) => (setError(null), setDraft((d) => ({ ...d, ...patch })))} />
         </div>
       </Overlay>
 

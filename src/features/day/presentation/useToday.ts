@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useToast } from '../../../shared/overlay/Toast'
 import type { Which } from '../application/dayService'
 import { DayError } from '../application/ports'
-import type { Trigger } from '../domain/item'
-import { withCheck, withUses, type Row, type TodayView } from '../domain/today'
+import { withCheck, type Row, type TodayView } from '../domain/today'
 import { useDay } from './context'
 
 type State = { status: 'loading' | 'error' } | { status: 'ready'; view: TodayView }
@@ -91,33 +90,5 @@ export function useToday() {
     queues.current.set(key, (queues.current.get(key) ?? Promise.resolve()).then(write))
   }
 
-  const bump = (day: string, itemId: string, delta: number) =>
-    setState((s) => (s.status === 'ready' && s.view.day === day ? { status: 'ready', view: withUses(s.view, itemId, delta) } : s))
-
-  /** Devolve o Desfazer, ou `null` se não gravou. */
-  async function logUse(day: string, itemId: string, trigger: Trigger, note: string): Promise<(() => Promise<void>) | null> {
-    bump(day, itemId, 1)
-    let id: string
-    try {
-      id = await service.logUse(itemId, day, trigger, note)
-    } catch (error) {
-      bump(day, itemId, -1)
-      toast(failure(error), 'error')
-      void load()
-      return null
-    }
-    void load()
-    return async () => {
-      bump(day, itemId, -1)
-      try {
-        await service.undoUse(id)
-      } catch (error) {
-        bump(day, itemId, 1)
-        toast(failure(error), 'error')
-      }
-      void load()
-    }
-  }
-
-  return { logUse, state: view ? { status: 'ready' as const, view } : { status: state.status as 'loading' | 'error' }, which, setWhich, toggle, dayOf: service.dayOf, reload: load, retry: restart }
+  return { state: view ? { status: 'ready' as const, view } : { status: state.status as 'loading' | 'error' }, which, setWhich, toggle, dayOf: service.dayOf, reload: load, retry: restart }
 }

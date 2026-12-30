@@ -4,7 +4,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { Reveal } from '../../shared/motion/Reveal'
 import { Overlay } from '../../shared/overlay/Overlay'
 import { ThemeSwitch } from '../../shared/theme/ThemeSwitch'
-import { availableAt, DELIVERY, initials, MENU } from './nav'
+import { available, initials, MENU } from './nav'
 
 /** O avatar do topo (celular) e o menu que ele abre. */
 export function AvatarMenu({ email, onSignOut }: { email: string; onSignOut: () => void }) {
@@ -20,7 +20,7 @@ export function AvatarMenu({ email, onSignOut }: { email: string; onSignOut: () 
       </button>
       <Overlay open={open} onClose={() => setOpen(false)} title="Menu" subtitle={email} variant="confirm">
         <div className="menu">
-          {availableAt(MENU, DELIVERY).map(({ to, label, icon: Icon }) => (
+          {available(MENU).map(({ to, label, icon: Icon }) => (
             <Reveal key={to}>
               {/* replace: a entrada que o painel abriu no histórico vira a da tela nova */}
               <NavLink

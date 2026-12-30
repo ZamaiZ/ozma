@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { FaPlus } from 'react-icons/fa6'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useRefraction } from '../../shared/ui/refraction'
-import { availableAt, DELIVERY, TABS } from './nav'
+import { available, TABS } from './nav'
 
 /** Menu flutuante do celular. */
 export function Dock() {
@@ -14,7 +14,7 @@ export function Dock() {
   const register = () => navigate('/', { state: { registrar: true }, replace: pathname === '/' })
   return (
     <nav ref={ref} className="dock glass" aria-label="Navegação">
-      {availableAt(TABS, DELIVERY).map(({ to, label, icon: Icon }) => (
+      {available(TABS).map(({ to, label, icon: Icon }) => (
         <NavLink key={to} to={to} end={to === '/'}>
           <Icon aria-hidden="true" />
           <span>{label}</span>

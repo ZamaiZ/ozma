@@ -90,6 +90,25 @@ O app novo lê tabelas que só existem depois da migration `0003_agua_sono.sql`.
 2. Só depois envie o código (ou faça o deploy na Vercel).
 3. No celular, conferir: somar uma garrafa, "Fui dormir" e "Acordei".
 
+## Publicar refeições
+
+Esta publicação leva duas migrations: `0004_remove_reduzir.sql` e `0005_refeicoes.sql`.
+
+**Atenção:** a `0004` apaga de vez os itens de "A reduzir" e os usos registrados. Não dá para desfazer. Se quiser guardar esses dados, abra **Conta → Exportar** no app que está no ar, antes do passo 1.
+
+O app antigo mostra erro no Hoje depois que a migration é aplicada. Faça os dois passos em seguida.
+
+1. No terminal, dentro do repositório já ligado ao projeto:
+
+   ```powershell
+   pnpm exec supabase db push
+   ```
+
+2. Logo depois, envie o código (ou faça o deploy na Vercel).
+3. No celular, conferir: marcar a próxima refeição no Hoje, trocar uma opção em **Refeições** e somar uma garrafa.
+
+Depois da `0004`, voltar para a versão anterior na Vercel não funciona: o app antigo procura o que foi apagado. Se algo der errado, a correção é publicar uma versão nova.
+
 ## Manutenção
 
 - O cron diário `/api/keepalive` evita que o Supabase gratuito pause o projeto. Confira em **Vercel → Cron Jobs**.

@@ -22,17 +22,18 @@ Cada área responde a uma pergunta:
 | Treino | Como treino? |
 | Refeições | O que comi e bebi? |
 | Jornada | Estou indo para onde, e como está meu corpo? |
-| Pausa | Bateu vontade, e agora? |
 
-**Sucesso é uso:** registro em pelo menos 5 de cada 7 dias; marcar um item ou uma garrafa em 1 toque; registrar uma refeição planejada em 1 toque; registrar um uso em até 3 toques; fechar o dia em menos de 1 minuto.
+**Sucesso é uso:** registro em pelo menos 5 de cada 7 dias; marcar um item ou uma garrafa em 1 toque; registrar uma refeição planejada em 1 toque; fechar o dia em menos de 1 minuto.
 
 ## 2. Objetivos
 
 - Todas as funções do v1: contas, chaves de acesso, administração do catálogo, planos, execução, cálculos, alarmes e rotina.
-- As funções desenhadas e não construídas no v1: Pausa, planos "se, então", Jornada, revisões, lembretes e fila de vídeos.
+- As funções desenhadas e não construídas no v1: Jornada, revisões, lembretes e fila de vídeos.
 - Novas: sugeridos, sono, cardápio ilustrado com macros, água, medidas e bioimpedância, marcos, anéis e exercício medido por tempo.
 - Interface simples: uma ação principal por tela e pouca informação à vista.
 - Arquitetura em camadas, com as regras em TypeScript puro e testável.
+
+Em 29/12/2026 saíram do projeto o "A reduzir" do v1, a Pausa e os planos "se, então": ver o [desenho de Refeições](2026-12-29-refeicoes-design.md).
 
 ## 3. Fora do escopo
 
@@ -120,7 +121,7 @@ Névoa verde ao fundo, vidro nos pontos certos, cantos amplos e **anéis concên
 - **Fonte:** Source Sans 3. Título de tela 31 px, peso 600, com `letter-spacing: -.02em`; corpo 16 px.
 - **Raios:** cartão 28 px, campo 16 px, menu em pílula.
 - **Ícones:** Font Awesome 6.
-- **Ilustrações de comida:** as do cardápio, recoloridas para a paleta, em WebP, carregadas só nas telas que as usam.
+- **Comida:** fotos reais recortadas, em WebP, carregadas só nas telas que as usam.
 - **Temas:** claro e escuro. Sem escolha salva, segue o aparelho.
 
 **Vidro em quatro níveis, sem vidro dentro de vidro:**
@@ -135,12 +136,12 @@ Névoa verde ao fundo, vidro nos pontos certos, cantos amplos e **anéis concên
 ## 10. Navegação
 
 - **Celular:** menu flutuante com Hoje, Treino, **+**, Refeições e Jornada.
-- **+:** registro rápido de água, refeição, peso, uso ou bloco de foco.
-- **Avatar no topo** (abre o menu): Rotina, Planos, Pausa, Catálogo (admin), Ajustes e Conta.
+- **+:** registro rápido de água, refeição, peso ou bloco de foco.
+- **Avatar no topo** (abre o menu): Rotina, Planos, Catálogo (admin), Ajustes e Conta.
 - **Desktop:** barra lateral recolhível (`Ctrl+B`, costura na divisa) com as telas em grupos; Conta, tema e sair no perfil, no rodapé. `Ctrl+Alt+T` alterna o tema.
 - Aba cuja entrega ainda não saiu não aparece. Até a entrega 4, a aba Jornada mostra só o Corpo.
 
-Rotas: `/login`, `/registro`, `/nova-senha`, `/`, `/rotina`, `/refeicoes`, `/treino`, `/treino/:sessao`, `/planos`, `/planos/:id`, `/jornada`, `/corpo`, `/pausa`, `/ajustes`, `/admin/catalogo`.
+Rotas: `/login`, `/registro`, `/nova-senha`, `/`, `/rotina`, `/refeicoes`, `/refeicoes/cozinha`, `/treino`, `/treino/:sessao`, `/planos`, `/planos/:id`, `/jornada`, `/corpo`, `/ajustes`, `/admin/catalogo`.
 
 ## 11. Funcionalidades
 
@@ -193,14 +194,15 @@ Rotas: `/login`, `/registro`, `/nova-senha`, `/`, `/rotina`, `/refeicoes`, `/tre
 - Itens por bloco (manhã, tarde, noite) e horário. Item ligado a treino é marcado quando há sessão concluída no dia.
 - **Água:** garrafas, com meta diária e tamanho configuráveis (padrão: 4 L em garrafas de 1 L), botão de gole (padrão: 100 ml) e desfazer.
 - **Próxima refeição:** ilustração, nome e um toque em "Comi".
-- **A reduzir:** como no v1. Apelido nas telas, contador, registro com gatilho e nota, desfazer.
 - **Bloco de foco:** 25, 50 ou 90 minutos, sobrevive a recarregar e pergunta "O que saiu daqui?".
 - **Sono:** horários alvo de dormir e acordar; "Fui dormir" e "Acordei" registram a hora, editável; mostra as horas dormidas. A noite pertence à data em que se acorda.
-- **Fechar o dia:** essenciais e usos preenchidos, "o que veio antes dos momentos difíceis?", primeira coisa de amanhã e tempo de tela opcional.
+- **Fechar o dia:** essenciais preenchidos, primeira coisa de amanhã e tempo de tela opcional.
 - O dia vira às 04:00 em `America/Sao_Paulo`. Só hoje e ontem aceitam escrita.
-- Primeiro acesso em quatro passos: horários, essenciais, a reduzir, refeições e água.
+- Primeiro acesso em quatro passos: horários, essenciais, refeições e água.
 
 ### 11.6 Refeições
+
+O detalhe desta etapa está no [desenho de Refeições](2026-12-29-refeicoes-design.md).
 
 O app segue o **cardápio de base**. Ele entra como dado inicial da conta, separado do código das telas, para ser personalizável depois.
 
@@ -264,7 +266,7 @@ O cartão só sugere: a meta muda quando você muda.
 - O primeiro ciclo começa no primeiro acesso; a data pode ser mudada em Ajustes.
 - **Dia cumprido:** todos os essenciais vigentes marcados; dia sem essencial não conta. **Volta:** dia cumprido logo após um não cumprido.
 - Todas as contagens são acumuladas, nunca em sequência: não há nada que zere.
-- Métricas: dias registrados e cumpridos, voltas, pausas que passaram, blocos com contato, treinos, volume, sono, água e proteína. Grade dos últimos 30 dias.
+- Métricas: dias registrados e cumpridos, voltas, blocos com contato, treinos, volume, sono, água e proteína. Grade dos últimos 30 dias.
 - Diagnóstico inicial e revisões nos dias 15, 30, 45, 60, 75 e 90, com as perguntas do v1.
 - **Marcos:** permanentes. Uma vez conquistados, ficam registrados com a data. Aviso num cartão discreto.
 
@@ -276,18 +278,12 @@ O cartão só sugere: a meta muda quando você muda.
 | Voltas | 1, 5, 20 |
 | Dias na meta de água | 7, 30, 90 |
 | Dias na meta de proteína | 7, 30, 90 |
-| Pausas que passaram | 1, 10, 50 |
 
 - **Anéis:** ciclo que chega ao dia 90 dá um anel, guardado com o resumo dele, sem exigir desempenho mínimo. O próximo ciclo começa quando você confirmar. Nada zera.
 
 ### 11.9 Pausa e planos
 
-1. O item, o gatilho e a intensidade, de 1 a 5.
-2. O plano "se, então" daquele gatilho, com **Copiar resposta**.
-3. Dez minutos, com respiração visual suave e a sua razão, uma frase escrita por você em Ajustes.
-4. "Passou" ou "Usei": os dois salvam e agradecem no mesmo tom.
-
-Rodapé discreto: "Precisa falar com alguém? CVV 188". Planos editáveis: situação, ação e resposta pronta opcional.
+Saiu do projeto em 29/12/2026, junto com o "A reduzir": ver o [desenho de Refeições](2026-12-29-refeicoes-design.md).
 
 ### 11.10 Fila de vídeos
 
@@ -304,9 +300,9 @@ Uma migration por entrega.
 | Entrega | Tabelas |
 | --- | --- |
 | 1 · Base | `admins`, `allowed_emails`, `settings` |
-| 2 · Dia e Corpo | `items`, `essential_periods`, `checkins`, `urge_events`, `day_closures`, `sleep_logs`, `water_logs`, `foods`, `meals`, `meal_options`, `meal_option_items`, `week_plan`, `meal_logs`, `meal_log_items`, `body_measures`, `body_exams`, `reminders`, `push_subscriptions`, `push_jobs`; bucket privado `body` |
+| 2 · Dia e Corpo | `items`, `essential_periods`, `checkins`, `day_closures`, `sleep_logs`, `water_logs`, `meal_menus`, `meal_logs`, `body_measures`, `body_exams`, `reminders`, `push_subscriptions`, `push_jobs`; bucket privado `body` |
 | 3 · Treino | `muscle_groups`, `exercises`, `catalog_media`, `catalog_history`, `workouts`, `workout_exercises`, `workout_sets`, `sessions`, `session_sets`, `session_operations`, `discarded_sessions` |
-| 4 · Jornada | `cycles`, `journey_entries`, `milestones`, `trigger_plans`, `videos` |
+| 4 · Jornada | `cycles`, `journey_entries`, `milestones`, `videos` |
 
 Toda tabela pessoal tem `owner_id` com RLS `owner_id = auth.uid()`. `anon` não lê nada.
 
@@ -337,7 +333,7 @@ Toda tela tem carregando, vazio e erro com "Tentar de novo". Ações reversívei
 | **1 · Base** | Identidade, casca, menu, painéis, tema, login, chaves, primeira conta, PWA, publicação | Criar a conta admin no celular; segunda conta recusada; voltar fecha cada painel; JS inicial dentro do limite |
 | **2 · Dia e Corpo** | Hoje, itens, sono, água, cardápio, medidas e bioimpedância, foco, fechar o dia, lembretes | Um dia inteiro registrado; os 7 dias da semana pronta batem com o PDF; um exame salvo com laudo anexado; quarto essencial recusado; recarregar mantém tudo |
 | **3 · Treino** | Catálogo, planos, execução, resumo, histórico, alarmes, fila sem conexão | Um treino completo no celular, com tela bloqueada e um trecho sem rede, sem perder série |
-| **4 · Jornada** | Pausa, planos, Jornada, revisões, marcos, anéis, fila de vídeos | Marco aparece ao atingir o degrau; fim de ciclo dá um anel sem zerar nada |
+| **4 · Jornada** | Jornada, revisões, marcos, anéis, fila de vídeos | Marco aparece ao atingir o degrau; fim de ciclo dá um anel sem zerar nada |
 
 Cada entrega tem seu próprio plano e termina publicada.
 

@@ -9,7 +9,7 @@ const TODAY = '2026-12-28'
 const TOMORROW = '2026-12-29'
 const YESTERDAY = '2026-12-27'
 const now = () => new Date('2026-12-28T15:00:00Z')
-const draft = (title: string, over: Partial<ItemDraft> = {}): ItemDraft => ({ kind: 'do', title, nickname: null, block: 'morning', time: null, ...over })
+const draft = (title: string, over: Partial<ItemDraft> = {}): ItemDraft => ({ title, block: 'morning', time: null, ...over })
 const three = () => ({ items: [item('a'), item('b'), item('c')], periods: ['a', 'b', 'c'].map((id) => period(id, '2026-12-01')) })
 const setup = (seed: Parameters<typeof memoryRepo>[0] = {}) => {
   const memory = memoryRepo(seed)
@@ -23,24 +23,15 @@ it('lê hoje e ontem', async () => {
 })
 
 it('anteontem é recusado', async () => {
-  const { service, db } = setup({ items: [item('a'), item('r', { kind: 'reduce', nickname: 'x', block: null })] })
+  const { service, db } = setup({ items: [item('a')] })
   const refused = new DayError('Só dá para editar hoje e ontem.')
   await expect(service.setDone('a', '2026-12-26', true)).rejects.toEqual(refused)
-  await expect(service.logUse('r', TOMORROW, 'other', '')).rejects.toEqual(refused)
+  await expect(service.setDone('a', TOMORROW, true)).rejects.toEqual(refused)
   await service.setDone('a', YESTERDAY, true)
   await service.setDone('a', YESTERDAY, true)
   expect([...db.checks]).toEqual([`${YESTERDAY}:a`])
   await service.setDone('a', YESTERDAY, false)
   expect(db.checks.size).toBe(0)
-})
-
-it('registra o uso com a nota aparada, e desfaz', async () => {
-  const { service, db } = setup({ items: [item('r', { kind: 'reduce', nickname: 'x', block: null })] })
-  const id = await service.logUse('r', TODAY, 'boredom', '  depois do almoço  ')
-  expect(db.uses).toMatchObject([{ itemId: 'r', day: TODAY, trigger: 'boredom', note: 'depois do almoço' }])
-  await service.undoUse(id)
-  expect(db.uses).toEqual([])
-  await expect(service.logUse('r', TODAY, 'other', 'x'.repeat(501))).rejects.toThrow('Use até 500 caracteres.')
 })
 
 const entry = (title: string, essential = false, over: Partial<ItemDraft> = {}) => ({ key: title, draft: draft(title, over), essential })
@@ -70,13 +61,10 @@ it('tirar e devolver no mesmo dia não muda nada', async () => {
   expect(db.periods.find((p) => p.itemId === 'a')?.validUntil).toBeNull()
 })
 
-it('item a reduzir guarda só nome e apelido e nunca vira essencial', async () => {
+it('nome em branco não deixa gravar nada', async () => {
   const { service, db } = setup()
-  expect(await service.saveMany([entry('Real', true, { kind: 'reduce', nickname: ' Ap ', block: 'night', time: '22:00' })])).toEqual({ saved: ['Real'], error: null, tomorrow: false })
-  expect(db.items[0]).toMatchObject({ kind: 'reduce', nickname: 'Ap', block: null, time: null })
-  expect(db.periods).toEqual([])
   await expect(service.saveMany([entry('ok'), entry('')])).rejects.toThrow('Dê um nome.')
-  expect(db.items).toHaveLength(1)
+  expect(db.items).toEqual([])
 })
 
 it('arquivar essencial fecha o período amanhã, e o Desfazer reabre', async () => {
@@ -136,6 +124,6 @@ it('reordenar grava só as posições que mudaram', async () => {
 it('o histórico conta a partir do dia em que o item foi criado', async () => {
   const { service } = setup({ items: [item('a')] })
   await service.setDone('a', TODAY, true)
-  const history = await service.history({ id: 'a', kind: 'do' })
+  const history = await service.history('a')
   expect([history.marked, history.counted, history.total]).toEqual([1, 1, 1])
 })

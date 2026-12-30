@@ -5,9 +5,9 @@ import { buildToday, progress, withCheck, type DayRecords } from '../../src/feat
 import { addDays, appDay } from '../../src/shared/lib/day'
 
 const TODAY = '2026-12-28'
-const item = (id: string, over: Partial<Item> = {}): Item => ({ id, kind: 'do', title: `Título ${id}`, nickname: null, block: 'morning', time: null, position: 0, active: true, ...over })
+const item = (id: string, over: Partial<Item> = {}): Item => ({ id, title: `Título ${id}`, block: 'morning', time: null, position: 0, active: true, ...over })
 const period = (itemId: string, validFrom = TODAY, validUntil: string | null = null): Period => ({ id: `p-${itemId}`, itemId, validFrom, validUntil })
-const records = (over: Partial<DayRecords> = {}): DayRecords => ({ items: [], periods: [], checked: [], used: [], ...over })
+const records = (over: Partial<DayRecords> = {}): DayRecords => ({ items: [], periods: [], checked: [], ...over })
 
 it('o dia vira às 04:00 de São Paulo', () => {
   expect(appDay(new Date('2026-12-29T06:59:00Z'))).toBe('2026-12-28')
@@ -57,16 +57,6 @@ it('a ordem é período, horário (sem horário no fim) e posição', () => {
   expect([...list].sort(compareItems).map((i) => i.id)).toEqual(['cedo', 'semhora', 'depois', 'tarde', 'n'])
 })
 
-it('a reduzir leva só o apelido', () => {
-  const view = buildToday(
-    records({ items: [item('r', { kind: 'reduce', title: 'Nome-Real', nickname: 'Apelido', block: null }), item('velho', { kind: 'reduce', nickname: 'Saiu', active: false })], used: ['r', null, 'r', 'velho'] }),
-    TODAY,
-  )
-  expect(view.reduce).toEqual([{ id: 'r', label: 'Apelido', uses: 2 }])
-  expect(view.reduce[0]).not.toHaveProperty('title')
-  expect(JSON.stringify(view)).not.toContain('Nome-Real')
-})
-
 it('progresso conta só essenciais', () => {
   const view = buildToday(records({ items: [item('a'), item('b'), item('c')], periods: [period('a'), period('b')], checked: ['a', 'c'] }), TODAY)
   expect(progress(view)).toEqual({ done: 1, total: 2 })
@@ -81,12 +71,9 @@ it('sem nenhum item, mesmo arquivado, é o primeiro acesso', () => {
 })
 
 it('item incompleto explica o que falta', () => {
-  const draft = { kind: 'do' as const, title: 'Ler', nickname: null, block: 'night' as const, time: null }
+  const draft = { title: 'Ler', block: 'night' as const, time: null }
   expect(checkItem(draft)).toBeNull()
   expect(checkItem({ ...draft, title: '  ' })).toBe('Dê um nome.')
   expect(checkItem({ ...draft, title: 'x'.repeat(61) })).toBe('Use até 60 caracteres.')
-  expect(checkItem({ ...draft, block: null })).toBe('Escolha o período do dia.')
   expect(checkItem({ ...draft, time: '25:00' })).toBe('Horário inválido.')
-  expect(checkItem({ ...draft, kind: 'reduce', nickname: ' ' })).toBe('Dê um apelido: é o que aparece nas telas.')
-  expect(checkItem({ ...draft, kind: 'reduce', nickname: 'x'.repeat(25) })).toBe('O apelido tem até 24 caracteres.')
 })

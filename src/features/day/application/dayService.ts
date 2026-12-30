@@ -1,7 +1,7 @@
 import { addDays, appDay } from '../../../shared/lib/day'
 import { essentialsFull, essentialSlots, MAX_ESSENTIALS, planEssentialChange, type EssentialChange, type Period } from '../domain/essentials'
 import { buildHistory, type History } from '../domain/history'
-import { checkItem, compareItems, type Item, type ItemDraft, type Trigger } from '../domain/item'
+import { checkItem, compareItems, type Item, type ItemDraft } from '../domain/item'
 import { reorderPositions } from '../domain/order'
 import { buildToday, type TodayView } from '../domain/today'
 import { DayError, type DayRepository } from './ports'
@@ -20,10 +20,7 @@ const full = () => new DayError(`São no máximo ${MAX_ESSENTIALS} essenciais.`)
 function clean(draft: ItemDraft): ItemDraft {
   const problem = checkItem(draft)
   if (problem) throw new DayError(problem)
-  const title = draft.title.trim()
-  return draft.kind === 'reduce'
-    ? { kind: 'reduce', title, nickname: draft.nickname!.trim(), block: null, time: null }
-    : { kind: 'do', title, nickname: null, block: draft.block, time: draft.time || null }
+  return { title: draft.title.trim(), block: draft.block, time: draft.time || null }
 }
 
 export function createDayService(repo: DayRepository, now: () => Date) {
@@ -79,21 +76,12 @@ export function createDayService(repo: DayRepository, now: () => Date) {
       await (done ? repo.check(itemId, day) : repo.uncheck(itemId, day))
     },
 
-    async logUse(itemId: string, day: string, trigger: Trigger, note: string): Promise<string> {
-      writable(day)
-      const text = note.trim()
-      if (text.length > 500) throw new DayError('Use até 500 caracteres.')
-      return repo.addUse({ itemId, day, trigger, note: text || null })
-    },
-
-    undoUse: (id: string): Promise<void> => repo.removeUse(id),
-
     /** Edição. Devolve `'tomorrow'` quando a troca de essencial só vale a partir de amanhã. */
     async saveItem(id: string, draft: ItemDraft, essential: boolean): Promise<'tomorrow' | null> {
       const item = clean(draft)
       const periods = await repo.periods()
       const day = today()
-      const change = planEssentialChange(periods, { itemId: id, essential: essential && item.kind === 'do' }, day)
+      const change = planEssentialChange(periods, { itemId: id, essential }, day)
 
       // o limite é conferido antes de gravar qualquer coisa
       if (change.type === 'open' && essentialsFull(periods, change.validFrom)) throw full()
@@ -118,11 +106,11 @@ export function createDayService(repo: DayRepository, now: () => Date) {
     },
 
     /**
-     * Cria vários de uma vez. Nome, apelido e vagas são conferidos antes da primeira gravação;
+     * Cria vários de uma vez. Nomes e vagas são conferidos antes da primeira gravação;
      * se a rede cair no meio, `saved` diz o que já foi.
      */
     async saveMany(entries: NewEntry[]): Promise<BulkResult> {
-      const clear = entries.map((e) => ({ key: e.key, item: clean(e.draft), essential: e.essential && e.draft.kind === 'do' }))
+      const clear = entries.map((e) => ({ key: e.key, item: clean(e.draft), essential: e.essential }))
       const [existing, periods] = await Promise.all([repo.items(), repo.periods()])
       const day = today()
       const change = planEssentialChange(periods, { itemId: '', essential: true }, day)
@@ -150,9 +138,9 @@ export function createDayService(repo: DayRepository, now: () => Date) {
       for (const { id, position } of reorderPositions(await repo.items(), ids)) await repo.updateItem(id, { position })
     },
 
-    async history({ id, kind }: Pick<Item, 'id' | 'kind'>): Promise<History> {
-      const { createdAt, checks, uses } = await repo.history(id)
-      return buildHistory(kind, { since: appDay(new Date(createdAt)), checks, uses }, today())
+    async history(itemId: string): Promise<History> {
+      const { createdAt, checks } = await repo.history(itemId)
+      return buildHistory({ since: appDay(new Date(createdAt)), checks }, today())
     },
 
     watch: (onChange: () => void) => repo.watch(onChange),

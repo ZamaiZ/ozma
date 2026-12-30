@@ -5,7 +5,7 @@ import { DayError, type DayRepository } from '../application/ports'
 import type { Period } from '../domain/essentials'
 import type { Item } from '../domain/item'
 
-const ITEM = 'id, kind, title, nickname, block, time_of_day, position, active'
+const ITEM = 'id, title, block, time_of_day, position, active'
 const PERIOD = 'id, item_id, valid_from, valid_until'
 
 type Failure = { message: string } | null
@@ -29,8 +29,8 @@ export function supabaseDayRepository(client: SupabaseClient): DayRepository {
     items,
     periods,
     async read(day) {
-      const [list, essential, checked, used] = await Promise.all([items(), periods(), all('checkins', 'item_id', ['item_id'], ['local_date', day]), all('urge_events', 'item_id', ['id'], ['local_date', day])])
-      return { items: list, periods: essential, checked: checked.map((r) => r.item_id), used: used.map((r) => r.item_id) }
+      const [list, essential, checked] = await Promise.all([items(), periods(), all('checkins', 'item_id', ['item_id'], ['local_date', day])])
+      return { items: list, periods: essential, checked: checked.map((r) => r.item_id) }
     },
     async addItem({ time, ...item }) {
       const { data, error } = await client.from('items').insert({ ...item, time_of_day: time }).select('id').single()
@@ -56,31 +56,21 @@ export function supabaseDayRepository(client: SupabaseClient): DayRepository {
     async uncheck(itemId, day) {
       check((await client.from('checkins').delete().eq('item_id', itemId).eq('local_date', day)).error)
     },
-    async addUse({ itemId, day, trigger, note }) {
-      const { data, error } = await client.from('urge_events').insert({ item_id: itemId, local_date: day, trigger_tag: trigger, note }).select('id').single()
-      check(error)
-      return data!.id
-    },
-    async removeUse(id) {
-      check((await client.from('urge_events').delete().eq('id', id)).error)
-    },
     async history(itemId) {
-      const [item, checks, uses] = await Promise.all([
+      const [item, checks] = await Promise.all([
         client.from('items').select('created_at').eq('id', itemId).single(),
         all('checkins', 'local_date', ['local_date'], ['item_id', itemId]),
-        all('urge_events', 'local_date, trigger_tag', ['occurred_at', 'id'], ['item_id', itemId]),
       ])
       check(item.error)
-      return { createdAt: item.data!.created_at, checks: checks.map((r) => r.local_date), uses: uses.map((r) => ({ day: r.local_date, trigger: r.trigger_tag })) }
+      return { createdAt: item.data!.created_at, checks: checks.map((r) => r.local_date) }
     },
     async exportAll() {
-      const [itens, periodos, marcas, usos] = await Promise.all([
+      const [itens, periodos, marcas] = await Promise.all([
         all('items', `${ITEM}, created_at`, ['position', 'id']),
         all('essential_periods', PERIOD, ['valid_from', 'id']),
         all('checkins', 'item_id, local_date, created_at', ['local_date', 'item_id']),
-        all('urge_events', 'id, item_id, local_date, occurred_at, trigger_tag, note', ['occurred_at', 'id']),
       ])
-      return { itens, periodos, marcas, usos }
+      return { itens, periodos, marcas }
     },
     watch: realtime.watch,
   }
