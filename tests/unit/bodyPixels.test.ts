@@ -24,16 +24,17 @@ it('pinta nível, tendão e osso, e deixa o vazio transparente', () => {
   expect([...out]).toEqual([32, 137, 102, 255, 251, 255, 249, 255, 235, 244, 236, 255, 0, 0, 0, 0])
 })
 
-it('quem não está destacado esmaece para o fundo', () => {
-  expect(paint(row, { theme: 'light', highlight: ['biceps_longa'] })[0]).toBe(228)
+it('o destaque muda só a cor do músculo; o resto fica igual, sem contorno', () => {
+  const plain = paint(row, { theme: 'light' })
+  const out = paint(row, { theme: 'light', highlight: ['latissimo'] })
+  expect([...out.slice(0, 4)]).toEqual([99, 208, 159, 255])
+  expect([...out.slice(4)]).toEqual([...plain.slice(4)])
 })
 
-it('o destacado ganha contorno na borda', () => {
-  const big = img(9, fill(81, (i) => ({ m: i % 9 > 0 && i % 9 < 8 && i > 8 && i < 72 ? 1 : 0 })))
-  const out = paint(big, { theme: 'light', highlight: ['latissimo'] })
-  const at = (x: number, y: number) => [...out.slice((y * 9 + x) * 4, (y * 9 + x) * 4 + 3)]
-  expect(at(1, 4)).toEqual([4, 40, 28])
-  expect(at(4, 4)).not.toEqual([4, 40, 28])
+it('natural pinta o músculo de vermelho, e com níveis a base volta a ser neutra', () => {
+  expect([...paint(row, { theme: 'light', finish: 'natural' }).slice(0, 4)]).toEqual([199, 87, 65, 255])
+  const levels = { latissimo: 3 as const }
+  expect(paint(row, { theme: 'light', finish: 'natural', levels })).toEqual(paint(row, { theme: 'light', levels }))
 })
 
 it('o toque acha o músculo com folga, e nunca no tendão ou fora', () => {

@@ -1,0 +1,17 @@
+/* A figura em 3D. Um dedo na vertical continua rolando a página. */
+.body-3d {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.body-3d:active { cursor: grabbing; }
+
+/* O palco, com a imagem ou o 3D, e os avisos no pé. */
+.body-stage { position: relative; width: 100%; height: 100%; min-height: 0; }
+.body-stage__note { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 8px; margin: 0; color: var(--mu); font-size: 0.85rem; text-align: center; pointer-events: none; }
+.body-stage__note p { margin: 0; }
+.body-stage__note .btn { background: var(--card); pointer-events: auto; }

@@ -10,6 +10,8 @@ import { GROUPS, MUSCLES } from '../../src/shared/lib/muscles'
 import { Motion } from '../../src/shared/motion/Motion'
 import { ToastProvider } from '../../src/shared/overlay/Toast'
 import type { BodyLoader } from '../../src/shared/ui/body/images'
+import type { Engine } from '../../src/shared/ui/body3d/engine'
+import { fake } from './body3dFakes'
 import { exercise } from './catalogFakes'
 import { click, setupDom, text, wait } from './screen'
 
@@ -22,6 +24,7 @@ let root: ReturnType<typeof createRoot>
 afterEach(() => {
   act(() => root.unmount())
   document.body.innerHTML = ''
+  localStorage.clear()
 })
 
 /** 4×4, toda do músculo 1 (latíssimo). */
@@ -35,9 +38,9 @@ const image: BodyImage = {
 const SUPINO = exercise({ id: 's', name: 'Supino reto', muscles: [{ muscle: 'peito_esternal', role: 'principal' }] })
 const PUXADA = exercise({ id: 'p', name: 'Puxada alta', muscles: [{ muscle: 'latissimo', role: 'principal' }] })
 
-async function mount(loadExercises: () => Promise<Exercise[]> = async () => [SUPINO, PUXADA], load: BodyLoader = async () => image) {
+async function mount(loadExercises: () => Promise<Exercise[]> = async () => [SUPINO, PUXADA], load: BodyLoader = async () => image, engine?: Engine) {
   root = createRoot(document.body.appendChild(document.createElement('div')))
-  const page = h(MusclesPage, { loadExercises, load })
+  const page = h(MusclesPage, { loadExercises, load, engine })
   await act(async () => root.render(h(MemoryRouter, null, h(Motion, { load: () => Promise.reject(new Error('sem animação')), children: h(ToastProvider, null, page) }))))
   await wait()
 }
@@ -45,6 +48,19 @@ async function mount(loadExercises: () => Promise<Exercise[]> = async () => [SUP
 const view = () => document.querySelector('.muscle-view')!.textContent
 const listed = () => [...document.querySelectorAll('.muscle-list .muscle-name')].map((e) => e.textContent)
 const dialog = () => document.querySelector('[role="dialog"]')?.textContent ?? ''
+
+/** Baixa o dedo e arrasta sobre a figura, sem soltar (assim não há embalo). */
+async function drag(dx: number) {
+  const canvas = document.querySelector('canvas')!
+  for (const [type, x] of [
+    ['pointerdown', 0],
+    ['pointermove', dx],
+  ] as const) {
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 100 })
+    Object.defineProperty(event, 'pointerId', { value: 1 })
+    await act(async () => void canvas.dispatchEvent(event))
+  }
+}
 
 it('começa no corpo todo, com a explicação', async () => {
   await mount()
@@ -75,7 +91,7 @@ it('grupo vira a figura, e os botões giram, trocam de camada e voltam', async (
   await mount()
   await click('Costas')
   expect(view()).toBe('Costas')
-  expect(document.querySelector('button[aria-pressed="true"]')!.textContent).toBe('Costas')
+  expect(document.querySelector('[aria-label="Grupos musculares"] [aria-pressed="true"]')!.textContent).toBe('Costas')
   await click('Virar')
   expect(view()).toBe('Frente')
   await click('Camada')
@@ -141,4 +157,21 @@ it('com movimento reduzido, rola até a figura sem animar', async () => {
   expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' })
   window.matchMedia = before
   delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+})
+
+it('escolhe entre Natural e Neutra e lembra', async () => {
+  await mount()
+  const pressed = () => document.querySelector('[aria-label="Cores da figura"] [aria-pressed="true"]')!.textContent
+  expect(pressed()).toBe('Natural')
+  await click('Neutra')
+  expect([pressed(), localStorage.getItem('ozma-figura')]).toEqual(['Neutra', 'neutra'])
+})
+
+it('arrastar a figura até o lado muda o selo, e Virar volta a um lado', async () => {
+  await mount(undefined, undefined, fake())
+  expect(document.querySelector('[data-figure]')!.getAttribute('data-figure')).toBe('3d')
+  await drag(143)
+  expect(view()).toBe('Lado')
+  await click('Virar')
+  expect(view()).toBe('Costas')
 })

@@ -1,38 +1,53 @@
 /**
- * Gera as imagens da figura do corpo a partir do atlas Z-Anatomy (os FBX ficam fora do git):
- * `node --max-old-space-size=8192 tools/build-body.ts <MuscularSystem100.fbx> [SkeletalSystem100.fbx]`
+ * Gera o modelo 3D e as imagens da figura do corpo a partir do atlas Z-Anatomy (os FBX ficam fora do git):
+ * `node --max-old-space-size=8192 tools/build-body.ts <MuscularSystem100.fbx> <SkeletalSystem100.fbx> <Regions of human body100.fbx>`
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { MUSCLE_IDS } from '../src/shared/lib/muscles.ts'
-import { hidden, isBone } from './body/atlas.ts'
-import { load } from './body/load.ts'
+import { assemble } from './body3d/assemble.ts'
+import { flatten } from './body3d/flat.ts'
+import { buildGeometry } from './body3d/geometry.ts'
+import { packModel } from './body3d/pack.ts'
 import { HEIGHT, render, WIDTH, type ViewName } from './body/raster.ts'
 
 const TO = 'public/img/body'
 const INDEX = 'src/shared/lib/body/index.json'
+const TO_3D = 'public/img/body3d'
+const INDEX_3D = 'src/shared/lib/body3d/index.json'
 const THUMB = { width: 150, height: 355 }
 
-const LICENSE = `Imagens do corpo (relevo e mapa) geradas a partir de:
+const licenseOf = (from: string, shared: string) => `${from}
 
 - BodyParts3D, © The Database Center for Life Science (DBCLS), licença CC BY-SA 2.1 JP
   https://creativecommons.org/licenses/by-sa/2.1/jp/
 - Z-Anatomy (https://www.z-anatomy.com), licença CC BY-SA 4.0
   https://creativecommons.org/licenses/by-sa/4.0/
 
-As imagens desta pasta são obras derivadas e são compartilhadas sob CC BY-SA 4.0.
+${shared} sob CC BY-SA 4.0.
 `
 
-const [muscular, skeletal] = process.argv.slice(2)
-if (!muscular) {
-  console.error('uso: node --max-old-space-size=8192 tools/build-body.ts <MuscularSystem100.fbx> [SkeletalSystem100.fbx]')
+const [muscular, skeletal, regions] = process.argv.slice(2)
+if (!muscular || !skeletal || !regions) {
+  console.error('uso: node --max-old-space-size=8192 tools/build-body.ts <MuscularSystem100.fbx> <SkeletalSystem100.fbx> <Regions of human body100.fbx>')
   process.exit(1)
 }
 
-const meshes = (await load(muscular)).filter((mesh) => !hidden(mesh))
-const bones = skeletal ? (await load(skeletal)).filter(isBone) : []
-console.log(`${meshes.length} malhas de músculo, ${bones.length} de osso`)
+const atlas = await assemble({ muscular, skeletal, regions })
+const model = packModel(await buildGeometry(atlas))
+const hash = createHash('sha256').update(model).digest('hex').slice(0, 10)
+mkdirSync(TO_3D, { recursive: true })
+for (const old of readdirSync(TO_3D)) if (/^corpo-.*\.bin$/.test(old)) rmSync(join(TO_3D, old))
+writeFileSync(join(TO_3D, `corpo-${hash}.bin`), model)
+writeFileSync(join(TO_3D, 'LICENSE.txt'), licenseOf('O modelo 3D do corpo foi gerado a partir de:', 'O modelo desta pasta é obra derivada e é compartilhado'))
+mkdirSync('src/shared/lib/body3d', { recursive: true })
+writeFileSync(INDEX_3D, `${JSON.stringify({ file: `/img/body3d/corpo-${hash}.bin`, hash, bytes: model.length })}\n`)
+console.log(`modelo em ${TO_3D}: ${(model.length / 1e6).toFixed(2)} MB`)
+
+const { meshes, bones } = flatten(atlas)
+console.log(`imagens: ${meshes.length} malhas de músculo, ${bones.length} de osso`)
 
 mkdirSync(TO, { recursive: true })
 mkdirSync('src/shared/lib/body', { recursive: true })
@@ -76,5 +91,5 @@ for (const name of ['front-sup', 'back-sup', 'front-deep', 'back-deep'] as ViewN
 }
 
 writeFileSync(INDEX, `${JSON.stringify({ width: WIDTH, height: HEIGHT, thumb: THUMB, muscles: MUSCLE_IDS, views })}\n`)
-writeFileSync(join(TO, 'LICENSE.txt'), LICENSE)
+writeFileSync(join(TO, 'LICENSE.txt'), licenseOf('Imagens do corpo (relevo e mapa) geradas a partir de:', 'As imagens desta pasta são obras derivadas e são compartilhadas'))
 console.log(`imagens em ${TO} e índice em ${INDEX}`)

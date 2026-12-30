@@ -1,11 +1,15 @@
 /** Treino, parte Músculos: a figura, os grupos e a folha de cada músculo. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FaExpand, FaLayerGroup, FaRotate } from 'react-icons/fa6'
-import type { View } from '../../../shared/lib/body/types'
+import type { Finish, View } from '../../../shared/lib/body/types'
 import { bestView, layered, turned } from '../../../shared/lib/body/views'
+import type { Facing, Move } from '../../../shared/lib/body3d/types'
 import { GROUPS, muscle as infoOf, musclesOf, type GroupId, type MuscleId } from '../../../shared/lib/muscles'
-import { BodyFigure } from '../../../shared/ui/body/BodyFigure'
 import type { BodyLoader } from '../../../shared/ui/body/images'
+import { BodyStage } from '../../../shared/ui/body3d/BodyStage'
+import type { Engine } from '../../../shared/ui/body3d/engine'
+import { useFinish } from '../../../shared/ui/body3d/finish'
+import { Segmented } from '../../../shared/ui/Segmented'
 import { PHONE, useMedia } from '../../../shared/ui/useMedia'
 import type { Exercise } from '../../catalog/domain/exercise'
 import { MuscleSheet, type ExercisesState } from './MuscleSheet'
@@ -16,8 +20,19 @@ const ABOVE_SHEET = 0.45
 
 const count = (n: number) => (n === 1 ? '1 exercício' : `${n} exercícios`)
 
-export function MusclesPage({ loadExercises, load }: { loadExercises: () => Promise<Exercise[]>; load?: BodyLoader }) {
+const FINISHES: { value: Finish; label: string }[] = [
+  { value: 'natural', label: 'Natural' },
+  { value: 'neutra', label: 'Neutra' },
+]
+
+type Props = { loadExercises: () => Promise<Exercise[]>; load?: BodyLoader; engine?: Engine }
+
+export function MusclesPage({ loadExercises, load, engine }: Props) {
   const [view, setView] = useState<View>('front-sup')
+  const [move, setMove] = useState<Move>({ n: 0, kind: 'frame' })
+  /** Girada até o lado: só acontece no 3D. */
+  const [sideways, setSideways] = useState(false)
+  const [finish, setFinish] = useFinish()
   const [group, setGroup] = useState<GroupId | null>(null)
   const [picked, setPicked] = useState<MuscleId | null>(null)
   /** A folha que está fechando continua mostrando o mesmo músculo. */
@@ -37,16 +52,33 @@ export function MusclesPage({ loadExercises, load }: { loadExercises: () => Prom
 
   const focus = picked ? [picked] : group ? musclesOf(group).map((m) => m.id) : []
 
+  /** Pede um movimento à câmera. Quem vai a um lado desfaz o selo "Lado". */
+  function go(kind: Move['kind']) {
+    setMove((now) => ({ n: now.n + 1, kind }))
+    if (kind !== 'recenter') setSideways(false)
+  }
+
+  /** O dedo girou a figura: a vista acompanha o lado que ficou de frente. */
+  function face(facing: Facing) {
+    setSideways(facing === 'side')
+    if (facing !== 'side') setView((now) => (now.startsWith(facing) ? now : turned(now)))
+  }
+
   function reset() {
     setGroup(null)
     setPicked(null)
     setView('front-sup')
+    go('frame')
   }
 
   function chooseGroup(id: GroupId) {
-    if (id === group) return setGroup(null)
+    if (id === group) {
+      setGroup(null)
+      return go('recenter')
+    }
     setGroup(id)
     setView(bestView(musclesOf(id).map((m) => m.id)))
+    go('frame')
   }
 
   /** Vindo da figura, a vista fica; vindo da lista, vira para onde o músculo aparece. */
@@ -55,6 +87,7 @@ export function MusclesPage({ loadExercises, load }: { loadExercises: () => Prom
     setPicked(id)
     setShown(id)
     if (fromList) setView(bestView([id]))
+    go(fromList ? 'frame' : 'recenter')
     if (!phone) return
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     stage.current?.scrollIntoView?.({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
@@ -63,7 +96,7 @@ export function MusclesPage({ loadExercises, load }: { loadExercises: () => Prom
   const mainCount = (id: MuscleId) =>
     exercises.status === 'ready' ? exercises.list.filter((e) => e.active && e.muscles.some((l) => l.muscle === id && l.role === 'principal')).length : null
 
-  const side = view.startsWith('front') ? 'Frente' : 'Costas'
+  const side = sideways ? 'Lado' : view.startsWith('front') ? 'Frente' : 'Costas'
   const label = view.endsWith('deep') ? `${side} · profunda` : side
 
   return (
@@ -74,14 +107,18 @@ export function MusclesPage({ loadExercises, load }: { loadExercises: () => Prom
 
       <section className="muscle-figure">
         <div className="muscle-stage" ref={stage}>
-          <BodyFigure
+          <BodyStage
             view={view}
+            finish={finish}
             highlight={focus}
             frame={focus}
             visibleRatio={picked && phone ? ABOVE_SHEET : 1}
+            move={move}
             label={`Corpo humano, ${label.toLowerCase()}`}
             onPick={(id) => id && choose(id, false)}
+            onFacing={face}
             load={load}
+            engine={engine}
           />
           <span className="muscle-view">{label}</span>
         </div>
@@ -90,7 +127,14 @@ export function MusclesPage({ loadExercises, load }: { loadExercises: () => Prom
             <FaExpand aria-hidden="true" />
             Corpo todo
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setView(turned(view))}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              setView(turned(view))
+              go('turn')
+            }}
+          >
             <FaRotate aria-hidden="true" />
             Virar
           </button>
@@ -98,6 +142,9 @@ export function MusclesPage({ loadExercises, load }: { loadExercises: () => Prom
             <FaLayerGroup aria-hidden="true" />
             Camada
           </button>
+        </div>
+        <div className="muscle-finish">
+          <Segmented label="Cores da figura" options={FINISHES} value={finish} onChange={setFinish} />
         </div>
       </section>
 
@@ -131,7 +178,19 @@ export function MusclesPage({ loadExercises, load }: { loadExercises: () => Prom
         </section>
       </div>
 
-      {shown && <MuscleSheet muscle={shown} open={picked !== null} onClose={() => setPicked(null)} exercises={exercises} onRetry={fetchExercises} load={load} />}
+      {shown && (
+        <MuscleSheet
+          muscle={shown}
+          open={picked !== null}
+          onClose={() => {
+            setPicked(null)
+            go('recenter')
+          }}
+          exercises={exercises}
+          onRetry={fetchExercises}
+          load={load}
+        />
+      )}
     </div>
   )
 }

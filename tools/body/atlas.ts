@@ -5,9 +5,10 @@ import type { Mesh } from './load.ts'
 const PATTERNS: Record<MuscleId, RegExp> = {
   latissimo: /Latissimus_dorsi/,
   redondo_maior: /Teres_major/,
-  trapezio_sup: /Descending_part_of_trapezius/,
+  // neste atlas o nome segue a direção a partir da escápula: "Ascending" é a parte de cima
+  trapezio_sup: /Ascending_part_of_trapezius/,
   trapezio_med: /Transverse_part_of_trapezius/,
-  trapezio_inf: /Ascending_part_of_trapezius/,
+  trapezio_inf: /Descending_part_of_trapezius/,
   romboide_maior: /Rhomboid_major/,
   romboide_menor: /Rhomboid_minor/,
   eretores: /Iliocostalis_(lumborum|thoracis)|Longissimus_thoracis|Spinalis_thoracis/,

@@ -31,17 +31,19 @@ O app abre em http://localhost:5173. A primeira conta criada em `/registro` é a
 | `pnpm build` | confere os tipos, gera `dist/` e barra se o JavaScript inicial passar de 180 kB |
 | `pnpm exec supabase db reset` | recria o banco local pelas migrations |
 | `node tools/build-icons.ts` | gera de novo os ícones do app |
-| `node tools/build-body.ts` | gera de novo as imagens da figura do corpo (veja abaixo) |
+| `node tools/build-body.ts` | gera de novo as imagens e o modelo 3D da figura do corpo (veja abaixo) |
 
 ## Figura do corpo
 
-As imagens de `public/img/body/` e o índice `src/shared/lib/body/index.json` são gerados a partir de dois modelos do Z-Anatomy, que não entram no repositório. Baixe `MuscularSystem100.fbx` e `SkeletalSystem100.fbx` de [Z-Anatomy](https://github.com/Z-Anatomy/Unity-app_Z-Anatomy) (branch `PC-Version`, pasta `Resources/Models/FBX`) e passe os dois caminhos:
+A figura sai de três modelos do Z-Anatomy, que não entram no repositório: `MuscularSystem100.fbx` (músculos), `SkeletalSystem100.fbx` (ossos) e `Regions of human body100.fbx` (a forma da cabeça). Baixe-os de [Z-Anatomy](https://github.com/Z-Anatomy/Unity-app_Z-Anatomy) (branch `PC-Version`, pasta `Resources/Models/FBX`) e passe os três caminhos:
 
 ```powershell
-node --max-old-space-size=8192 tools/build-body.ts C:/caminho/MuscularSystem100.fbx C:/caminho/SkeletalSystem100.fbx
+node --max-old-space-size=8192 tools/build-body.ts C:/caminho/MuscularSystem100.fbx C:/caminho/SkeletalSystem100.fbx "C:/caminho/Regions of human body100.fbx"
 ```
 
-A lista de músculos está em `src/shared/lib/muscles.ts`; a posição de cada um é o número dele no mapa, então mudar a ordem pede gerar de novo. Os créditos e as licenças estão em `public/img/body/LICENSE.txt` e em **Conta → Créditos**.
+A ferramenta grava, da mesma geometria, o modelo 3D (`public/img/body3d/`, índice em `src/shared/lib/body3d/index.json`) e as imagens paradas e miniaturas (`public/img/body/`, índice em `src/shared/lib/body/index.json`).
+
+A lista de músculos está em `src/shared/lib/muscles.ts`; a posição de cada um é o número dele no mapa, então mudar a ordem pede gerar de novo. Os créditos e as licenças estão em `public/img/body/LICENSE.txt`, `public/img/body3d/LICENSE.txt` e em **Conta → Créditos**.
 
 ## Como o código se organiza
 

@@ -1,0 +1,8 @@
+O modelo 3D do corpo foi gerado a partir de:
+
+- BodyParts3D, © The Database Center for Life Science (DBCLS), licença CC BY-SA 2.1 JP
+  https://creativecommons.org/licenses/by-sa/2.1/jp/
+- Z-Anatomy (https://www.z-anatomy.com), licença CC BY-SA 4.0
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+O modelo desta pasta é obra derivada e é compartilhado sob CC BY-SA 4.0.

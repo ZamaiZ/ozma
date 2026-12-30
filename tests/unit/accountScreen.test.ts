@@ -127,7 +127,7 @@ it('Créditos conta de onde vem a figura, com as licenças', async () => {
   await click('Créditos')
   const panel = dialog('Créditos')!
   expect(panel.textContent).toContain(
-    'Figura do corpo feita a partir de BodyParts3D, © DBCLS, CC BY-SA 2.1 JP, e de Z-Anatomy, CC BY-SA 4.0. As imagens geradas são compartilhadas sob CC BY-SA 4.0.',
+    'Figura do corpo (imagens e modelo 3D) feita a partir de BodyParts3D, © DBCLS, CC BY-SA 2.1 JP, e de Z-Anatomy, CC BY-SA 4.0. O que foi gerado é compartilhado sob CC BY-SA 4.0.',
   )
   expect([...panel.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toContain('https://creativecommons.org/licenses/by-sa/2.1/jp/')
 })

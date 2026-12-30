@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { MuscleId } from '../../lib/muscles'
 import { paint } from '../../lib/body/pixels'
-import type { BodyImage, Level, Theme, View } from '../../lib/body/types'
+import type { BodyImage, Finish, Level, Theme, View } from '../../lib/body/types'
 
 export type BodyLoader = (view: View, size: 'full' | 'thumb') => Promise<BodyImage>
 
@@ -55,11 +55,11 @@ export function useBodyImage(view: View, size: 'full' | 'thumb', load: BodyLoade
   return { loaded, failed, retry: () => setAttempt((n) => n + 1) }
 }
 
-type Looks = { theme: Theme; levels?: Partial<Record<MuscleId, Level>>; highlight?: readonly MuscleId[] }
+type Looks = { theme: Theme; finish?: Finish; levels?: Partial<Record<MuscleId, Level>>; highlight?: readonly MuscleId[] }
 
 export function usePaint(canvas: RefObject<HTMLCanvasElement | null>, image: BodyImage | undefined, looks: Looks) {
   // quem chama costuma montar os objetos na hora: repinta só quando o conteúdo muda
-  const key = JSON.stringify([looks.theme, looks.levels ?? {}, looks.highlight ?? []])
+  const key = JSON.stringify([looks.theme, looks.finish, looks.levels ?? {}, looks.highlight ?? []])
   useEffect(() => {
     const context = image && canvas.current?.getContext('2d')
     if (!context) return

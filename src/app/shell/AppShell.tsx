@@ -37,6 +37,17 @@ export function AppShell() {
     }
   }, [gateway])
 
+  // o modelo da figura é baixado com o app parado, para a tela Músculos abrir na hora
+  useEffect(() => {
+    const run = () => void import('../../shared/ui/body3d/preload').then((m) => m.preloadFigure(), () => {})
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: 8000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(run, 4000)
+    return () => window.clearTimeout(id)
+  }, [])
+
   useEffect(() => {
     try {
       localStorage.setItem(KEY, collapsed ? 'collapsed' : 'open')

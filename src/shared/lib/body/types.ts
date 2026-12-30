@@ -10,6 +10,9 @@ export type Level = 1 | 2 | 3 | 4
 
 export type Theme = 'light' | 'dark'
 
+/** Natural: músculo avermelhado, tendão e osso em creme. Neutra: o tom Névoa. */
+export type Finish = 'natural' | 'neutra'
+
 /** Uma vista carregada: o relevo e o mapa, em RGBA. */
 export type BodyImage = { width: number; height: number; look: Uint8ClampedArray; map: Uint8ClampedArray }
 

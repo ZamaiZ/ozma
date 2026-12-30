@@ -7,6 +7,8 @@ export type Mesh = {
   groups: { start: number; count: number; material: string }[]
   pos: Float32Array
   nor: Float32Array
+  /** Um valor por canto que escurece a luz (os sulcos do rosto). */
+  shade?: Float32Array
 }
 
 export async function load(path: string): Promise<Mesh[]> {

@@ -26,6 +26,8 @@ Treinar pelo v2 (cadastrar, montar fichas, executar, descansar, registrar) e **v
 
 Bioimpedância e foto de corpo; Jornada; rede social; relógio; modelo 3D que gira no aparelho; sugestão por IA; criar ou renomear músculos pela interface; mídia de terceiros na biblioteca; importar dados do v1.
 
+Desde 30/12, o modelo 3D que gira deixa de estar fora do escopo: ver [Corpo em 3D](2026-12-30-corpo-3d-design.md).
+
 ## 4. O que seria fracasso
 
 - Figura aproximada, caricata ou com músculo no lugar errado.
@@ -50,6 +52,8 @@ Bioimpedância e foto de corpo; Jornada; rede social; relógio; modelo 3D que gi
 | **A. Imagens geradas de um atlas 3D** | Fiel e leve (a prova pesa 560 kB); não gira | **Escolhida** |
 | B. Modelo 3D no aparelho | Gira; pesa vários MB e exige biblioteca 3D | Descartada |
 | C. Desenho vetorial à mão ou biblioteca pronta | Leve; sem os músculos profundos e sem a fidelidade pedida | Descartada |
+
+Revisto em 30/12: a tela Músculos passa a 3D e as imagens ficam nas miniaturas e como reserva ([Corpo em 3D](2026-12-30-corpo-3d-design.md)).
 
 **Tela de músculos**
 
@@ -90,6 +94,8 @@ A lista é fixa no código, com um identificador por músculo. "Onde aparece" é
 - Reto femoral conta como quadríceps. Sartório e tensor da fáscia lata contam como flexores do quadril. Grácil e pectíneo contam como adutores. Estruturas fora da lista (face, mãos, pés, intercostais) ficam neutras.
 
 ## 8. A figura
+
+Desde 30/12, as imagens e o modelo 3D saem de três arquivos do atlas, na mesma ferramenta: ver [Corpo em 3D](2026-12-30-corpo-3d-design.md).
 
 **Origem.** `MuscularSystem100.fbx` (cerca de 37 MB) do [repositório do Z-Anatomy](https://github.com/Z-Anatomy/Unity-app_Z-Anatomy), feito sobre o BodyParts3D. O arquivo não entra no git.
 
@@ -260,6 +266,7 @@ O Treino passa à frente do que falta de Dia e Corpo (foco, fechar o dia, lembre
 | Fatia | Conteúdo | Aceite |
 | --- | --- | --- |
 | **1 · Figura e catálogo** | Ferramenta e imagens, tela Músculos sem dados de treino, catálogo, biblioteca, créditos | Os 42 músculos tocáveis; cada exercício mostra os seus; criar e editar um com mídia |
+| **1b · Figura em 3D** | Modelo 3D na tela Músculos, rosto novo, miniaturas do mesmo modelo, sem migration ([desenho](2026-12-30-corpo-3d-design.md)) | Abre em menos de 1 s já baixado; gira sem travar; os 42 músculos alcançáveis |
 | **2 · Fichas** | Montar, prévia, aviso | Ficha criada no celular com o corpo acendendo; exercício inativo impede salvar |
 | **3 · Execução** | Sessão, descanso, alarme, sem rede, resumo, histórico, hábito ligado | Um treino completo com tela bloqueada e trecho sem rede, sem perder série |
 | **4 · Evolução e peso** | Mapa com séries reais, períodos, metas, gráficos, pesagem | Uma semana conhecida bate com a conta feita à mão; pesagem pelo **+** |

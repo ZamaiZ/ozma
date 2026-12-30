@@ -1,7 +1,7 @@
 /** A figura do corpo numa vista: pinta, aproxima nos músculos e diz qual foi tocado. */
 import { useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { muscleAt } from '../../lib/body/pixels'
-import type { Level, View } from '../../lib/body/types'
+import type { Finish, Level, View } from '../../lib/body/types'
 import { BODY_INDEX, frameOf } from '../../lib/body/views'
 import type { MuscleId } from '../../lib/muscles'
 import { useTheme } from '../../theme/theme'
@@ -13,6 +13,7 @@ const TOUCH = 14
 
 type Props = {
   view: View
+  finish?: Finish
   levels?: Partial<Record<MuscleId, Level>>
   highlight?: readonly MuscleId[]
   /** Músculos em que a figura se aproxima. */
@@ -40,13 +41,13 @@ function useSize(ref: RefObject<HTMLElement | null>) {
   return size
 }
 
-export function BodyFigure({ view, levels, highlight, frame = [], visibleRatio = 1, label, onPick, load = loadBody }: Props) {
+export function BodyFigure({ view, finish, levels, highlight, frame = [], visibleRatio = 1, label, onPick, load = loadBody }: Props) {
   const theme = useTheme()
   const stage = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const size = useSize(stage)
   const { loaded, failed, retry } = useBodyImage(view, 'full', load)
-  usePaint(canvas, loaded?.image, { theme, levels, highlight })
+  usePaint(canvas, loaded?.image, { theme, finish, levels, highlight })
 
   // a aproximação segue a vista que está desenhada, não a que ainda está chegando
   const zoom = loaded ? frameOf(loaded.view, frame, size, size.height * visibleRatio) : { scale: 1, x: 0, y: 0 }

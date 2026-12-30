@@ -18,6 +18,7 @@ const BASE_Y = 174 // altura em cm no topo da imagem
 const K = WIDTH / 760 // as distâncias em pixel foram calibradas em 760 px de largura
 const GHOST = 0.3 // opacidade do contorno ao fundo, na vista profunda
 
+const HEAD = 65535 // número de peça reservado à cabeça
 const EMPTY = 0
 const MUSCLE = 1
 const TENDON = 2
@@ -170,10 +171,13 @@ export function render(meshes: Mesh[], bones: Mesh[], view: ViewName, silhouette
   const part = new Uint16Array(W * H)
 
   const draw = (mesh: Mesh, piece: number, muscle: number, what: (triangle: number) => number, push: number) => {
+    const tone = mesh.shade
     raster(mesh.pos, side, (i, a, b, c, z, t) => {
       if (z - push <= depth[i]) return
       depth[i] = z - push
-      shade[i] = light(...normalAt(mesh.nor, t, a, b, c, side))
+      // `t` anda de 9 em 9 nos pontos: o canto é `t / 3`
+      const dim = tone ? a * tone[t / 3] + b * tone[t / 3 + 1] + c * tone[t / 3 + 2] : 1
+      shade[i] = light(...normalAt(mesh.nor, t, a, b, c, side)) * dim
       id[i] = muscle
       kind[i] = what(t / 9)
       part[i] = piece
@@ -182,9 +186,11 @@ export function render(meshes: Mesh[], bones: Mesh[], view: ViewName, silhouette
 
   meshes.forEach((mesh, n) => {
     if (deep && removedInDeep(mesh.name)) return
+    // as peças da cabeça já trazem o sulco: contam como uma só, para a borda não escurecer duas vezes
+    const piece = mesh.shade ? HEAD : n + 1
     const pale = /thoracolumbar|Linea_alba|retinaculum|tract|tendon/i.test(mesh.name)
     const tendon = /Epicranial/.test(mesh.name) ? new Uint8Array(mesh.pos.length / 9) : tendonsOf(mesh, /Tendon|Ligament|Fascia/)
-    draw(mesh, n + 1, idOf(mesh.name), (triangle) => (pale || tendon[triangle] ? TENDON : MUSCLE), 0)
+    draw(mesh, piece, idOf(mesh.name), (triangle) => (pale || tendon[triangle] ? TENDON : MUSCLE), 0)
   })
   // o osso fica um pouco atrás: onde encosta no músculo, vale o músculo
   bones.forEach((mesh, n) => draw(mesh, meshes.length + n + 1, 0, () => BONE, 0.4))
